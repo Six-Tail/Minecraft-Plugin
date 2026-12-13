@@ -7,10 +7,6 @@ import org.bukkit.ChatColor;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.world.TimeSkipEvent;
-import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
@@ -19,7 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
-public class Timer extends JavaPlugin implements Listener {
+public class Timer extends JavaPlugin {
     private int dayCount = 0;
     private long lastCheckedTime = 0;
     private boolean hasPlayedSoundForDayTen = false;
@@ -27,8 +23,8 @@ public class Timer extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         createDataFolder(); // 데이터 폴더가 존재하는지 확인
-        Bukkit.getPluginManager().registerEvents(this, this);
         loadDayCount(); // 서버 시작 시 일수 불러오기
+        startDayCounter(); // 기본 월드는 플러그인보다 먼저 로드되므로 여기서 바로 시작
         getLogger().info("Timer plugin enabled! Current day: " + dayCount);
     }
 
@@ -38,26 +34,7 @@ public class Timer extends JavaPlugin implements Listener {
         getLogger().info("Timer plugin disabled! Current day: " + dayCount);
     }
 
-    @EventHandler
-    public void onWorldLoad(WorldLoadEvent event) {
-        startDayCounter();
-    }
-
-    @Deprecated
-    @EventHandler
-    public void onDaySkip(TimeSkipEvent event) {
-        if (event.getSkipReason() == TimeSkipEvent.SkipReason.NIGHT_SKIP) {
-            dayCount++;
-            updateDayCounter();
-
-            // 모든 플레이어에게 일수 알림 및 사운드 재생
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                player.sendMessage(ChatColor.YELLOW + "" + dayCount + " 일차");
-                player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f); // 사운드 재생
-            }
-        }
-    }
-
+    // 자연 경과와 수면 모두 첫 번째 월드의 시간이 되돌아가는 것으로 감지하므로 하루에 한 번만 증가
     private void startDayCounter() {
         new BukkitRunnable() {
             long secondsElapsed = 0;
