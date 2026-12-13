@@ -26,7 +26,7 @@ public final class Amounts {
     public static OptionalLong parseOrWarn(Audience sender, String input) {
         OptionalLong amount = parse(input);
         if (amount.isEmpty()) {
-            Msg.send(sender, "<red>금액은 소수점 없는 숫자로 입력하세요. <gray>예: 5000");
+            Msg.send(sender, Msg.FAIL + "금액은 소수점 없는 숫자로 입력하세요. <#8A8A99>예: 5000");
         }
         return amount;
     }
@@ -38,11 +38,11 @@ public final class Amounts {
             return amount;
         }
         if (amount.getAsLong() < settings.minTransaction()) {
-            Msg.send(sender, "<red>최소 금액은 %s입니다.", economy.format(settings.minTransaction()));
+            Msg.send(sender, Msg.FAIL + "최소 금액은 %s입니다.", economy.format(settings.minTransaction()));
             return OptionalLong.empty();
         }
         if (amount.getAsLong() > settings.maxTransaction()) {
-            Msg.send(sender, "<red>최대 금액은 %s입니다.", economy.format(settings.maxTransaction()));
+            Msg.send(sender, Msg.FAIL + "최대 금액은 %s입니다.", economy.format(settings.maxTransaction()));
             return OptionalLong.empty();
         }
         return amount;

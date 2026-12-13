@@ -21,7 +21,7 @@ record Target(UUID id, String name) {
     static Optional<Target> find(Audience sender, EconomyService economy, String name) {
         Optional<Target> target = lookup(economy, name);
         if (target.isEmpty()) {
-            Msg.send(sender, "<red>플레이어 '%s'을(를) 찾을 수 없습니다. <gray>한 번이라도 접속한 플레이어만 조회할 수 있습니다.", name);
+            Msg.send(sender, Msg.FAIL + "플레이어 '%s'을(를) 찾을 수 없습니다. <#8A8A99>한 번이라도 접속한 플레이어만 조회할 수 있습니다.", name);
         }
         return target;
     }

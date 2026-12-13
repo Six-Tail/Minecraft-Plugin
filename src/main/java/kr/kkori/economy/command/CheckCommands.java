@@ -28,7 +28,7 @@ public final class CheckCommands implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            Msg.send(sender, "<red>플레이어만 사용할 수 있습니다.");
+            Msg.send(sender, Msg.FAIL + "플레이어만 사용할 수 있습니다.");
         } else if (command.getName().equals("deposit")) {
             if (checks.isCheck(player.getInventory().getItemInMainHand())) {
                 checks.redeemHeld(player);
@@ -36,7 +36,7 @@ public final class CheckCommands implements TabExecutor {
                 checks.redeemAll(player);
             }
         } else if (args.length != 1) {
-            Msg.send(player, "<yellow>사용법: <white>%s", "/" + label + " <금액>");
+            Msg.send(player, Msg.INFO + "사용법  <#FFD76A>%s", "/" + label + " <금액>");
         } else {
             Amounts.parseTransaction(player, args[0], settings, economy)
                     .ifPresent(amount -> checks.issue(player, amount));

@@ -16,9 +16,22 @@ max-balance: 0
 # 거래 내역을 콘솔에 기록
 log-transactions: true
 
+# /수표로 발행하는 화폐의 모양. 금액이 min 이상인 것 중 가장 높은 단계를 씁니다.
+cash:
+  - {min: 1, name: "구리 동전", color: "#E08A55", model: "kkori:coin_copper"}
+  - {min: 100, name: "은 동전", color: "#C9D3E0", model: "kkori:coin_silver"}
+  - {min: 1000, name: "푸른 지폐", color: "#7FBEEF", model: "kkori:bill_blue"}
+  - {min: 10000, name: "초록 지폐", color: "#7EDB94", model: "kkori:bill_green"}
+  - {min: 100000, name: "수표", color: "#FFD76A", model: "kkori:check"}
+  - {min: 10000000, name: "채권", color: "#8FA6FF", model: "kkori:bond"}
+
+# 리소스팩의 화폐 그림 사용. 리소스팩을 나눠 주는 RPG 플러그인이 있을 때만 적용되고, 없으면 종이 모양입니다.
+cash-models: true
+
+# RPG 플러그인이 있으면 RPG의 통합 사이드바를 대신 사용합니다.
 scoreboard:
   enabled: true
   # 제목 (& 색상 코드 사용 가능)
-  title: "&6&l경제"
+  title: "&6경제"
   # default = 잔고와 플레이어 이름, compact = 잔고만
   format: default

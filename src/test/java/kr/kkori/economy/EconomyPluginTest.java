@@ -2,6 +2,7 @@ package kr.kkori.economy;
 
 import kr.kkori.economy.api.EconomyApi;
 import kr.kkori.economy.api.EconomyResult;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -13,11 +14,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.UUID;
@@ -46,8 +50,8 @@ class EconomyPluginTest {
     }
 
     private void start(long maxBalance) {
-        var config = new YamlConfiguration();
-        config.set("starting-balance", 1000);
+        var config = YamlConfiguration.loadConfiguration(new InputStreamReader(
+                EconomyPlugin.class.getResourceAsStream("/config.yml"), StandardCharsets.UTF_8));
         config.set("max-balance", maxBalance);
         config.set("scoreboard.enabled", false); // MockBukkit이 NumberFormat을 지원하지 않음
         server = MockBukkit.mock();
@@ -117,6 +121,30 @@ class EconomyPluginTest {
         rightClick(bob);
         assertEquals(1400, balance(bob));
         assertEquals(0, checks(bob));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,구리 동전", "99,구리 동전", "100,은 동전", "1000,푸른 지폐", "99999,초록 지폐", "100000,수표", "10000000,채권"})
+    void cashLooksDifferentByAmount(long amount, String name) {
+        economy.deposit(alice.getUniqueId(), 20_000_000, "test");
+        alice.performCommand("withdraw " + amount);
+        ItemStack cash = alice.getInventory().getItem(0);
+        assertEquals(name + " " + economy.format(amount),
+                PlainTextComponentSerializer.plainText().serialize(cash.getItemMeta().displayName()));
+        long before = balance(alice);
+        rightClick(alice);
+        assertEquals(before + amount, balance(alice));
+    }
+
+    @Test
+    void objectParticleFollowsFinalConsonant() {
+        assertEquals("구리 동전을", design("구리 동전").asObject());
+        assertEquals("푸른 지폐를", design("푸른 지폐").asObject());
+        assertEquals("채권을", design("채권").asObject());
+    }
+
+    private static CashDesigns.Design design(String name) {
+        return new CashDesigns.Design(1, name, "#FFFFFF", null);
     }
 
     @Test

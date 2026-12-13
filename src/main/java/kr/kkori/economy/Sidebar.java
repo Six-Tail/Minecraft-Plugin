@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** 화면 오른쪽 잔고 표시. 잔고가 바뀔 때만 해당 줄을 갱신하므로 깜빡이지 않는다. */
+/** 화면 오른쪽 잔고 표시. RPG 플러그인이 있으면 그쪽의 통합 사이드바에 맡기고 표시하지 않는다. */
 public final class Sidebar {
 
     private final boolean enabled;
@@ -28,11 +28,11 @@ public final class Sidebar {
         this.enabled = config.getBoolean("scoreboard.enabled");
         this.compact = "compact".equalsIgnoreCase(config.getString("scoreboard.format"));
         this.title = LegacyComponentSerializer.legacyAmpersand()
-                .deserialize(config.getString("scoreboard.title", "&6&l경제"));
+                .deserialize(config.getString("scoreboard.title", "&6경제"));
     }
 
     public void show(Player player, String balance) {
-        if (!enabled) {
+        if (!enabled || Bukkit.getPluginManager().isPluginEnabled("RPG")) {
             return;
         }
         Scoreboard scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
@@ -40,12 +40,12 @@ public final class Sidebar {
         objective.setDisplaySlot(DisplaySlot.SIDEBAR);
         objective.numberFormat(NumberFormat.blank());
 
-        line(objective, 5, Msg.of("<gold>━━━━━━━━━━━━━━━"));
-        line(objective, 4, Msg.of("<yellow>💰 내 잔고"));
+        line(objective, 5, Msg.of(" "));
+        line(objective, 4, Msg.of(" <#B8B8C8>소지금"));
         balanceLines.put(player.getUniqueId(), line(objective, 3, balanceText(balance)));
         if (!compact) {
             line(objective, 2, Component.empty());
-            line(objective, 1, Msg.of("<gray>플레이어: <white>%s", player.getName()));
+            line(objective, 1, Msg.of(" <#B8B8C8>%s", player.getName()));
         }
         player.setScoreboard(scoreboard);
     }
@@ -64,7 +64,7 @@ public final class Sidebar {
     }
 
     private static Component balanceText(String balance) {
-        return Msg.of("  <green><bold>%s", balance);
+        return Msg.of(" <#FFD76A>%s", balance);
     }
 
     private static Score line(Objective objective, int position, Component text) {

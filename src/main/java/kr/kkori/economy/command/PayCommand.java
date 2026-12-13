@@ -28,16 +28,16 @@ public final class PayCommand implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            Msg.send(sender, "<red>플레이어만 사용할 수 있습니다.");
+            Msg.send(sender, Msg.FAIL + "플레이어만 사용할 수 있습니다.");
             return true;
         }
         if (args.length != 2) {
-            Msg.send(player, "<yellow>사용법: <white>%s", "/" + label + " <플레이어> <금액>");
+            Msg.send(player, Msg.INFO + "사용법  <#FFD76A>%s", "/" + label + " <플레이어> <금액>");
             return true;
         }
         Player target = Bukkit.getPlayerExact(args[0]);
         if (target == null) {
-            Msg.send(player, "<red>'%s' 플레이어는 접속 중이 아닙니다.", args[0]);
+            Msg.send(player, Msg.FAIL + "'%s' 플레이어는 접속 중이 아닙니다.", args[0]);
             return true;
         }
         OptionalLong amount = Amounts.parseTransaction(player, args[1], settings, economy);
@@ -51,7 +51,7 @@ public final class PayCommand implements TabExecutor {
         EconomyResult result = economy.transfer(from.getUniqueId(), to.getUniqueId(), amount,
                 "송금 " + from.getName() + " → " + to.getName());
         if (result == EconomyResult.MAX_BALANCE_EXCEEDED) {
-            Msg.send(from, "<red>%s님의 최대 보유 잔고를 넘어서 송금할 수 없습니다.", to.getName());
+            Msg.send(from, Msg.FAIL + "%s님의 최대 보유 잔고를 넘어서 송금할 수 없습니다.", to.getName());
             return;
         }
         if (!result.isSuccess()) {
@@ -59,10 +59,10 @@ public final class PayCommand implements TabExecutor {
             return;
         }
         String money = economy.format(amount);
-        Msg.send(from, "<green>✓ <white>%s<green>님에게 <yellow>%s<green>을 보냈습니다.", to.getName(), money);
-        Msg.send(from, "<gray>남은 잔고: <yellow>%s", economy.format(economy.getBalance(from.getUniqueId())));
-        Msg.send(to, "<green>✓ <white>%s<green>님에게서 <yellow>%s<green>을 받았습니다.", from.getName(), money);
-        Msg.send(to, "<gray>현재 잔고: <yellow>%s", economy.format(economy.getBalance(to.getUniqueId())));
+        Msg.send(from, Msg.OK + "%s님에게 " + Msg.MONEY + "을 보냈습니다.", to.getName(), money);
+        Msg.send(from, "  <#8A8A99>잔고 <#FFD76A>%s", economy.format(economy.getBalance(from.getUniqueId())));
+        Msg.send(to, Msg.OK + "%s님에게서 " + Msg.MONEY + "을 받았습니다.", from.getName(), money);
+        Msg.send(to, "  <#8A8A99>잔고 <#FFD76A>%s", economy.format(economy.getBalance(to.getUniqueId())));
     }
 
     @Override

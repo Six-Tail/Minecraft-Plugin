@@ -39,12 +39,12 @@ public final class EcoCommand implements TabExecutor {
                 if (args.length == 3) {
                     change(sender, sub, args[1], args[2]);
                 } else {
-                    Msg.send(sender, "<yellow>사용법: <white>%s", "/" + label + " " + sub + " <플레이어> <금액>");
+                    Msg.send(sender, Msg.INFO + "사용법  <#FFD76A>%s", "/" + label + " " + sub + " <플레이어> <금액>");
                 }
             }
             case "balance", "reset" -> {
                 if (args.length != 2) {
-                    Msg.send(sender, "<yellow>사용법: <white>%s", "/" + label + " " + sub + " <플레이어>");
+                    Msg.send(sender, Msg.INFO + "사용법  <#FFD76A>%s", "/" + label + " " + sub + " <플레이어>");
                 } else if (sub.equals("reset")) {
                     change(sender, "set", args[1], Long.toString(settings.startingBalance()));
                 } else {
@@ -78,7 +78,7 @@ public final class EcoCommand implements TabExecutor {
         String balance = economy.format(economy.getBalance(target.id()));
         if (!result.isSuccess()) {
             Msg.sendFailure(sender, result);
-            Msg.send(sender, "<gray>%s의 현재 잔고: <yellow>%s", target.name(), balance);
+            Msg.send(sender, "  <#8A8A99>%s의 잔고 <#FFD76A>%s", target.name(), balance);
             return;
         }
         String verb = switch (action) {
@@ -87,25 +87,22 @@ public final class EcoCommand implements TabExecutor {
             default -> "설정";
         };
         String money = economy.format(amount);
-        Msg.send(sender, "<green>✓ <white>%s<green>: <yellow>%s<green> %s 완료 <gray>(잔고 %s)",
+        Msg.send(sender, Msg.OK + "%s  " + Msg.MONEY + " %s 완료 <#8A8A99>(잔고 %s)",
                 target.name(), money, verb, balance);
         target.online().filter(player -> !player.equals(sender)).ifPresent(player ->
-                Msg.send(player, "<gold>[관리자] <yellow>%s<white> %s <gray>(잔고 %s)", money, verb, balance));
+                Msg.send(player, Msg.INFO + "관리자가 " + Msg.MONEY + " %s <#8A8A99>(잔고 %s)", money, verb, balance));
     }
 
     private void showBalance(CommandSender sender, Target target) {
-        Msg.send(sender, Msg.LINE);
-        Msg.send(sender, "<yellow> 플레이어: <white>%s <gray>(%s)", target.name(),
-                target.online().isPresent() ? "접속 중" : "오프라인");
-        Msg.send(sender, "<yellow> UUID: <gray>%s", target.id());
-        Msg.send(sender, "<yellow> 잔고: <green><bold>%s", economy.format(economy.getBalance(target.id())));
-        Msg.send(sender, Msg.LINE);
+        Msg.send(sender, Msg.INFO + "%s <#8A8A99>(%s)  <#FFD76A>%s", target.name(),
+                target.online().isPresent() ? "접속 중" : "오프라인", economy.format(economy.getBalance(target.id())));
+        Msg.send(sender, "  <#8A8A99>%s", target.id());
     }
 
     private void list(CommandSender sender, String label, String pageText) {
         List<Account> accounts = economy.ranking();
         if (accounts.isEmpty()) {
-            Msg.send(sender, "<yellow>아직 등록된 플레이어가 없습니다.");
+            Msg.send(sender, Msg.INFO + "아직 등록된 플레이어가 없습니다.");
             return;
         }
         int pages = Math.ceilDiv(accounts.size(), PAGE_SIZE);
@@ -113,26 +110,26 @@ public final class EcoCommand implements TabExecutor {
         try {
             page = Math.clamp(Integer.parseInt(pageText), 1, pages);
         } catch (NumberFormatException e) {
-            Msg.send(sender, "<red>올바른 페이지 번호를 입력하세요.");
+            Msg.send(sender, Msg.FAIL + "올바른 페이지 번호를 입력하세요.");
             return;
         }
-        Msg.send(sender, "<gold>━━━━ 💰 전체 잔고 [%s / %s] ━━━━", page, pages);
+        Msg.send(sender, Msg.INFO + "잔고 순위 <#8A8A99>%s / %s", page, pages);
         int start = (page - 1) * PAGE_SIZE;
         for (int i = start; i < Math.min(start + PAGE_SIZE, accounts.size()); i++) {
             Account account = accounts.get(i);
-            Msg.send(sender, (Bukkit.getPlayer(account.id()) != null ? "<green>●" : "<dark_gray>○")
-                    + " <white>%s. <aqua>%s <gray>▶ <yellow>%s", i + 1, account.name(), economy.format(account.balance()));
+            Msg.send(sender, "  <#8A8A99>%s  " + (Bukkit.getPlayer(account.id()) != null ? "<white>" : "<#B8B8C8>")
+                    + "%s  <#FFD76A>%s", i + 1, account.name(), economy.format(account.balance()));
         }
         if (page < pages) {
-            Msg.send(sender, "<gray>다음 페이지: /%s list %s", label, page + 1);
+            Msg.send(sender, "  <#8A8A99>다음 페이지  /%s list %s", label, page + 1);
         }
     }
 
     private void help(CommandSender sender, String label) {
-        Msg.send(sender, "<gold>━━━━ 💰 관리자 경제 명령어 ━━━━");
+        Msg.send(sender, Msg.INFO + "관리자 경제 명령어");
         Stream.of("give <플레이어> <금액> - 지급", "take <플레이어> <금액> - 차감", "set <플레이어> <금액> - 잔고 설정",
                         "balance <플레이어> - 잔고 확인", "list [페이지] - 전체 잔고 순위", "reset <플레이어> - 시작 잔고로 초기화")
-                .forEach(line -> Msg.send(sender, "<yellow>/%s <white>%s", label, line));
+                .forEach(line -> Msg.send(sender, "  <#FFD76A>/%s <white>%s", label, line));
     }
 
     @Override

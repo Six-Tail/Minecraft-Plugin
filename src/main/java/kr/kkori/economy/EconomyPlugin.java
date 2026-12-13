@@ -1,5 +1,6 @@
 package kr.kkori.economy;
 
+import kr.kkori.economy.api.BalanceChangeEvent;
 import kr.kkori.economy.api.EconomyApi;
 import kr.kkori.economy.command.BalanceCommand;
 import kr.kkori.economy.command.CheckCommands;
@@ -8,7 +9,6 @@ import kr.kkori.economy.command.PayCommand;
 import kr.kkori.economy.storage.AccountStore;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandExecutor;
-import org.bukkit.entity.Player;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -41,7 +41,7 @@ public class EconomyPlugin extends JavaPlugin {
             return;
         }
 
-        Checks checks = new Checks(this, economy);
+        Checks checks = new Checks(this, economy, new CashDesigns(getConfig()), getConfig().getBoolean("cash-models"));
         getServer().getPluginManager().registerEvents(new PlayerListener(economy, checks, sidebar), this);
         getServer().getServicesManager().register(EconomyApi.class, economy, this, ServicePriority.Normal);
 
@@ -67,19 +67,18 @@ public class EconomyPlugin extends JavaPlugin {
         Objects.requireNonNull(getCommand(name), name).setExecutor(executor);
     }
 
-    /** API는 다른 스레드에서도 호출될 수 있으므로 화면 갱신만 메인 스레드로 넘긴다. */
+    /** API는 다른 스레드에서도 호출될 수 있으므로 알림만 메인 스레드로 넘긴다. */
     private void onBalanceChanged(UUID playerId) {
         if (Bukkit.isPrimaryThread()) {
-            refreshSidebar(playerId);
+            announceBalance(playerId);
         } else if (isEnabled()) {
-            getServer().getScheduler().runTask(this, () -> refreshSidebar(playerId));
+            getServer().getScheduler().runTask(this, () -> announceBalance(playerId));
         }
     }
 
-    private void refreshSidebar(UUID playerId) {
-        Player player = getServer().getPlayer(playerId);
-        if (player != null) {
-            sidebar.update(playerId, economy.format(economy.getBalance(playerId)));
-        }
+    private void announceBalance(UUID playerId) {
+        long balance = economy.getBalance(playerId);
+        sidebar.update(playerId, economy.format(balance));
+        new BalanceChangeEvent(playerId, balance).callEvent();
     }
 }
