@@ -1,0 +1,53 @@
+max-level: 100
+# 레벨이 오를 때마다 받는 스탯 포인트
+points-per-level: 3
+# 스탯 하나에 투자할 수 있는 최대 포인트
+max-stat: 100
+
+# 다음 레벨에 필요한 경험치 = base × 현재 레벨 ^ exponent
+exp:
+  base: 20
+  exponent: 1.5
+
+# 스탯 1포인트당 효과
+stats:
+  strength: 1.0   # 공격력 +%
+  vitality: 0.4   # 최대 체력 + (2 = 하트 1칸)
+  agility: 0.2    # 이동 속도 +%
+  luck: 0.3       # 치명타 확률 +%
+critical-damage: 1.5   # 치명타 피해 배율
+
+rewards:
+  # 스포너에서 나온 몬스터의 보상 배율 (0 = 보상 없음)
+  spawner-multiplier: 0.2
+  # 아래 목록에 없는 적대적 몬스터
+  default: {exp: 10, money: 10}
+  mobs:
+    zombie: {exp: 10, money: 10}
+    skeleton: {exp: 12, money: 12}
+    spider: {exp: 9, money: 9}
+    creeper: {exp: 15, money: 15}
+    enderman: {exp: 30, money: 30}
+    blaze: {exp: 25, money: 25}
+    witch: {exp: 30, money: 30}
+    piglin_brute: {exp: 60, money: 60}
+    ravager: {exp: 120, money: 100}
+    elder_guardian: {exp: 400, money: 400}
+    warden: {exp: 2000, money: 1500}
+    wither: {exp: 3000, money: 3000}
+    ender_dragon: {exp: 5000, money: 5000}
+
+# 화폐 그림과 폰트가 들어 있는 리소스팩. 끄면 Economy의 cash-models도 꺼야 합니다.
+resource-pack:
+  enabled: true
+  # 리소스팩을 나눠 주는 웹 서버. 외부에 공개하려면 bind를 "0.0.0.0"으로 바꾸고 포트를 여세요.
+  bind: "127.0.0.1"
+  port: 8163
+  # 플레이어가 내려받는 주소. 외부에 공개하려면 127.0.0.1을 서버 주소로 바꾸세요.
+  url: "http://127.0.0.1:8163/kkori.zip"
+  # true면 리소스팩을 거절한 플레이어는 접속할 수 없습니다.
+  required: true
+
+sidebar:
+  enabled: true
+  title: "<gradient:#FFD76A:#FF8A3D>KKORI RPG</gradient>"

@@ -1,0 +1,63 @@
+plugins {
+    id 'java'
+}
+
+group = 'kr.kkori'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+    maven {
+        name = "papermc-repo"
+        url = "https://repo.papermc.io/repository/maven-public/"
+    }
+}
+
+dependencies {
+    compileOnly "io.papermc.paper:paper-api:26.3.build.277-stable"
+    // Economy 플러그인의 API 클래스만 담은 jar
+    compileOnly files("libs/economy-api.jar")
+
+    testImplementation files("libs/economy-api.jar")
+    testImplementation "io.papermc.paper:paper-api:26.3.build.277-stable"
+    testImplementation "org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1"
+    testImplementation "org.junit.jupiter:junit-jupiter:5.14.0"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    // 실제 서버에서는 Paper에 포함된 SQLite 드라이버를 사용
+    testRuntimeOnly "org.xerial:sqlite-jdbc:3.49.1.0"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed', 'skipped'
+    }
+}
+
+// 플러그인 jar에 넣을 리소스팩. 내용이 같으면 항상 같은 파일이 나온다
+def resourcePack = tasks.register('resourcePack', Zip) {
+    from 'resourcepack'
+    archiveFileName = 'resourcepack.zip'
+    destinationDirectory = layout.buildDirectory.dir('resourcepack')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+processResources {
+    from resourcePack
+    def props = [version: version]
+    inputs.properties props
+    filteringCharset = 'UTF-8'
+    filesMatching('plugin.yml') {
+        expand props
+    }
+}

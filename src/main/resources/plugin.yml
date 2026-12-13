@@ -1,0 +1,26 @@
+name: RPG
+version: '${version}'
+main: kr.kkori.rpg.RpgPlugin
+api-version: '26.3'
+author: 꼬리
+description: 레벨, 스탯, 몬스터 보상과 통합 사이드바
+depend: [Economy]
+
+commands:
+  스탯:
+    description: 스탯 창 열기
+    usage: /스탯
+    permission: rpg.use
+    aliases: [stat, stats, 능력치]
+  rpg:
+    description: RPG 관리자 명령어
+    usage: /rpg <level|exp|reset> <플레이어> [값]
+    permission: rpg.admin
+
+permissions:
+  rpg.use:
+    description: 스탯 창 사용 권한
+    default: true
+  rpg.admin:
+    description: 관리자 명령어 사용 권한
+    default: op
