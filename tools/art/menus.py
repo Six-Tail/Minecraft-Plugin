@@ -1,6 +1,6 @@
 """메뉴 배경과 제목, 기능 없는 칸을 가리는 덮개
 
-칸 위치(*_SLOTS)를 바꾸면 StatMenu, TalentMenu, SkinMenu의 칸 번호도 함께 바꿔야 한다.
+칸 위치(*_SLOTS)를 바꾸면 StatMenu, TalentMenu, SkinMenu, EnhanceMenu의 칸 번호도 함께 바꿔야 한다.
 """
 from PIL import Image, ImageDraw
 
@@ -21,18 +21,28 @@ SKIN_SLOTS = {20: '#9FB2D6', 22: '#F0642C', 24: '#58B4F0', 38: '#A35BF0', 40: '#
 FIELDS = {'combat': ('전투', '#E2574C'), 'mining': ('채광', '#4C8CC8'),
           'gathering': ('채집', '#4BA564'), 'crafting': ('제작', '#C9862F')}
 SKIN_ACCENT = '#8C6BD8'
+ENHANCE_ACCENT = '#E0702E'
+WORN_SLOTS = (10, 19, 28, 37)
+ITEM_SLOT, RESULT_SLOT = 21, 25
+# 상태에 따라 바뀌는 그림. 배경 위에 얹고, 선택 표시를 가리도록 칸마다 같은 그림의 아이템도 놓는다.
+STRIPS = {'result': (22, 23, 24), 'button': (39, 40, 41, 42, 43)}
 
 # 제목: 글자, 색, 그림 너비, 놓을 위치
 HEADINGS = {'stats': ('스탯', '#FFD76A', 48, (24, 22)), 'fields': ('분야', '#FFD76A', 48, (104, 22)),
             **{name: (label, CREAM, 48, (12, 18)) for name, (label, _) in FIELDS.items()},
-            'skins': ('데미지 스킨', '#E6D8FF', 96, (40, 22))}
-MENU_HEADINGS = {'stats': ('stats', 'fields'), 'skins': ('skins',), **{name: (name,) for name in FIELDS}}
+            'skins': ('데미지 스킨', '#E6D8FF', 96, (40, 22)),
+            'enhance': ('강화', '#FFD9B8', 48, (83, 17)), 'worn': ('착용', '#B8B8C8', 32, (18, 17))}
+SMALL_HEADINGS = {'worn': 9}
+MENU_HEADINGS = {'stats': ('stats', 'fields'), 'skins': ('skins',), 'enhance': ('enhance', 'worn'), **{name: (name,) for name in FIELDS}}
 
 # 메뉴 제목 문자열에서 쓰는 글자. Java 코드의 값과 같아야 한다.
 MENU_GLYPHS = {'stats': 0xE001, 'combat': 0xE002, 'mining': 0xE003, 'gathering': 0xE004, 'crafting': 0xE005,
-               'skins': 0xE006}
+               'skins': 0xE006, 'enhance': 0xE007}
 HEADING_GLYPHS = {'stats': 0xE011, 'fields': 0xE012, 'combat': 0xE013, 'mining': 0xE014, 'gathering': 0xE015,
-                  'crafting': 0xE016, 'skins': 0xE017}  # skins는 두 조각이라 0xE018도 쓴다
+                  'crafting': 0xE016, 'skins': 0xE017,  # skins는 두 조각이라 0xE018도 쓴다
+                  'enhance': 0xE019, 'worn': 0xE01A}
+STRIP_GLYPHS = {'button_on': 0xE020, 'button_off': 0xE022, 'button_max': 0xE024,  # 두 조각씩
+                'result_none': 0xE028, 'result_success': 0xE029, 'result_kept': 0xE02A, 'result_dropped': 0xE02B}
 SPACES = {0xF008: -8, 0xF009: -153, 0xF00A: 31, 0xF00B: -165, 0xF00C: -137, 0xF00D: -1}
 
 
@@ -141,6 +151,83 @@ def skin_menu():
     return image
 
 
+def enhance_menu():
+    image, draw = draw_window(ENHANCE_ACCENT)
+    draw_box(draw, 16, 51, ENHANCE_ACCENT, 33, 110)
+    draw_box(draw, 55, 158, ENHANCE_ACCENT, 33, 110)
+    for slot in WORN_SLOTS:
+        x, y = slot_position(slot)
+        draw.rectangle([x - 1, y - 1, x + 16, y + 16], fill=rgba(LINE))
+        draw.rectangle([x, y, x + 15, y + 15], fill=rgba(DEEP))
+    draw_slot(draw, ITEM_SLOT, '#8A8FA8')
+    draw_slot(draw, RESULT_SLOT, GOLD)
+    return image
+
+
+def draw_centered(image, text, size, color):
+    font = main_font(size * SHARP)
+    left, top, right, bottom = font.getbbox(text)
+    x, y = (image.width - (right - left)) / 2 - left, (image.height - (bottom - top)) / 2 - top
+    for offset, fill in ((2, EDGE), (0, color)):
+        layer = Image.new('RGBA', image.size, (0, 0, 0, 0))
+        ImageDraw.Draw(layer).text((x + offset, y + offset), text, font=font, fill=rgba(fill))
+        image = Image.alpha_composite(image, layer)
+    return image
+
+
+def draw_button(text, color, text_color):
+    width, height = 18 * len(STRIPS['button']), 18
+    small = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(small)
+    draw.rounded_rectangle([0, 0, width - 1, height - 1], 2, fill=rgba(EDGE))
+    for y in range(1, height - 1):
+        draw.line([1, y, width - 2, y], fill=mix(color, '#000000', (y - 1) / (height - 3) * .35))
+    draw.line([2, 1, width - 3, 1], fill=mix(color, '#FFFFFF', .5))
+    draw.line([2, height - 2, width - 3, height - 2], fill=mix(color, '#000000', .55))
+    for corner in ((1, 1), (width - 2, 1), (1, height - 2), (width - 2, height - 2)):
+        small.putpixel(corner, rgba(EDGE))
+    return draw_centered(small.resize((width * SHARP, height * SHARP), Image.NEAREST), text, 10, text_color)
+
+
+def draw_arrows():
+    width, height = 18 * len(STRIPS['result']), 18
+    image = Image.new('RGBA', (width * SHARP, height * SHARP), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    for i, strength in enumerate((.35, .65, 1)):
+        x, y = (width / 2 - 10 + 7 * i) * SHARP, height / 2 * SHARP
+        points = [(x, y - 4 * SHARP), (x + 4 * SHARP, y), (x, y + 4 * SHARP)]
+        draw.line(points, fill=mix(BACKGROUND, '#FFC08A', strength), width=7, joint='curve')
+    return image
+
+
+def strip_images():
+    blank = Image.new('RGBA', (18 * len(STRIPS['result']) * SHARP, 18 * SHARP), (0, 0, 0, 0))
+    return {'button_on': draw_button('강화하기', '#E0702E', '#FFFFFF'),
+            'button_off': draw_button('강화하기', '#4A4D63', '#9A9DB2'),
+            'button_max': draw_button('최대 단계', '#8A6420', '#FFE9B0'),
+            'result_none': draw_arrows(),
+            'result_success': draw_centered(blank, '성공!', 12, '#7BF59A'),
+            'result_kept': draw_centered(blank, '실패', 12, '#C9CEDA'),
+            'result_dropped': draw_centered(blank, '하락', 12, '#FF6B5E')}
+
+
+def build_strips(background):
+    """상태 그림의 글자와, 칸마다 얹을 같은 그림의 아이템(kkori:menu/enhance_상태_번호)을 만든다."""
+    providers = []
+    sharp = background.resize((WIDTH * SHARP, HEIGHT * SHARP), Image.NEAREST)
+    for name, image in strip_images().items():
+        x, y = slot_position(STRIPS[name.split('_')[0]][0])
+        drawn = sharp.copy()
+        drawn.alpha_composite(image, ((x - 1) * SHARP, (y - 1) * SHARP))
+        for i, slot in enumerate(STRIPS[name.split('_')[0]]):
+            left, top = (v * SHARP for v in slot_position(slot))
+            save_item(f'menu/enhance_{name}_{i}', drawn.crop((left, top, left + 16 * SHARP, top + 16 * SHARP)))
+        for i, part in enumerate(split(keep_width(image))):
+            save_image(part, KKORI / f'textures/gui/enhance_{name}_{i}.png')
+            providers.append(bitmap(f'gui/enhance_{name}_{i}', 13 - (y - 1), 18, [chr(STRIP_GLYPHS[name] + i)]))
+    return providers
+
+
 def keep_width(image):
     """게임은 투명한 오른쪽 끝을 잘라 너비를 재므로, 거의 보이지 않는 점을 찍어 너비를 고정한다."""
     corner = (image.width - 1, 0)
@@ -149,8 +236,8 @@ def keep_width(image):
     return image
 
 
-def draw_heading(text, color, width):
-    font = main_font(12 * SHARP)
+def draw_heading(text, color, width, points=12):
+    font = main_font(points * SHARP)
     size = (width * SHARP, 16 * SHARP)
     left, top, right, bottom = font.getbbox(text)
     x, y = (size[0] - (right - left)) // 2 - left, (size[1] - (bottom - top)) // 2 - top
@@ -175,7 +262,8 @@ def build_masks(menus, headings):
     for folder in ('textures/item/menu', 'items/menu', 'models/item/menu'):
         for old in (KKORI / folder).glob('mask_*'):
             old.unlink()
-    used = {'stats': set(STAT_SLOTS), 'skins': set(SKIN_SLOTS)}
+    used = {'stats': set(STAT_SLOTS), 'skins': set(SKIN_SLOTS),
+            'enhance': {*WORN_SLOTS, ITEM_SLOT, RESULT_SLOT, *STRIPS['result'], *STRIPS['button']}}
     masks, lines = {}, []
     for name, menu in menus.items():
         sharp = menu.resize((WIDTH * SHARP, HEIGHT * SHARP), Image.NEAREST)
@@ -204,8 +292,8 @@ def build_masks(menus, headings):
 
 def build():
     menus = {'stats': stat_menu(), **{name: talent_menu(color) for name, (_, color) in FIELDS.items()},
-             'skins': skin_menu()}
-    headings = {name: draw_heading(text, color, width) for name, (text, color, width, _) in HEADINGS.items()}
+             'skins': skin_menu(), 'enhance': enhance_menu()}
+    headings = {name: draw_heading(text, color, width, SMALL_HEADINGS.get(name, 12)) for name, (text, color, width, _) in HEADINGS.items()}
     build_masks(menus, headings)
 
     providers = [{'type': 'space', 'advances': {chr(code): advance for code, advance in SPACES.items()}}]
@@ -218,4 +306,4 @@ def build():
             file = f'head_{name}' if len(parts) == 1 else f'head_{name}_{i + 1}'
             save_image(part, KKORI / f'textures/gui/{file}.png')
             providers.append(bitmap(f'gui/{file}', 13 - HEADINGS[name][3][1], 16, [chr(HEADING_GLYPHS[name] + i)]))
-    save_font('menu', providers)
+    save_font('menu', providers + build_strips(menus['enhance']))

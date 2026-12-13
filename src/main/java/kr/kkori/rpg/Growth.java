@@ -90,6 +90,7 @@ public final class Growth {
     private void announceOverall(Player player, Gain gain) {
         if (gain.overallLevelUp()) {
             Profile profile = gain.after();
+            effects.apply(player, profile); // 레벨이 모자라던 장비가 적용될 수 있다
             player.showTitle(Title.title(
                     Text.of("<gradient:#FFD76A:#FF8A3D>LEVEL UP"),
                     Text.of("<white>종합 레벨 <#FFD76A>%s <white>달성", profile.overall().level()),

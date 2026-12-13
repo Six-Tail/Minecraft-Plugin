@@ -16,7 +16,9 @@ BADGE_ARROW = ('..1..', '.111.', '11111', '..1..', '..1..')
 UNITS = 4  # 글자 그림은 1픽셀을 4칸으로 나눠 그린다
 TEXT_SIZE, CELL, BASELINE, COLUMNS = 9, 12, 8, 16
 COIN_SIZE, COIN_CELL = 9, 10
-TEXT = [chr(code) for code in range(0x20, 0x7F)] + ['원', '억']
+INFO_TOP = 4  # 강화 창의 안내 글자. 창 위쪽에서의 위치
+# 원과 억은 소지금, 나머지 한글은 강화 창의 안내에 쓴다
+TEXT = [chr(code) for code in range(0x20, 0x7F)] + list('원억→강화할장비를클릭하세요성공최대')
 
 
 def ascent(top):
@@ -145,6 +147,7 @@ def build():
                       bitmap('hud/coin', ascent(COIN_TOP), COIN_CELL, [chr(0xE031)])])
     for name, top in (('hud_name', NAME_TOP), ('hud_money', MONEY_TOP)):
         save_font(name, [space, bitmap('hud/text', ascent(top), CELL, rows)])
+    save_font('menu_info', [space, bitmap('hud/text', 13 - INFO_TOP, CELL, rows)])
 
     header = ('# 유니코드 = 게임이 나아가는 너비, 글꼴의 원래 너비 (1/4픽셀 단위). '
               '리소스팩의 textures/hud/text.png와 함께 만들어진다.\n')

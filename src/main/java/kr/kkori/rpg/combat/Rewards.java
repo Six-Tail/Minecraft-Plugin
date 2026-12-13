@@ -54,8 +54,14 @@ public final class Rewards {
 
     public Reward of(Entity entity) {
         Reward reward = mobs.getOrDefault(entity.getType(), entity instanceof Enemy ? fallback : Reward.NONE);
+        double multiplier = multiplier(entity);
+        return multiplier == 1 ? reward : reward.times(multiplier);
+    }
+
+    /** 스포너에서 나온 몬스터면 설정한 배율, 아니면 1 */
+    public double multiplier(Entity entity) {
         SpawnReason reason = entity.getEntitySpawnReason();
         boolean farmed = reason == SpawnReason.SPAWNER || reason == SpawnReason.TRIAL_SPAWNER;
-        return farmed ? reward.times(spawnerMultiplier) : reward;
+        return farmed ? spawnerMultiplier : 1;
     }
 }

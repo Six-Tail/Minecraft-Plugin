@@ -160,6 +160,65 @@ rewards:
     wither: {exp: 3000, money: 3000}
     ender_dragon: {exp: 5000, money: 5000}
 
+# 등급 장비와 강화. 아이템에 적힌 설명은 만들거나 강화할 때 정해지고, 실제 능력치는 이 설정을 바로 따릅니다.
+gear:
+  # level: 능력치가 적용되는 종합 레벨 / cost: 강화 비용 배율
+  # options: 추가 능력치 개수 / power: 아래 options 최대치 대비 세기 (%)
+  # materials: 드롭되는 장비. "iron"은 철 무기와 갑옷 전부, "bow"는 활 하나
+  rarities:
+    # 직접 만든 장비
+    common: {level: 1, cost: 1}
+    uncommon: {level: 5, cost: 1.5, options: 1, power: 40, materials: [copper, iron, bow]}
+    rare: {level: 15, cost: 2, options: 2, power: 60, materials: [iron, diamond, bow, crossbow]}
+    epic: {level: 30, cost: 3, options: 3, power: 80, materials: [diamond, bow, crossbow]}
+    legendary: {level: 50, cost: 5, options: 4, power: 100, materials: [diamond, netherite, bow, crossbow]}
+  # 추가 능력치의 최대치. 실제로는 등급별 세기의 70~100% 사이에서 정해집니다.
+  options:
+    # 무기
+    attack: 20        # 공격력 %
+    critical: 10      # 치명타 확률 %
+    lifesteal: 4      # 준 피해 대비 체력 회복 %
+    # 방어구
+    health: 4         # 최대 체력 (2 = 하트 1칸)
+    toughness: 4      # 받는 피해 감소 %
+    speed: 4          # 이동 속도 %
+    # 무기와 방어구
+    money: 10         # 몬스터 처치 돈 %
+    exp: 10           # 몬스터 처치 경험치 %
+  enhance:
+    # 강화 1단계마다 오르는 능력치
+    weapon-attack: 4  # 공격력 %
+    armor-health: 0.5 # 최대 체력
+    # 실패해도 이 단계 아래로는 떨어지지 않습니다.
+    safe-level: 5
+    # +1부터 차례로 성공 확률(%)과 비용. 줄 수가 최대 강화 단계입니다.
+    steps:
+      - {chance: 100, cost: 50}
+      - {chance: 95, cost: 100}
+      - {chance: 90, cost: 150}
+      - {chance: 85, cost: 250}
+      - {chance: 75, cost: 400}
+      - {chance: 65, cost: 700}
+      - {chance: 55, cost: 1000}
+      - {chance: 50, cost: 1500}
+      - {chance: 45, cost: 2200}
+      - {chance: 40, cost: 3000}
+  # 장비가 나올 확률(%)과 등급별 비중. mobs에 없는 적대적 몬스터는 normal을 따릅니다.
+  # 스포너에서 나온 몬스터는 확률에 rewards.spawner-multiplier가 곱해집니다.
+  drops:
+    normal:
+      chance: 2
+      weights: {uncommon: 80, rare: 17, epic: 2.8, legendary: 0.2}
+    strong:
+      chance: 8
+      weights: {uncommon: 55, rare: 35, epic: 9, legendary: 1}
+      mobs: [enderman, blaze, witch, wither_skeleton, piglin_brute, evoker, vindicator, ravager]
+    # 보스의 장비는 잡은 사람의 발밑에 떨어집니다.
+    boss:
+      chance: 100
+      weights: {rare: 50, epic: 40, legendary: 10}
+      mobs: [elder_guardian, warden, wither, ender_dragon]
+
 # 화폐 그림과 폰트가 들어 있는 리소스팩. 끄면 Economy의 cash-models도 꺼야 합니다.
 resource-pack:
   enabled: true

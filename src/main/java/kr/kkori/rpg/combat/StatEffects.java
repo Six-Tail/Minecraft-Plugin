@@ -1,6 +1,8 @@
 package kr.kkori.rpg.combat;
 
 import kr.kkori.rpg.RpgSettings;
+import kr.kkori.rpg.gear.GearBonuses;
+import kr.kkori.rpg.gear.GearStat;
 import kr.kkori.rpg.profile.Profile;
 import kr.kkori.rpg.profile.Stat;
 import kr.kkori.rpg.profile.Talent;
@@ -12,15 +14,17 @@ import org.bukkit.attribute.AttributeModifier.Operation;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-/** 바닐라 속성으로 표현할 수 있는 스탯과 특성을 적용한다. 나머지는 각 리스너가 처리한다. */
+/** 바닐라 속성으로 표현할 수 있는 스탯, 특성, 장비 능력치를 적용한다. 나머지는 각 리스너가 처리한다. */
 public final class StatEffects {
 
     private final Plugin plugin;
     private final RpgSettings settings;
+    private final GearBonuses gear;
 
-    public StatEffects(Plugin plugin, RpgSettings settings) {
+    public StatEffects(Plugin plugin, RpgSettings settings, GearBonuses gear) {
         this.plugin = plugin;
         this.settings = settings;
+        this.gear = gear;
     }
 
     public void apply(Player player, Profile profile) {
@@ -33,6 +37,8 @@ public final class StatEffects {
                 settings.effect(profile, Stat.AGILITY) / 100, Operation.ADD_SCALAR);
         set(player, Attribute.BLOCK_BREAK_SPEED, "talent_swift_mining",
                 settings.effect(profile, Talent.SWIFT_MINING) / 100, Operation.ADD_SCALAR);
+        set(player, Attribute.MAX_HEALTH, "gear_health", gear.of(player, GearStat.HEALTH), Operation.ADD_NUMBER);
+        set(player, Attribute.MOVEMENT_SPEED, "gear_speed", gear.of(player, GearStat.SPEED) / 100, Operation.ADD_SCALAR);
         if (!player.isDead()) {
             player.setHealth(Math.min(health, maxHealth(player)));
         }

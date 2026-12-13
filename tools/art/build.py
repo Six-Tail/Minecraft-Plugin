@@ -11,10 +11,11 @@ import argparse
 
 import cash
 import damage
+import gear
 import hud
 import menus
 
-PARTS = ('cash', 'menus', 'hud', 'damage')
+PARTS = ('cash', 'menus', 'hud', 'gear', 'damage')
 
 
 def main():
@@ -32,6 +33,8 @@ def main():
         menus.build()
     if 'hud' in options.only:
         hud.build()
+    if 'gear' in options.only:
+        gear.build()
     if 'damage' in options.only:
         damage.build(options.digit_font, options.pixel_font)
     print('완료:', ', '.join(options.only))

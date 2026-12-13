@@ -49,7 +49,7 @@ public final class Hud implements StatusView, Listener {
             this.face = TextColor.color(face);
         }
 
-        private TextColor color(HudLayout.Paint paint) {
+        private TextColor color(Glyphs.Paint paint) {
             return switch (paint) {
                 case WHITE -> white;
                 case GOLD -> gold;
@@ -135,13 +135,13 @@ public final class Hud implements StatusView, Listener {
         boolean points = profiles.availableStatPoints(profile) > 0
                 || Arrays.stream(Field.values()).anyMatch(field -> profiles.availableTalentPoints(profile, field) > 0);
         long balance = economy.getBalance(player.getUniqueId());
-        List<HudLayout.Piece> pieces = layout.build(player.getName(), level, ratio, economy.format(balance),
+        List<Glyphs.Piece> pieces = layout.build(player.getName(), level, ratio, economy.format(balance),
                 "%,d억".formatted(balance / HUNDRED_MILLION), points);
 
         Side side = side(player);
         TextComponent.Builder title = Component.text().shadowColor(ShadowColor.none());
-        for (HudLayout.Piece piece : pieces) {
-            Component component = piece.paint() == HudLayout.Paint.FACE
+        for (Glyphs.Piece piece : pieces) {
+            Component component = piece.paint() == Glyphs.Paint.FACE
                     ? Component.object(ObjectContents.playerHead(player.getPlayerProfile()))
                     : Component.text(piece.text()).font(Key.key("kkori", piece.font()));
             title.append(component.color(side.color(piece.paint())));

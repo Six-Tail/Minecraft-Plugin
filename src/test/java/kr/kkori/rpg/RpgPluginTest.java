@@ -1,9 +1,11 @@
 package kr.kkori.rpg;
 
 import kr.kkori.economy.api.EconomyApi;
-import kr.kkori.economy.api.EconomyResult;
 import kr.kkori.rpg.combat.CombatListener;
 import kr.kkori.rpg.combat.StatEffects;
+import kr.kkori.rpg.gear.GearBonuses;
+import kr.kkori.rpg.gear.GearItems;
+import kr.kkori.rpg.gear.GearSettings;
 import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.Profile;
 import kr.kkori.rpg.profile.ProfileService;
@@ -11,6 +13,7 @@ import kr.kkori.rpg.profile.ProfileStore;
 import kr.kkori.rpg.profile.Progress;
 import kr.kkori.rpg.profile.Stat;
 import kr.kkori.rpg.profile.Talent;
+import kr.kkori.rpg.ui.Glyphs;
 import kr.kkori.rpg.ui.HudLayout;
 import kr.kkori.rpg.ui.ResourcePackHost;
 import org.bukkit.Location;
@@ -62,7 +65,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -74,37 +76,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RpgPluginTest {
-
-    private static final class FakeEconomy implements EconomyApi {
-
-        private final Map<UUID, Long> balances = new HashMap<>();
-
-        @Override
-        public long getBalance(UUID playerId) {
-            return balances.getOrDefault(playerId, 0L);
-        }
-
-        @Override
-        public EconomyResult deposit(UUID playerId, long amount, String reason) {
-            balances.merge(playerId, amount, Long::sum);
-            return EconomyResult.SUCCESS;
-        }
-
-        @Override
-        public EconomyResult withdraw(UUID playerId, long amount, String reason) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public EconomyResult transfer(UUID fromId, UUID toId, long amount, String reason) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public String format(long amount) {
-            return amount + "원";
-        }
-    }
 
     @TempDir
     Path folder;
@@ -466,14 +437,17 @@ class RpgPluginTest {
     private double damage(ProfileService profiles, Entity damager, Entity victim, DamageCause cause, double roll) {
         var event = new EntityDamageByEntityEvent(damager, victim, cause,
                 DamageSource.builder(DamageType.GENERIC).build(), 10);
-        new CombatListener(profiles, RpgSettings.from(config), new Chance(() -> roll)).onAttack(event);
+        var settings = new GearSettings(config, Logger.getAnonymousLogger());
+        var items = new GearItems(server.getPluginManager().getPlugin("RPG"), settings, false);
+        new CombatListener(profiles, RpgSettings.from(config), new GearBonuses(items, settings, profiles),
+                new Chance(() -> roll)).onAttack(event);
         return event.getDamage();
     }
 
     /** 전체 너비가 0이 아니면 화면에서 HUD의 위치가 어긋난다. */
     @Test
     void hudReturnsToItsStartingPoint() throws Exception {
-        HudLayout layout = new HudLayout();
+        HudLayout layout = new HudLayout(new Glyphs());
         String[] names = {"a", "_ggori_", "WWWWWWWWWWWWWWWW", "한글 이름"};
         for (String name : names) {
             for (int level : new int[] {1, 42, 100}) {
@@ -482,16 +456,16 @@ class RpgPluginTest {
                 }
             }
         }
-        List<HudLayout.Piece> rich = layout.build("a", 1, 0, "9,000,000,000,000,000원", "90,000,000억", false);
+        List<Glyphs.Piece> rich = layout.build("a", 1, 0, "9,000,000,000,000,000원", "90,000,000억", false);
         assertTrue(rich.stream().anyMatch(piece -> piece.text().replaceAll("[\\uF800-\\uF81F]", "").equals("90,000,000억")));
     }
 
-    private static int hudWidth(List<HudLayout.Piece> pieces) throws Exception {
+    private static int hudWidth(List<Glyphs.Piece> pieces) throws Exception {
         Properties widths = new Properties();
         widths.load(new InputStreamReader(RpgPlugin.class.getResourceAsStream("/hud-widths.properties"), StandardCharsets.UTF_8));
         int total = 0; // 1/4픽셀 단위
-        for (HudLayout.Piece piece : pieces) {
-            if (piece.paint() == HudLayout.Paint.FACE) {
+        for (Glyphs.Piece piece : pieces) {
+            if (piece.paint() == Glyphs.Paint.FACE) {
                 total += 8 * 4;
             }
             for (char c : piece.text().toCharArray()) {

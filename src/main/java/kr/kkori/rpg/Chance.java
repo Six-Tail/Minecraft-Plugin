@@ -1,5 +1,6 @@
 package kr.kkori.rpg;
 
+import java.util.Map;
 import java.util.function.DoubleSupplier;
 
 /** 퍼센트 확률 판정. 테스트에서는 난수를 고정할 수 있다. */
@@ -30,5 +31,23 @@ public final class Chance {
     /** 0 이상 bound 미만의 정수 */
     public int below(int bound) {
         return (int) (random.getAsDouble() * bound);
+    }
+
+    public double between(double min, double max) {
+        return min + random.getAsDouble() * (max - min);
+    }
+
+    /** 가중치에 비례해 하나를 고른다. weights는 비어 있으면 안 된다. */
+    public <T> T pick(Map<T, Double> weights) {
+        double left = random.getAsDouble() * weights.values().stream().mapToDouble(Double::doubleValue).sum();
+        T picked = null;
+        for (Map.Entry<T, Double> entry : weights.entrySet()) {
+            picked = entry.getKey();
+            left -= entry.getValue();
+            if (left < 0) {
+                break;
+            }
+        }
+        return picked;
     }
 }

@@ -2,13 +2,17 @@ package kr.kkori.rpg.command;
 
 import kr.kkori.rpg.Growth;
 import kr.kkori.rpg.Text;
+import kr.kkori.rpg.gear.GearDrops;
+import kr.kkori.rpg.gear.Rarity;
 import kr.kkori.rpg.profile.Field;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -18,16 +22,18 @@ import java.util.stream.Stream;
 public final class AdminCommand implements TabExecutor {
 
     private final Growth growth;
+    private final GearDrops gear;
 
-    public AdminCommand(Growth growth) {
+    public AdminCommand(Growth growth, GearDrops gear) {
         this.growth = growth;
+        this.gear = gear;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         int expected = switch (sub) {
-            case "level", "exp" -> 3;
+            case "level", "exp", "gear" -> 3;
             case "field", "fieldexp" -> 4;
             case "reset" -> 2;
             default -> -1;
@@ -42,10 +48,29 @@ public final class AdminCommand implements TabExecutor {
         } else if (sub.equals("reset")) {
             growth.resetPoints(target);
             Text.send(sender, Text.OK + "%s님의 스탯과 특성을 초기화하고 포인트를 돌려줬습니다.", target.getName());
+        } else if (sub.equals("gear")) {
+            giveGear(sender, target, args[2]);
         } else {
             change(sender, target, sub, args);
         }
         return true;
+    }
+
+    private void giveGear(CommandSender sender, Player target, String name) {
+        Optional<Rarity> rarity = Rarity.find(name).filter(gear::canCreate);
+        if (rarity.isEmpty()) {
+            Text.send(sender, Text.FAIL + "등급은 %s 중에서 고르세요.", String.join(", ", rarities()));
+            return;
+        }
+        ItemStack item = gear.create(rarity.get());
+        target.getInventory().addItem(item).values()
+                .forEach(left -> target.getWorld().dropItem(target.getLocation(), left));
+        Text.send(sender, Text.OK + "%s님에게 <" + rarity.get().color() + ">%s<white> 장비를 지급했습니다.",
+                target.getName(), rarity.get().label());
+    }
+
+    private List<String> rarities() {
+        return Arrays.stream(Rarity.values()).filter(gear::canCreate).map(Rarity::label).toList();
     }
 
     private void change(CommandSender sender, Player target, String sub, String[] args) {
@@ -96,6 +121,7 @@ public final class AdminCommand implements TabExecutor {
         Stream.of("level <플레이어> <레벨> - 종합 레벨 설정", "exp <플레이어> <경험치> - 종합 경험치 지급",
                         "field <플레이어> <분야> <레벨> - 분야 레벨 설정",
                         "fieldexp <플레이어> <분야> <경험치> - 분야 경험치 지급",
+                        "gear <플레이어> <등급> - 무작위 장비 지급",
                         "reset <플레이어> - 스탯과 특성 초기화")
                 .forEach(line -> Text.send(sender, "  <#FFD76A>/%s <white>%s", label, line));
     }
@@ -103,9 +129,10 @@ public final class AdminCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         Stream<String> candidates = switch (args.length) {
-            case 1 -> Stream.of("level", "exp", "field", "fieldexp", "reset");
+            case 1 -> Stream.of("level", "exp", "field", "fieldexp", "gear", "reset");
             case 2 -> Bukkit.getOnlinePlayers().stream().map(Player::getName);
-            case 3 -> args[0].startsWith("field") ? MenuCommands.labels().stream() : Stream.empty();
+            case 3 -> args[0].startsWith("field") ? MenuCommands.labels().stream()
+                    : args[0].equals("gear") ? rarities().stream() : Stream.empty();
             default -> Stream.empty();
         };
         String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);

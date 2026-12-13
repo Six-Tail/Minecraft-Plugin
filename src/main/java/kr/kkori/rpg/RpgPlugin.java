@@ -10,12 +10,19 @@ import kr.kkori.rpg.combat.Rewards;
 import kr.kkori.rpg.combat.StatEffects;
 import kr.kkori.rpg.command.AdminCommand;
 import kr.kkori.rpg.command.MenuCommands;
+import kr.kkori.rpg.gear.GearBonuses;
+import kr.kkori.rpg.gear.GearDrops;
+import kr.kkori.rpg.gear.GearItems;
+import kr.kkori.rpg.gear.GearListener;
+import kr.kkori.rpg.gear.GearSettings;
+import kr.kkori.rpg.gear.Smith;
 import kr.kkori.rpg.indicator.DamageNumbers;
 import kr.kkori.rpg.indicator.DamageSkins;
 import kr.kkori.rpg.indicator.HealthBars;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.ProfileStore;
 import kr.kkori.rpg.ui.ExpBar;
+import kr.kkori.rpg.ui.Glyphs;
 import kr.kkori.rpg.ui.Hud;
 import kr.kkori.rpg.ui.HudLayout;
 import kr.kkori.rpg.ui.Menu;
@@ -68,30 +75,39 @@ public class RpgPlugin extends JavaPlugin {
             return;
         }
 
-        StatEffects effects = new StatEffects(this, settings);
         startResourcePack();
+        GearSettings gearSettings = new GearSettings(getConfig(), getLogger());
+        GearItems gearItems = new GearItems(this, gearSettings, resourcePack != null);
+        GearBonuses gear = new GearBonuses(gearItems, gearSettings, profiles);
+        StatEffects effects = new StatEffects(this, settings, gear);
         statusView = createStatusView(profiles, settings, economy);
         expBar = new ExpBar(this, profiles, settings);
         Growth growth = new Growth(profiles, effects, statusView, expBar);
         Chance chance = new Chance(() -> ThreadLocalRandom.current().nextDouble());
         ActivityExp activity = new ActivityExp(getConfig(), getLogger());
         PlacedBlocks placed = new PlacedBlocks(this, activity);
+        Rewards rewards = new Rewards(getConfig(), getLogger());
+        GearDrops gearDrops = new GearDrops(gearItems, gearSettings, rewards, chance);
 
         listen(new Menu.ClickListener(this));
         listen(placed);
-        CombatListener combat = new CombatListener(profiles, settings, chance);
+        CombatListener combat = new CombatListener(profiles, settings, gear, chance);
         DamageSkins skins = new DamageSkins(this);
         listen(combat);
         startIndicators(combat, skins);
         listen(new GatherListener(this, profiles, settings, activity, placed, growth, chance));
         listen(new CraftListener(profiles, settings, activity, growth, chance));
-        listen(new PlayerListener(profiles, effects, growth, new Rewards(getConfig(), getLogger()),
+        listen(new PlayerListener(profiles, effects, growth, rewards, gear,
                 economy, statusView, expBar));
-        MenuCommands menus = new MenuCommands(new MenuContext(profiles, settings, growth, loadMenuMasks()), skins);
+        listen(gearDrops);
+        listen(new GearListener(gearItems, gear, effects, profiles));
+        MenuCommands menus = new MenuCommands(menuContext(settings, growth), skins,
+                new Smith(gearItems, gearSettings, economy, chance));
         register("스탯", menus);
         register("특성", menus);
         register("데미지스킨", menus);
-        register("rpg", new AdminCommand(growth));
+        register("강화", menus);
+        register("rpg", new AdminCommand(growth, gearDrops));
     }
 
     @Override
@@ -139,23 +155,21 @@ public class RpgPlugin extends JavaPlugin {
         }
     }
 
-    /** 리소스팩을 쓰지 않으면 null */
-    private MenuMasks loadMenuMasks() {
-        if (resourcePack == null) {
-            return null;
+    private MenuContext menuContext(RpgSettings settings, Growth growth) {
+        if (resourcePack != null) {
+            try {
+                return new MenuContext(profiles, settings, growth, new MenuMasks(), new Glyphs());
+            } catch (IOException e) {
+                getLogger().log(Level.WARNING, "메뉴 이미지를 불러올 수 없어 기본 모양으로 표시합니다.", e);
+            }
         }
-        try {
-            return new MenuMasks();
-        } catch (IOException e) {
-            getLogger().log(Level.WARNING, "메뉴 이미지를 불러올 수 없어 기본 모양으로 표시합니다.", e);
-            return null;
-        }
+        return new MenuContext(profiles, settings, growth, null, null);
     }
 
     private StatusView createStatusView(ProfileService profiles, RpgSettings settings, EconomyApi economy) {
         if (resourcePack != null && getConfig().getBoolean("hud.enabled")) {
             try {
-                Hud hud = new Hud(this, new HudLayout(), profiles, settings, economy);
+                Hud hud = new Hud(this, new HudLayout(new Glyphs()), profiles, settings, economy);
                 listen(hud);
                 return hud;
             } catch (IOException e) {

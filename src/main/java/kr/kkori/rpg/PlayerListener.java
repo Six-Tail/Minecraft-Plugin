@@ -6,6 +6,8 @@ import kr.kkori.economy.api.EconomyApi;
 import kr.kkori.rpg.combat.Rewards;
 import kr.kkori.rpg.combat.Rewards.Reward;
 import kr.kkori.rpg.combat.StatEffects;
+import kr.kkori.rpg.gear.GearBonuses;
+import kr.kkori.rpg.gear.GearStat;
 import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.ui.ExpBar;
@@ -26,16 +28,18 @@ public final class PlayerListener implements Listener {
     private final StatEffects effects;
     private final Growth growth;
     private final Rewards rewards;
+    private final GearBonuses gear;
     private final EconomyApi economy;
     private final StatusView statusView;
     private final ExpBar expBar;
 
     public PlayerListener(ProfileService profiles, StatEffects effects, Growth growth, Rewards rewards,
-                          EconomyApi economy, StatusView statusView, ExpBar expBar) {
+                          GearBonuses gear, EconomyApi economy, StatusView statusView, ExpBar expBar) {
         this.profiles = profiles;
         this.effects = effects;
         this.growth = growth;
         this.rewards = rewards;
+        this.gear = gear;
         this.economy = economy;
         this.statusView = statusView;
         this.expBar = expBar;
@@ -79,10 +83,11 @@ public final class PlayerListener implements Listener {
             return;
         }
         Reward reward = rewards.of(event.getEntity());
-        boolean paid = reward.money() > 0
-                && economy.deposit(killer.getUniqueId(), reward.money(), "몬스터 처치").isSuccess();
-        if (paid || reward.exp() > 0) {
-            growth.addExp(killer, Field.COMBAT, reward.exp(), paid ? "+" + economy.format(reward.money()) : "");
+        long money = Math.round(reward.money() * (1 + gear.of(killer, GearStat.MONEY) / 100));
+        long exp = Math.round(reward.exp() * (1 + gear.of(killer, GearStat.EXP) / 100));
+        boolean paid = money > 0 && economy.deposit(killer.getUniqueId(), money, "몬스터 처치").isSuccess();
+        if (paid || exp > 0) {
+            growth.addExp(killer, Field.COMBAT, exp, paid ? "+" + economy.format(money) : "");
         }
     }
 }

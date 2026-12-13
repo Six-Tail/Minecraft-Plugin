@@ -67,6 +67,15 @@
     },
     {
       "type": "bitmap",
+      "file": "kkori:gui/menu_enhance.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue007"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "kkori:gui/head_stats.png",
       "ascent": -9,
       "height": 16,
@@ -135,6 +144,114 @@
       "height": 16,
       "chars": [
         "\ue018"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_enhance.png",
+      "ascent": -4,
+      "height": 16,
+      "chars": [
+        "\ue019"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_worn.png",
+      "ascent": -4,
+      "height": 16,
+      "chars": [
+        "\ue01a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/enhance_button_on_0.png",
+      "ascent": -76,
+      "height": 18,
+      "chars": [
+        "\ue020"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/enhance_button_on_1.png",
+      "ascent": -76,
+      "height": 18,
+      "chars": [
+        "\ue021"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/enhance_button_off_0.png",
+      "ascent": -76,
+      "height": 18,
+      "chars": [
+        "\ue022"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/enhance_button_off_1.png",
+      "ascent": -76,
+      "height": 18,
+      "chars": [
+        "\ue023"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/enhance_button_max_0.png",
+      "ascent": -76,
+      "height": 18,
+      "chars": [
+        "\ue024"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/enhance_button_max_1.png",
+      "ascent": -76,
+      "height": 18,
+      "chars": [
+        "\ue025"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/enhance_result_none_0.png",
+      "ascent": -40,
+      "height": 18,
+      "chars": [
+        "\ue028"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/enhance_result_success_0.png",
+      "ascent": -40,
+      "height": 18,
+      "chars": [
+        "\ue029"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/enhance_result_kept_0.png",
+      "ascent": -40,
+      "height": 18,
+      "chars": [
+        "\ue02a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/enhance_result_dropped_0.png",
+      "ascent": -40,
+      "height": 18,
+      "chars": [
+        "\ue02b"
       ]
     }
   ]

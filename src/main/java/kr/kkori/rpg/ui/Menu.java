@@ -16,6 +16,7 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.Plugin;
 
 import java.util.List;
@@ -37,13 +38,18 @@ public abstract class Menu implements InventoryHolder {
             Inventory top = event.getView().getTopInventory();
             if (top.getHolder(false) instanceof Menu menu) {
                 event.setCancelled(true);
-                if (event.getClickedInventory() == top) {
+                boolean own = event.getClickedInventory() instanceof PlayerInventory;
+                if (event.getClickedInventory() == top || own) {
                     int slot = event.getSlot();
                     boolean shift = event.isShiftClick();
                     // 클릭 이벤트 안에서 다른 창을 열면 안 되므로 다음 틱에 처리한다
                     plugin.getServer().getScheduler().runTask(plugin, () -> {
                         if (menu.player.getOpenInventory().getTopInventory() == top) {
-                            menu.click(slot, shift);
+                            if (own) {
+                                menu.clickOwn(slot);
+                            } else {
+                                menu.click(slot, shift);
+                            }
                         }
                     });
                 }
@@ -73,11 +79,15 @@ public abstract class Menu implements InventoryHolder {
      * @param image 리소스팩 kkori:menu 폰트에서 배경 이미지와 그 위의 제목 그림에 해당하는 글자들
      */
     protected Menu(Player player, MenuContext context, String title, String name, String image) {
+        this(player, context, context.images()
+                ? Component.text(SHIFT_LEFT + image, NamedTextColor.WHITE).font(FONT)
+                : Component.text(title), name);
+    }
+
+    protected Menu(Player player, MenuContext context, Component title, String name) {
         this.player = player;
         this.context = context;
-        this.inventory = Bukkit.createInventory(this, SIZE, context.images()
-                ? Component.text(SHIFT_LEFT + image, NamedTextColor.WHITE).font(FONT)
-                : Component.text(title));
+        this.inventory = Bukkit.createInventory(this, SIZE, title);
         if (context.images()) {
             context.masks().of(name).forEach(inventory::setItem);
         }
@@ -86,6 +96,10 @@ public abstract class Menu implements InventoryHolder {
     protected abstract void render();
 
     protected abstract void click(int slot, boolean shift);
+
+    /** 메뉴 아래에 보이는 플레이어 보관함을 클릭했을 때. slot은 보관함의 칸 번호 */
+    protected void clickOwn(int slot) {
+    }
 
     public final void open() {
         render();
@@ -107,8 +121,12 @@ public abstract class Menu implements InventoryHolder {
             player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.4f);
             render();
         } else {
-            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.7f);
+            deniedSound();
         }
+    }
+
+    protected final void deniedSound() {
+        player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.7f);
     }
 
     protected final void clickSound() {
