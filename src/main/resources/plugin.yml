@@ -1,7 +1,7 @@
 name: InventoryProtect
 version: '${version}'
 main: com.example.inventoryprotect.InventoryProtect
-api-version: '1.20'
+api-version: '26.3'
 authors: [ _ggori_ ]
 commands:
   is:
