@@ -1,0 +1,141 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\uf008": -8,
+        "\uf009": -153,
+        "\uf00a": 31,
+        "\uf00b": -165,
+        "\uf00c": -137,
+        "\uf00d": -1
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/menu_stats.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/menu_combat.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/menu_mining.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/menu_gathering.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/menu_crafting.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue005"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/menu_skins.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue006"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_stats.png",
+      "ascent": -9,
+      "height": 16,
+      "chars": [
+        "\ue011"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_fields.png",
+      "ascent": -9,
+      "height": 16,
+      "chars": [
+        "\ue012"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_combat.png",
+      "ascent": -5,
+      "height": 16,
+      "chars": [
+        "\ue013"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_mining.png",
+      "ascent": -5,
+      "height": 16,
+      "chars": [
+        "\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_gathering.png",
+      "ascent": -5,
+      "height": 16,
+      "chars": [
+        "\ue015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_crafting.png",
+      "ascent": -5,
+      "height": 16,
+      "chars": [
+        "\ue016"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_skins_1.png",
+      "ascent": -9,
+      "height": 16,
+      "chars": [
+        "\ue017"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_skins_2.png",
+      "ascent": -9,
+      "height": 16,
+      "chars": [
+        "\ue018"
+      ]
+    }
+  ]
+}

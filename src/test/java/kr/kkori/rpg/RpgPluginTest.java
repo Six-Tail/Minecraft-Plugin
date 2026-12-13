@@ -4,26 +4,47 @@ import kr.kkori.economy.api.EconomyApi;
 import kr.kkori.economy.api.EconomyResult;
 import kr.kkori.rpg.combat.CombatListener;
 import kr.kkori.rpg.combat.StatEffects;
+import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.Profile;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.ProfileStore;
+import kr.kkori.rpg.profile.Progress;
 import kr.kkori.rpg.profile.Stat;
+import kr.kkori.rpg.profile.Talent;
+import kr.kkori.rpg.ui.HudLayout;
 import kr.kkori.rpg.ui.ResourcePackHost;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.data.Ageable;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Zombie;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDropItemEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.InventoryAction;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.CraftingInventory;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.InventoryView;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.plugin.ServicePriority;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +63,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.UUID;
 import java.util.logging.Logger;
 
@@ -91,6 +114,7 @@ class RpgPluginTest {
     private ServerMock server;
     private PlayerMock player;
     private ProfileStore store;
+    private ProfileService profiles;
 
     @BeforeEach
     void setUp() {
@@ -101,7 +125,9 @@ class RpgPluginTest {
         server = MockBukkit.mock();
         server.getServicesManager().register(EconomyApi.class, economy,
                 MockBukkit.createMockPlugin("Economy"), ServicePriority.Normal);
-        MockBukkit.loadWithConfig(RpgPlugin.class, config);
+        config.set("fields.bonus-per-level.crafting", 0); // MockBukkit이 재료 환급에 쓰는 API를 지원하지 않음
+        profiles = MockBukkit.loadWithConfig(RpgPlugin.class, config).profiles();
+        config.set("fields.bonus-per-level.crafting", 0.5);
         server.addSimpleWorld("world");
         player = server.addPlayer("Alice");
         player.setOp(true);
@@ -129,6 +155,7 @@ class RpgPluginTest {
         player.performCommand("스탯");
         for (int i = 0; i < times; i++) {
             player.simulateInventoryClick(player.getOpenInventory(), click, slot);
+            server.getScheduler().performOneTick();
         }
     }
 
@@ -144,47 +171,209 @@ class RpgPluginTest {
         ProfileService profiles = service(folder.resolve("rpg.db"));
         UUID id = UUID.randomUUID();
         RpgSettings settings = RpgSettings.from(config);
-        long amount = settings.expToNext(1) + settings.expToNext(2) + 5;
-        var gain = profiles.addExp(id, amount);
-        assertEquals(2, gain.levelsGained());
-        assertEquals(5, gain.after().exp());
-        assertEquals(6, profiles.availablePoints(gain.after()));
+        Profile after = profiles.addOverallExp(id, settings.expToNext(1) + settings.expToNext(2) + 5).after();
+        assertEquals(new Progress(3, 5), after.overall());
+        assertEquals(6, profiles.availableStatPoints(after));
+    }
+
+    @Test
+    void fieldExpIsSharedWithOverall() throws Exception {
+        ProfileService profiles = service(folder.resolve("rpg.db"));
+        UUID id = UUID.randomUUID();
+        Profile after = profiles.addExp(id, Field.MINING, 10).after();
+        assertEquals(new Progress(1, 10), after.field(Field.MINING));
+        assertEquals(new Progress(1, 3), after.overall());
+        assertEquals(new Progress(1, 13), profiles.addExp(id, Field.COMBAT, 10).after().overall());
+        assertEquals(Progress.START, after.field(Field.COMBAT));
     }
 
     @Test
     void stopsAtMaxLevel() throws Exception {
         ProfileService profiles = service(folder.resolve("rpg.db"));
         UUID id = UUID.randomUUID();
-        profiles.addExp(id, Integer.MAX_VALUE);
-        assertEquals(100, profiles.get(id).level());
-        assertEquals(0, profiles.addExp(id, 1000).after().exp());
+        Profile after = profiles.addExp(id, Field.COMBAT, Integer.MAX_VALUE).after();
+        assertEquals(new Progress(100, 0), after.overall());
+        assertEquals(new Progress(50, 0), after.field(Field.COMBAT));
+        assertEquals(after, profiles.addExp(id, Field.COMBAT, 1000).after());
     }
 
     @Test
     void investingIsLimitedByPointsAndCap() throws Exception {
         ProfileService profiles = service(folder.resolve("rpg.db"));
         UUID id = UUID.randomUUID();
-        assertEquals(0, profiles.investPoints(id, Stat.LUCK, 1));
+        assertEquals(0, profiles.invest(id, Stat.LUCK, 1));
         profiles.setLevel(id, 100);
-        assertEquals(100, profiles.investPoints(id, Stat.LUCK, 150));
-        assertEquals(0, profiles.investPoints(id, Stat.LUCK, 1));
-        assertEquals(197, profiles.availablePoints(profiles.get(id)));
-        assertEquals(0, profiles.setLevel(id, 5).spentPoints());
+        assertEquals(100, profiles.invest(id, Stat.LUCK, 150));
+        assertEquals(0, profiles.invest(id, Stat.LUCK, 1));
+        assertEquals(197, profiles.availableStatPoints(profiles.get(id)));
+        assertEquals(0, profiles.setLevel(id, 5).spentStatPoints());
+    }
+
+    @Test
+    void talentPointsBelongToTheirField() throws Exception {
+        ProfileService profiles = service(folder.resolve("rpg.db"));
+        UUID id = UUID.randomUUID();
+        profiles.setFieldLevel(id, Field.MINING, 50);
+        assertEquals(16, profiles.availableTalentPoints(profiles.get(id), Field.MINING));
+        assertEquals(0, profiles.invest(id, Talent.FURY, 1));
+        assertEquals(5, profiles.invest(id, Talent.RICH_VEIN, 9));
+        assertEquals(11, profiles.availableTalentPoints(profiles.get(id), Field.MINING));
+        assertEquals(0, profiles.setFieldLevel(id, Field.MINING, 3).talent(Talent.RICH_VEIN));
+    }
+
+    @Test
+    void everyFieldHasFiveTalentsWithValues() {
+        RpgSettings settings = RpgSettings.from(config);
+        for (Field field : Field.values()) {
+            assertEquals(5, Talent.of(field).size());
+            assertTrue(settings.fieldBonusPerLevel().get(field) > 0);
+        }
+        for (Talent talent : Talent.values()) {
+            assertTrue(settings.effect(talent, 1) > 0, talent.key());
+        }
     }
 
     @Test
     void profilesSurviveReopening() throws Exception {
         Path file = folder.resolve("rpg.db");
-        Profile profile = Profile.fresh(UUID.randomUUID()).withProgress(12, 34).withStat(Stat.AGILITY, 7);
+        Profile profile = Profile.fresh(UUID.randomUUID()).withOverall(new Progress(12, 34)).withStat(Stat.AGILITY, 7)
+                .withField(Field.CRAFTING, new Progress(9, 8)).withTalent(Talent.THRIFT, 3).withTalent(Talent.SMELTER, 1);
         try (ProfileStore store = new ProfileStore(file, Logger.getLogger("test"))) {
             store.save(profile);
         }
         try (ProfileStore store = new ProfileStore(file, Logger.getLogger("test"))) {
             Profile loaded = store.loadAll().get(profile.id());
-            assertEquals(12, loaded.level());
-            assertEquals(34, loaded.exp());
             assertEquals(7, loaded.stat(Stat.AGILITY));
-            assertEquals(0, loaded.stat(Stat.LUCK));
+            assertEquals(new Progress(12, 34), loaded.overall());
+            assertEquals(new Progress(9, 8), loaded.field(Field.CRAFTING));
+            assertEquals(3, loaded.talent(Talent.THRIFT));
+            store.save(loaded.withoutTalents(Field.CRAFTING));
+        }
+        try (ProfileStore store = new ProfileStore(file, Logger.getLogger("test"))) {
+            assertEquals(0, store.loadAll().get(profile.id()).spentTalentPoints(Field.CRAFTING));
+        }
+    }
+
+    /** 실제 서버처럼 블록 파괴 → 드롭 이벤트를 차례로 부른다. */
+    private List<Item> breakBlock(Block block, ItemStack... drops) {
+        BlockState state = block.getState();
+        state.setBlockData(block.getBlockData()); // MockBukkit은 상태를 만들 때 성장 단계를 잃어버림
+        server.getPluginManager().callEvent(new BlockBreakEvent(block, player));
+        block.setType(Material.AIR);
+        List<Item> items = new ArrayList<>();
+        for (ItemStack drop : drops) {
+            items.add(block.getWorld().dropItem(block.getLocation(), drop));
+        }
+        server.getPluginManager().callEvent(new BlockDropItemEvent(block, state, player, items));
+        return items;
+    }
+
+    private long exp(Field field) {
+        return profiles.get(player.getUniqueId()).field(field).exp();
+    }
+
+    private Block block(int x, Material type) {
+        Block block = player.getWorld().getBlockAt(x, 40, 5);
+        block.setType(type);
+        return block;
+    }
+
+    private void place(Block block) {
+        server.getPluginManager().callEvent(new BlockPlaceEvent(block, block.getState(), block.getRelative(0, -1, 0),
+                new ItemStack(block.getType()), player, true, EquipmentSlot.HAND));
+    }
+
+    @Test
+    void miningGivesExpOnlyForNaturalBlocks() {
+        breakBlock(block(1, Material.DEEPSLATE_COAL_ORE), new ItemStack(Material.COAL));
+        assertEquals(8, exp(Field.MINING));
+        place(block(2, Material.COAL_ORE));
+        place(block(3, Material.COAL_ORE));
+        breakBlock(block(2, Material.COAL_ORE), new ItemStack(Material.COAL));
+        breakBlock(block(3, Material.COAL_ORE), new ItemStack(Material.COAL));
+        assertEquals(8, exp(Field.MINING));
+        breakBlock(block(2, Material.COAL_ORE), new ItemStack(Material.COAL)); // 기록이 지워진 뒤 새로 생긴 광석
+        assertEquals(16, exp(Field.MINING));
+        breakBlock(block(4, Material.COAL_ORE)); // 맞지 않는 도구라 아이템이 나오지 않음
+        assertEquals(16, exp(Field.MINING));
+    }
+
+    @Test
+    void onlyRipeCropsGiveExp() {
+        Block wheat = block(1, Material.WHEAT);
+        place(wheat);
+        breakBlock(wheat, new ItemStack(Material.WHEAT_SEEDS));
+        assertEquals(0, exp(Field.GATHERING));
+        wheat = block(1, Material.WHEAT);
+        Ageable ripe = (Ageable) wheat.getBlockData();
+        ripe.setAge(ripe.getMaximumAge());
+        wheat.setBlockData(ripe);
+        breakBlock(wheat, new ItemStack(Material.WHEAT));
+        assertEquals(4, exp(Field.GATHERING));
+    }
+
+    @Test
+    void miningTalentsChangeDrops() {
+        player.performCommand("rpg field Alice 채광 50"); // 기본 50% + 특성 15%
+        profiles.invest(player.getUniqueId(), Talent.RICH_VEIN, 5);
+        profiles.invest(player.getUniqueId(), Talent.AUTO_SMELT, 5);
+        int ingots = 0;
+        int total = 0;
+        for (int i = 0; i < 400; i++) {
+            ItemStack drop = breakBlock(block(1, Material.IRON_ORE), new ItemStack(Material.RAW_IRON)).getFirst().getItemStack();
+            ingots += drop.getType() == Material.IRON_INGOT ? 1 : 0;
+            total += drop.getAmount();
+        }
+        assertEquals(200, ingots, 60);
+        assertEquals(660, total, 60);
+    }
+
+    @Test
+    void craftingGearGivesExpButRepairingDoesNot() {
+        craft(new ItemStack(Material.IRON_SWORD), new ItemStack(Material.IRON_INGOT), new ItemStack(Material.IRON_INGOT),
+                new ItemStack(Material.STICK));
+        assertEquals(18, exp(Field.CRAFTING));
+        craft(new ItemStack(Material.LEATHER_HELMET), new ItemStack(Material.LEATHER_HELMET), new ItemStack(Material.RED_DYE));
+        craft(new ItemStack(Material.IRON_BLOCK), new ItemStack(Material.IRON_INGOT));
+        assertEquals(18, exp(Field.CRAFTING));
+    }
+
+    private void craft(ItemStack result, ItemStack... ingredients) {
+        InventoryView view = player.openInventory(server.createInventory(player, InventoryType.WORKBENCH));
+        CraftingInventory grid = (CraftingInventory) view.getTopInventory();
+        ItemStack[] matrix = new ItemStack[9];
+        System.arraycopy(ingredients, 0, matrix, 0, ingredients.length);
+        grid.setMatrix(matrix);
+        var recipe = new ShapelessRecipe(new NamespacedKey("test", "recipe"), result).addIngredient(Material.STICK);
+        // MockBukkit은 결과 칸을 재료 목록에 섞어 두므로 결과를 직접 지정한다
+        var event = new CraftItemEvent(recipe, view, InventoryType.SlotType.RESULT, 0,
+                ClickType.LEFT, InventoryAction.PICKUP_ALL) {
+            @Override
+            public ItemStack getCurrentItem() {
+                return result;
+            }
+        };
+        server.getPluginManager().callEvent(event);
+    }
+
+    @Test
+    void talentMenuInvestsAndGoesBack() {
+        player.performCommand("rpg field Alice 전투 9"); // 3포인트
+        player.performCommand("특성 전투");
+        clickMenu(20, 5);
+        assertEquals(3, profiles.get(player.getUniqueId()).talent(Talent.FURY));
+        clickMenu(45, 1);
+        clickMenu(25, 1); // 스탯 창의 채광
+        clickMenu(20, 1); // 채광은 1레벨이라 포인트가 없음
+        assertEquals(0, profiles.get(player.getUniqueId()).talent(Talent.RICH_VEIN));
+        player.performCommand("rpg reset Alice");
+        assertEquals(0, profiles.get(player.getUniqueId()).talent(Talent.FURY));
+    }
+
+    private void clickMenu(int slot, int times) {
+        for (int i = 0; i < times; i++) {
+            player.simulateInventoryClick(player.getOpenInventory(), ClickType.LEFT, slot);
+            server.getScheduler().performOneTick();
         }
     }
 
@@ -203,6 +392,25 @@ class RpgPluginTest {
         player.performCommand("rpg reset Alice");
         assertEquals(20, attribute(Attribute.MAX_HEALTH), 1e-6);
         assertEquals(baseDamage, attribute(Attribute.ATTACK_DAMAGE), 1e-6);
+    }
+
+    /** 메뉴의 54칸은 모두 기능이 있거나 덮개로 가려져 있어야 한다. */
+    @Test
+    void everyMenuSlotIsEitherUsedOrMasked() throws Exception {
+        Properties masks = new Properties();
+        masks.load(new InputStreamReader(RpgPlugin.class.getResourceAsStream("/menu-masks.properties"), StandardCharsets.UTF_8));
+        Map<String, List<Integer>> used = Map.of("스탯", List.of(4, 19, 21, 37, 39, 23, 25, 41, 43),
+                "특성 채광", List.of(4, 20, 22, 24, 39, 41, 45),
+                "데미지스킨", List.of(20, 22, 24, 38, 40, 42));
+        Map<String, String> names = Map.of("스탯", "stats", "특성 채광", "mining", "데미지스킨", "skins");
+        used.forEach((command, slots) -> {
+            player.performCommand(command);
+            for (int slot = 0; slot < 54; slot++) {
+                boolean masked = masks.containsKey(names.get(command) + "." + slot);
+                assertEquals(slots.contains(slot), !masked, command + " " + slot);
+                assertEquals(slots.contains(slot), player.getOpenInventory().getTopInventory().getItem(slot) != null);
+            }
+        });
     }
 
     @Test
@@ -234,25 +442,75 @@ class RpgPluginTest {
     @Test
     void criticalAndArrowDamage() throws Exception {
         ProfileService profiles = service(folder.resolve("rpg.db"));
-        profiles.setLevel(player.getUniqueId(), 100);
-        profiles.investPoints(player.getUniqueId(), Stat.STRENGTH, 50);
-        profiles.investPoints(player.getUniqueId(), Stat.LUCK, 100); // 30%
+        UUID id = player.getUniqueId();
+        profiles.setLevel(id, 100);
+        profiles.invest(id, Stat.STRENGTH, 50);
+        profiles.invest(id, Stat.LUCK, 100); // 30%
+        profiles.setFieldLevel(id, Field.COMBAT, 40); // 몬스터 피해 +20%
         Zombie zombie = player.getWorld().spawn(player.getLocation(), Zombie.class);
+        Cow cow = player.getWorld().spawn(player.getLocation(), Cow.class);
         Arrow arrow = player.getWorld().spawn(player.getLocation(), Arrow.class);
         arrow.setShooter(player);
 
-        assertEquals(10, damage(profiles, player, zombie, DamageCause.ENTITY_ATTACK, 0.30), 1e-6);
-        assertEquals(15, damage(profiles, player, zombie, DamageCause.ENTITY_ATTACK, 0.29), 1e-6);
-        assertEquals(15, damage(profiles, arrow, zombie, DamageCause.PROJECTILE, 0.99), 1e-6);
-        assertEquals(22.5, damage(profiles, arrow, zombie, DamageCause.PROJECTILE, 0), 1e-6);
+        assertEquals(12, damage(profiles, player, zombie, DamageCause.ENTITY_ATTACK, 0.30), 1e-6);
+        assertEquals(18, damage(profiles, player, zombie, DamageCause.ENTITY_ATTACK, 0.29), 1e-6);
+        assertEquals(10, damage(profiles, player, cow, DamageCause.ENTITY_ATTACK, 0.99), 1e-6);
+        assertEquals(17, damage(profiles, arrow, zombie, DamageCause.PROJECTILE, 0.99), 1e-6);
         assertEquals(10, damage(profiles, player, zombie, DamageCause.THORNS, 0), 1e-6);
+
+        profiles.invest(id, Talent.FURY, 5); // +15%
+        profiles.invest(id, Talent.PRECISION, 5); // 치명타 40%
+        assertEquals(13.5 * 1.5, damage(profiles, player, zombie, DamageCause.ENTITY_ATTACK, 0.39), 1e-6);
     }
 
     private double damage(ProfileService profiles, Entity damager, Entity victim, DamageCause cause, double roll) {
         var event = new EntityDamageByEntityEvent(damager, victim, cause,
                 DamageSource.builder(DamageType.GENERIC).build(), 10);
-        new CombatListener(profiles, RpgSettings.from(config), () -> roll).onDamage(event);
+        new CombatListener(profiles, RpgSettings.from(config), new Chance(() -> roll)).onAttack(event);
         return event.getDamage();
+    }
+
+    /** 전체 너비가 0이 아니면 화면에서 HUD의 위치가 어긋난다. */
+    @Test
+    void hudReturnsToItsStartingPoint() throws Exception {
+        HudLayout layout = new HudLayout();
+        String[] names = {"a", "_ggori_", "WWWWWWWWWWWWWWWW", "한글 이름"};
+        for (String name : names) {
+            for (int level : new int[] {1, 42, 100}) {
+                for (double ratio : new double[] {-1, 0, 0.5, 0.999, 2}) {
+                    assertEquals(0, hudWidth(layout.build(name, level, ratio, "20,011,075원", "0억", level > 1)));
+                }
+            }
+        }
+        List<HudLayout.Piece> rich = layout.build("a", 1, 0, "9,000,000,000,000,000원", "90,000,000억", false);
+        assertTrue(rich.stream().anyMatch(piece -> piece.text().replaceAll("[\\uF800-\\uF81F]", "").equals("90,000,000억")));
+    }
+
+    private static int hudWidth(List<HudLayout.Piece> pieces) throws Exception {
+        Properties widths = new Properties();
+        widths.load(new InputStreamReader(RpgPlugin.class.getResourceAsStream("/hud-widths.properties"), StandardCharsets.UTF_8));
+        int total = 0; // 1/4픽셀 단위
+        for (HudLayout.Piece piece : pieces) {
+            if (piece.paint() == HudLayout.Paint.FACE) {
+                total += 8 * 4;
+            }
+            for (char c : piece.text().toCharArray()) {
+                if (c >= 0xF800 && c <= 0xF809) {
+                    total -= 1 << c - 0xF800;
+                } else if (c >= 0xF810 && c <= 0xF819) {
+                    total += 1 << c - 0xF810;
+                } else if (c >= 0xE020 && c <= 0xE026) {
+                    total += ((1 << c - 0xE020) + 1) * 4;
+                } else if (c == 0xE010) {
+                    total += 161 * 4;
+                } else if (c == 0xE030) {
+                    total += 12 * 4;
+                } else {
+                    total += Integer.parseInt(widths.getProperty("%04x".formatted((int) c)).split(",")[0]);
+                }
+            }
+        }
+        return total;
     }
 
     @Test

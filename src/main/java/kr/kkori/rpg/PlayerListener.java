@@ -6,9 +6,10 @@ import kr.kkori.economy.api.EconomyApi;
 import kr.kkori.rpg.combat.Rewards;
 import kr.kkori.rpg.combat.Rewards.Reward;
 import kr.kkori.rpg.combat.StatEffects;
+import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.ui.ExpBar;
-import kr.kkori.rpg.ui.Sidebar;
+import kr.kkori.rpg.ui.StatusView;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -26,17 +27,17 @@ public final class PlayerListener implements Listener {
     private final Growth growth;
     private final Rewards rewards;
     private final EconomyApi economy;
-    private final Sidebar sidebar;
+    private final StatusView statusView;
     private final ExpBar expBar;
 
     public PlayerListener(ProfileService profiles, StatEffects effects, Growth growth, Rewards rewards,
-                          EconomyApi economy, Sidebar sidebar, ExpBar expBar) {
+                          EconomyApi economy, StatusView statusView, ExpBar expBar) {
         this.profiles = profiles;
         this.effects = effects;
         this.growth = growth;
         this.rewards = rewards;
         this.economy = economy;
-        this.sidebar = sidebar;
+        this.statusView = statusView;
         this.expBar = expBar;
     }
 
@@ -44,13 +45,13 @@ public final class PlayerListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         effects.apply(player, profiles.get(player.getUniqueId()));
-        sidebar.show(player);
+        statusView.show(player);
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         expBar.hide(event.getPlayer());
-        sidebar.remove(event.getPlayer());
+        statusView.remove(event.getPlayer());
     }
 
     /** 부활하면 속성이 초기화되므로 다시 적용하고 늘어난 최대 체력까지 채운다. */
@@ -67,7 +68,7 @@ public final class PlayerListener implements Listener {
     public void onBalanceChange(BalanceChangeEvent event) {
         Player player = Bukkit.getPlayer(event.getPlayerId());
         if (player != null) {
-            sidebar.refresh(player);
+            statusView.refresh(player);
         }
     }
 
@@ -81,7 +82,7 @@ public final class PlayerListener implements Listener {
         boolean paid = reward.money() > 0
                 && economy.deposit(killer.getUniqueId(), reward.money(), "몬스터 처치").isSuccess();
         if (paid || reward.exp() > 0) {
-            growth.addExp(killer, reward.exp(), paid ? "+" + economy.format(reward.money()) : "");
+            growth.addExp(killer, Field.COMBAT, reward.exp(), paid ? "+" + economy.format(reward.money()) : "");
         }
     }
 }

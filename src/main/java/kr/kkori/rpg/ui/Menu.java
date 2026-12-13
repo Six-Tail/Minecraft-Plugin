@@ -1,0 +1,135 @@
+package kr.kkori.rpg.ui;
+
+import kr.kkori.rpg.Text;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+
+import java.util.List;
+
+/** 6줄짜리 상자 메뉴의 공통 부분. 배경은 제목 자리에 넣은 리소스팩 이미지로 그린다. */
+public abstract class Menu implements InventoryHolder {
+
+    /** 모든 메뉴의 클릭을 처리한다. 메뉴가 열린 동안 아이템은 옮길 수 없다. */
+    public static final class ClickListener implements Listener {
+
+        private final Plugin plugin;
+
+        public ClickListener(Plugin plugin) {
+            this.plugin = plugin;
+        }
+
+        @EventHandler
+        public void onClick(InventoryClickEvent event) {
+            Inventory top = event.getView().getTopInventory();
+            if (top.getHolder(false) instanceof Menu menu) {
+                event.setCancelled(true);
+                if (event.getClickedInventory() == top) {
+                    int slot = event.getSlot();
+                    boolean shift = event.isShiftClick();
+                    // 클릭 이벤트 안에서 다른 창을 열면 안 되므로 다음 틱에 처리한다
+                    plugin.getServer().getScheduler().runTask(plugin, () -> {
+                        if (menu.player.getOpenInventory().getTopInventory() == top) {
+                            menu.click(slot, shift);
+                        }
+                    });
+                }
+            }
+        }
+
+        @EventHandler
+        public void onDrag(InventoryDragEvent event) {
+            if (event.getView().getTopInventory().getHolder(false) instanceof Menu) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
+    private static final int SIZE = 54;
+    private static final Key FONT = Key.key("kkori", "menu");
+    /** 제목이 시작하는 8픽셀 여백을 되돌려 이미지를 창의 왼쪽 끝에 맞춘다. */
+    private static final String SHIFT_LEFT = "\uF008";
+    private static final NamespacedKey BLANK = new NamespacedKey("kkori", "blank");
+
+    protected final Player player;
+    protected final MenuContext context;
+    private final Inventory inventory;
+
+    /**
+     * @param name  배경 이미지 이름 (menu_*.png의 * 부분)
+     * @param image 리소스팩 kkori:menu 폰트에서 배경 이미지와 그 위의 제목 그림에 해당하는 글자들
+     */
+    protected Menu(Player player, MenuContext context, String title, String name, String image) {
+        this.player = player;
+        this.context = context;
+        this.inventory = Bukkit.createInventory(this, SIZE, context.images()
+                ? Component.text(SHIFT_LEFT + image, NamedTextColor.WHITE).font(FONT)
+                : Component.text(title));
+        if (context.images()) {
+            context.masks().of(name).forEach(inventory::setItem);
+        }
+    }
+
+    protected abstract void render();
+
+    protected abstract void click(int slot, boolean shift);
+
+    public final void open() {
+        render();
+        player.openInventory(inventory);
+    }
+
+    @Override
+    public final Inventory getInventory() {
+        return inventory;
+    }
+
+    protected final void set(int slot, ItemStack item) {
+        inventory.setItem(slot, item);
+    }
+
+    /** 투자 결과에 맞는 소리를 내고, 성공했으면 화면을 새로 그린다. */
+    protected final void invested(int points) {
+        if (points > 0) {
+            player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.4f);
+            render();
+        } else {
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.7f);
+        }
+    }
+
+    protected final void clickSound() {
+        player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.4f, 1.2f);
+    }
+
+    protected static ItemStack item(Material material, Component name, List<Component> lore) {
+        ItemStack item = new ItemStack(material);
+        item.editMeta(meta -> {
+            meta.displayName(name);
+            meta.lore(lore);
+        });
+        return item;
+    }
+
+    /** 배경 이미지에 그려진 버튼 위에 얹는 투명 아이템. 이미지를 쓰지 않으면 화살로 보인다. */
+    protected final ItemStack button(String label) {
+        ItemStack item = item(Material.ARROW, Text.item("<white>%s", label), List.of());
+        if (context.images()) {
+            item.editMeta(meta -> meta.setItemModel(BLANK));
+        }
+        return item;
+    }
+}

@@ -1,12 +1,14 @@
 package kr.kkori.rpg;
 
 import kr.kkori.rpg.combat.StatEffects;
+import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.Profile;
 import kr.kkori.rpg.profile.ProfileService;
-import kr.kkori.rpg.profile.ProfileService.ExpGain;
+import kr.kkori.rpg.profile.ProfileService.Gain;
 import kr.kkori.rpg.profile.Stat;
+import kr.kkori.rpg.profile.Talent;
 import kr.kkori.rpg.ui.ExpBar;
-import kr.kkori.rpg.ui.Sidebar;
+import kr.kkori.rpg.ui.StatusView;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -18,59 +20,91 @@ public final class Growth {
 
     private final ProfileService profiles;
     private final StatEffects effects;
-    private final Sidebar sidebar;
+    private final StatusView statusView;
     private final ExpBar expBar;
 
-    public Growth(ProfileService profiles, StatEffects effects, Sidebar sidebar, ExpBar expBar) {
+    public Growth(ProfileService profiles, StatEffects effects, StatusView statusView, ExpBar expBar) {
         this.profiles = profiles;
         this.effects = effects;
-        this.sidebar = sidebar;
+        this.statusView = statusView;
         this.expBar = expBar;
     }
 
     /** @param moneyText 함께 받은 돈 표시. 없으면 빈 문자열 */
-    public void addExp(Player player, long amount, String moneyText) {
-        ExpGain gain = profiles.addExp(player.getUniqueId(), amount);
-        long shownExp = profiles.isMaxLevel(gain.before()) ? 0 : amount;
-        expBar.show(player, gain.after(), shownExp, moneyText);
-        if (gain.levelsGained() > 0) {
-            celebrate(player, gain.after());
+    public void addExp(Player player, Field field, long amount, String moneyText) {
+        Gain gain = profiles.addExp(player.getUniqueId(), field, amount);
+        expBar.show(player, gain.after(), field, profiles.isMaxLevel(gain.before(), field) ? 0 : amount, moneyText);
+        if (gain.fieldLevelUp(field)) {
+            announceField(player, gain.after(), field);
         }
-        sidebar.refresh(player);
+        announceOverall(player, gain);
+    }
+
+    public void addOverallExp(Player player, long amount) {
+        announceOverall(player, profiles.addOverallExp(player.getUniqueId(), amount));
     }
 
     public Profile setLevel(Player player, int level) {
         return applied(player, profiles.setLevel(player.getUniqueId(), level));
     }
 
-    public Profile resetStats(Player player) {
-        return applied(player, profiles.resetStats(player.getUniqueId()));
+    public Profile setFieldLevel(Player player, Field field, int level) {
+        return applied(player, profiles.setFieldLevel(player.getUniqueId(), field, level));
     }
 
+    public void resetPoints(Player player) {
+        applied(player, profiles.resetPoints(player.getUniqueId()));
+    }
+
+    /** @return 실제로 투자한 포인트 */
     public int invest(Player player, Stat stat, int points) {
-        int invested = profiles.investPoints(player.getUniqueId(), stat, points);
-        if (invested > 0) {
+        return invested(player, profiles.invest(player.getUniqueId(), stat, points));
+    }
+
+    /** @return 실제로 투자한 포인트 */
+    public int invest(Player player, Talent talent, int points) {
+        return invested(player, profiles.invest(player.getUniqueId(), talent, points));
+    }
+
+    private int invested(Player player, int points) {
+        if (points > 0) {
             applied(player, profiles.get(player.getUniqueId()));
         }
-        return invested;
+        return points;
     }
 
     private Profile applied(Player player, Profile profile) {
         effects.apply(player, profile);
-        sidebar.refresh(player);
+        statusView.refresh(player);
         return profile;
     }
 
-    private void celebrate(Player player, Profile profile) {
-        player.showTitle(Title.title(
-                Text.of("<gradient:#FFD76A:#FF8A3D>LEVEL UP"),
-                Text.of("<white>레벨 <#FFD76A>%s <white>달성", profile.level()),
-                Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1600), Duration.ofMillis(500))));
-        player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.3f);
-        int points = profiles.availablePoints(profile);
-        if (points > 0) {
-            Text.send(player, "<#6BE585>▲ <white>투자할 수 있는 스탯 포인트가 <#6BE585>%s<white>점 있습니다. "
-                    + "<click:run_command:'/스탯'><hover:show_text:'스탯 창 열기'><#FFD76A>[스탯 창 열기]</hover></click>", points);
+    private void announceField(Player player, Profile profile, Field field) {
+        player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.5f);
+        int points = profiles.availableTalentPoints(profile, field);
+        Text.send(player, "<" + field.color() + ">▲ %s 레벨 %s <white>달성!" + (points > 0
+                ? " 특성 포인트 <" + field.color() + ">" + points + "<white>점  " + button("/특성 " + field.label(), "특성 투자")
+                : ""), field.label(), profile.field(field).level());
+    }
+
+    private void announceOverall(Player player, Gain gain) {
+        if (gain.overallLevelUp()) {
+            Profile profile = gain.after();
+            player.showTitle(Title.title(
+                    Text.of("<gradient:#FFD76A:#FF8A3D>LEVEL UP"),
+                    Text.of("<white>종합 레벨 <#FFD76A>%s <white>달성", profile.overall().level()),
+                    Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1600), Duration.ofMillis(500))));
+            player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.3f);
+            int points = profiles.availableStatPoints(profile);
+            if (points > 0) {
+                Text.send(player, "<#6BE585>▲ <white>스탯 포인트 <#6BE585>%s<white>점을 투자할 수 있습니다.  "
+                        + button("/스탯", "스탯 투자"), points);
+            }
         }
+        statusView.refresh(player);
+    }
+
+    private static String button(String command, String label) {
+        return "<click:run_command:'" + command + "'><hover:show_text:'눌러서 열기'><#FFD76A>[" + label + "]</hover></click>";
     }
 }

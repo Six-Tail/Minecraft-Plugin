@@ -52,6 +52,21 @@ public final class ProfileStore implements AutoCloseable {
                         agility INTEGER NOT NULL,
                         luck INTEGER NOT NULL
                     )""");
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS fields (
+                        uuid TEXT NOT NULL,
+                        field TEXT NOT NULL,
+                        level INTEGER NOT NULL,
+                        exp INTEGER NOT NULL,
+                        PRIMARY KEY (uuid, field)
+                    )""");
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS talents (
+                        uuid TEXT NOT NULL,
+                        talent TEXT NOT NULL,
+                        points INTEGER NOT NULL,
+                        PRIMARY KEY (uuid, talent)
+                    )""");
         } catch (SQLException e) {
             connection.close();
             throw e;
@@ -59,6 +74,8 @@ public final class ProfileStore implements AutoCloseable {
     }
 
     public Map<UUID, Profile> loadAll() throws SQLException {
+        Map<UUID, Map<Field, Progress>> fields = loadFields();
+        Map<UUID, Map<Talent, Integer>> talents = loadTalents();
         Map<UUID, Profile> profiles = new HashMap<>();
         try (Statement statement = connection.createStatement();
              ResultSet rows = statement.executeQuery("SELECT * FROM profiles")) {
@@ -68,10 +85,44 @@ public final class ProfileStore implements AutoCloseable {
                 for (Stat stat : Stat.values()) {
                     stats.put(stat, rows.getInt(stat.key()));
                 }
-                profiles.put(id, new Profile(id, rows.getInt("level"), rows.getLong("exp"), stats));
+                profiles.put(id, new Profile(id, new Progress(rows.getInt("level"), rows.getLong("exp")), stats,
+                        fields.getOrDefault(id, Map.of()), talents.getOrDefault(id, Map.of())));
             }
         }
         return profiles;
+    }
+
+    private Map<UUID, Map<Field, Progress>> loadFields() throws SQLException {
+        Map<UUID, Map<Field, Progress>> fields = new HashMap<>();
+        try (Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("SELECT * FROM fields")) {
+            while (rows.next()) {
+                UUID id = UUID.fromString(rows.getString("uuid"));
+                Progress progress = new Progress(rows.getInt("level"), rows.getLong("exp"));
+                Field.find(rows.getString("field")).ifPresent(field ->
+                        fields.computeIfAbsent(id, key -> new EnumMap<>(Field.class)).put(field, progress));
+            }
+        }
+        return fields;
+    }
+
+    private Map<UUID, Map<Talent, Integer>> loadTalents() throws SQLException {
+        Map<String, Talent> byKey = new HashMap<>();
+        for (Talent talent : Talent.values()) {
+            byKey.put(talent.key(), talent);
+        }
+        Map<UUID, Map<Talent, Integer>> talents = new HashMap<>();
+        try (Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("SELECT * FROM talents")) {
+            while (rows.next()) {
+                Talent talent = byKey.get(rows.getString("talent"));
+                if (talent != null) {
+                    talents.computeIfAbsent(UUID.fromString(rows.getString("uuid")), key -> new EnumMap<>(Talent.class))
+                            .put(talent, rows.getInt("points"));
+                }
+            }
+        }
+        return talents;
     }
 
     public void save(Profile profile) {
@@ -106,20 +157,44 @@ public final class ProfileStore implements AutoCloseable {
 
     private void write(Collection<Profile> profiles) throws SQLException {
         connection.setAutoCommit(false);
-        try (PreparedStatement statement = connection.prepareStatement("""
+        try (PreparedStatement profile = connection.prepareStatement("""
                 INSERT OR REPLACE INTO profiles (uuid, level, exp, strength, vitality, agility, luck)
-                VALUES (?, ?, ?, ?, ?, ?, ?)""")) {
-            for (Profile profile : profiles) {
-                statement.setString(1, profile.id().toString());
-                statement.setInt(2, profile.level());
-                statement.setLong(3, profile.exp());
-                statement.setInt(4, profile.stat(Stat.STRENGTH));
-                statement.setInt(5, profile.stat(Stat.VITALITY));
-                statement.setInt(6, profile.stat(Stat.AGILITY));
-                statement.setInt(7, profile.stat(Stat.LUCK));
-                statement.addBatch();
+                VALUES (?, ?, ?, ?, ?, ?, ?)""");
+             PreparedStatement field = connection.prepareStatement(
+                     "INSERT OR REPLACE INTO fields (uuid, field, level, exp) VALUES (?, ?, ?, ?)");
+             PreparedStatement clearTalents = connection.prepareStatement("DELETE FROM talents WHERE uuid = ?");
+             PreparedStatement talent = connection.prepareStatement(
+                     "INSERT INTO talents (uuid, talent, points) VALUES (?, ?, ?)")) {
+            for (Profile saved : profiles) {
+                String id = saved.id().toString();
+                profile.setString(1, id);
+                profile.setInt(2, saved.overall().level());
+                profile.setLong(3, saved.overall().exp());
+                profile.setInt(4, saved.stat(Stat.STRENGTH));
+                profile.setInt(5, saved.stat(Stat.VITALITY));
+                profile.setInt(6, saved.stat(Stat.AGILITY));
+                profile.setInt(7, saved.stat(Stat.LUCK));
+                profile.addBatch();
+                for (Map.Entry<Field, Progress> entry : saved.fields().entrySet()) {
+                    field.setString(1, id);
+                    field.setString(2, entry.getKey().key());
+                    field.setInt(3, entry.getValue().level());
+                    field.setLong(4, entry.getValue().exp());
+                    field.addBatch();
+                }
+                clearTalents.setString(1, id);
+                clearTalents.addBatch();
+                for (Map.Entry<Talent, Integer> entry : saved.talents().entrySet()) {
+                    talent.setString(1, id);
+                    talent.setString(2, entry.getKey().key());
+                    talent.setInt(3, entry.getValue());
+                    talent.addBatch();
+                }
             }
-            statement.executeBatch();
+            profile.executeBatch();
+            field.executeBatch();
+            clearTalents.executeBatch();
+            talent.executeBatch();
             connection.commit();
         } catch (SQLException e) {
             connection.rollback();

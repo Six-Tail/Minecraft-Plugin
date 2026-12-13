@@ -1,0 +1,116 @@
+{
+  "providers": [
+    {
+      "type": "reference",
+      "id": "kkori:hud_space"
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/basic.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue100\ue101\ue102\ue103\ue104\ue105\ue106\ue107\ue108\ue109\ue10a\ue10b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/basic_critical.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue110\ue111\ue112\ue113\ue114\ue115\ue116\ue117\ue118\ue119\ue11a\ue11b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/fire.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue120\ue121\ue122\ue123\ue124\ue125\ue126\ue127\ue128\ue129\ue12a\ue12b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/fire_critical.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue130\ue131\ue132\ue133\ue134\ue135\ue136\ue137\ue138\ue139\ue13a\ue13b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/ice.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue140\ue141\ue142\ue143\ue144\ue145\ue146\ue147\ue148\ue149\ue14a\ue14b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/ice_critical.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue150\ue151\ue152\ue153\ue154\ue155\ue156\ue157\ue158\ue159\ue15a\ue15b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/magic.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue160\ue161\ue162\ue163\ue164\ue165\ue166\ue167\ue168\ue169\ue16a\ue16b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/magic_critical.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue170\ue171\ue172\ue173\ue174\ue175\ue176\ue177\ue178\ue179\ue17a\ue17b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/gold.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue180\ue181\ue182\ue183\ue184\ue185\ue186\ue187\ue188\ue189\ue18a\ue18b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/gold_critical.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue190\ue191\ue192\ue193\ue194\ue195\ue196\ue197\ue198\ue199\ue19a\ue19b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/pixel.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue1a0\ue1a1\ue1a2\ue1a3\ue1a4\ue1a5\ue1a6\ue1a7\ue1a8\ue1a9\ue1aa\ue1ab"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:damage/pixel_critical.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue1b0\ue1b1\ue1b2\ue1b3\ue1b4\ue1b5\ue1b6\ue1b7\ue1b8\ue1b9\ue1ba\ue1bb"
+      ]
+    }
+  ]
+}

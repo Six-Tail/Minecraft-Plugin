@@ -2,6 +2,7 @@ package kr.kkori.rpg.command;
 
 import kr.kkori.rpg.Growth;
 import kr.kkori.rpg.Text;
+import kr.kkori.rpg.profile.Field;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -10,13 +11,11 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /** /rpg - 관리자 명령어. 권한은 plugin.yml에서 검사하며 접속 중인 플레이어만 대상이다. */
 public final class AdminCommand implements TabExecutor {
-
-    private static final String OK = "<#6BE585>✔ <white>";
-    private static final String FAIL = "<#FF6B5E>✖ <#FFC9C4>";
 
     private final Growth growth;
 
@@ -27,52 +26,86 @@ public final class AdminCommand implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
-        boolean valid = sub.equals("reset") ? args.length == 2
-                : (sub.equals("level") || sub.equals("exp")) && args.length == 3;
-        if (!valid) {
+        int expected = switch (sub) {
+            case "level", "exp" -> 3;
+            case "field", "fieldexp" -> 4;
+            case "reset" -> 2;
+            default -> -1;
+        };
+        if (args.length != expected) {
             help(sender, label);
             return true;
         }
         Player target = Bukkit.getPlayerExact(args[1]);
         if (target == null) {
-            Text.send(sender, FAIL + "'%s' 플레이어는 접속 중이 아닙니다.", args[1]);
-            return true;
-        }
-        if (sub.equals("reset")) {
-            growth.resetStats(target);
-            Text.send(sender, OK + "%s님의 스탯을 초기화하고 포인트를 돌려줬습니다.", target.getName());
-            return true;
-        }
-        int value;
-        try {
-            value = Integer.parseInt(args[2]);
-        } catch (NumberFormatException e) {
-            value = 0;
-        }
-        if (value < 1) {
-            Text.send(sender, FAIL + "1 이상의 숫자를 입력하세요.");
-        } else if (sub.equals("level")) {
-            int level = growth.setLevel(target, value).level();
-            Text.send(sender, OK + "%s님의 레벨을 <#FFD76A>%s<white>(으)로 설정했습니다.", target.getName(), level);
+            Text.send(sender, Text.FAIL + "'%s' 플레이어는 접속 중이 아닙니다.", args[1]);
+        } else if (sub.equals("reset")) {
+            growth.resetPoints(target);
+            Text.send(sender, Text.OK + "%s님의 스탯과 특성을 초기화하고 포인트를 돌려줬습니다.", target.getName());
         } else {
-            growth.addExp(target, value, "");
-            Text.send(sender, OK + "%s님에게 경험치 <#FFB347>%s<white>을 지급했습니다.", target.getName(), "%,d".formatted(value));
+            change(sender, target, sub, args);
         }
         return true;
     }
 
+    private void change(CommandSender sender, Player target, String sub, String[] args) {
+        int value = positive(args[args.length - 1]);
+        if (value == 0) {
+            Text.send(sender, Text.FAIL + "1 이상의 숫자를 입력하세요.");
+            return;
+        }
+        String number = "%,d".formatted(value);
+        if (sub.equals("level")) {
+            int level = growth.setLevel(target, value).overall().level();
+            Text.send(sender, Text.OK + "%s님의 종합 레벨을 <#FFD76A>%s<white>(으)로 설정했습니다.", target.getName(), level);
+            return;
+        }
+        if (sub.equals("exp")) {
+            growth.addOverallExp(target, value);
+            Text.send(sender, Text.OK + "%s님에게 종합 경험치 <#FFB347>%s<white>을 지급했습니다.", target.getName(), number);
+            return;
+        }
+        Optional<Field> found = Field.find(args[2]);
+        if (found.isEmpty()) {
+            Text.send(sender, Text.FAIL + "분야는 %s 중에서 고르세요.", String.join(", ", MenuCommands.labels()));
+            return;
+        }
+        Field field = found.get();
+        if (sub.equals("field")) {
+            int level = growth.setFieldLevel(target, field, value).field(field).level();
+            Text.send(sender, Text.OK + "%s님의 %s 레벨을 <#FFD76A>%s<white>(으)로 설정했습니다.",
+                    target.getName(), field.label(), level);
+        } else {
+            growth.addExp(target, field, value, "");
+            Text.send(sender, Text.OK + "%s님에게 %s 경험치 <#FFB347>%s<white>을 지급했습니다.",
+                    target.getName(), field.label(), number);
+        }
+    }
+
+    /** 1 이상의 정수가 아니면 0 */
+    private static int positive(String text) {
+        try {
+            return Math.max(0, Integer.parseInt(text));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     private void help(CommandSender sender, String label) {
         Text.send(sender, "<#FFD76A>● <white>RPG 관리자 명령어");
-        Stream.of("level <플레이어> <레벨> - 레벨 설정", "exp <플레이어> <경험치> - 경험치 지급",
-                        "reset <플레이어> - 스탯 초기화")
+        Stream.of("level <플레이어> <레벨> - 종합 레벨 설정", "exp <플레이어> <경험치> - 종합 경험치 지급",
+                        "field <플레이어> <분야> <레벨> - 분야 레벨 설정",
+                        "fieldexp <플레이어> <분야> <경험치> - 분야 경험치 지급",
+                        "reset <플레이어> - 스탯과 특성 초기화")
                 .forEach(line -> Text.send(sender, "  <#FFD76A>/%s <white>%s", label, line));
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         Stream<String> candidates = switch (args.length) {
-            case 1 -> Stream.of("level", "exp", "reset");
+            case 1 -> Stream.of("level", "exp", "field", "fieldexp", "reset");
             case 2 -> Bukkit.getOnlinePlayers().stream().map(Player::getName);
+            case 3 -> args[0].startsWith("field") ? MenuCommands.labels().stream() : Stream.empty();
             default -> Stream.empty();
         };
         String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);

@@ -1,17 +1,29 @@
 package kr.kkori.rpg;
 
 import kr.kkori.economy.api.EconomyApi;
+import kr.kkori.rpg.activity.ActivityExp;
+import kr.kkori.rpg.activity.CraftListener;
+import kr.kkori.rpg.activity.GatherListener;
+import kr.kkori.rpg.activity.PlacedBlocks;
 import kr.kkori.rpg.combat.CombatListener;
 import kr.kkori.rpg.combat.Rewards;
 import kr.kkori.rpg.combat.StatEffects;
 import kr.kkori.rpg.command.AdminCommand;
-import kr.kkori.rpg.command.StatCommand;
+import kr.kkori.rpg.command.MenuCommands;
+import kr.kkori.rpg.indicator.DamageNumbers;
+import kr.kkori.rpg.indicator.DamageSkins;
+import kr.kkori.rpg.indicator.HealthBars;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.ProfileStore;
 import kr.kkori.rpg.ui.ExpBar;
+import kr.kkori.rpg.ui.Hud;
+import kr.kkori.rpg.ui.HudLayout;
+import kr.kkori.rpg.ui.Menu;
+import kr.kkori.rpg.ui.MenuContext;
+import kr.kkori.rpg.ui.MenuMasks;
 import kr.kkori.rpg.ui.ResourcePackHost;
 import kr.kkori.rpg.ui.Sidebar;
-import kr.kkori.rpg.ui.StatMenu;
+import kr.kkori.rpg.ui.StatusView;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.event.Listener;
@@ -28,9 +40,12 @@ import java.util.logging.Level;
 public class RpgPlugin extends JavaPlugin {
 
     private ProfileStore store;
-    private Sidebar sidebar;
+    private ProfileService profiles;
+    private StatusView statusView;
     private ExpBar expBar;
     private ResourcePackHost resourcePack;
+    private DamageNumbers damageNumbers;
+    private HealthBars healthBars;
 
     @Override
     public void onEnable() {
@@ -42,7 +57,6 @@ public class RpgPlugin extends JavaPlugin {
             return;
         }
         RpgSettings settings = RpgSettings.from(getConfig());
-        ProfileService profiles;
         try {
             Files.createDirectories(getDataPath());
             store = new ProfileStore(getDataPath().resolve("rpg.db"), getLogger());
@@ -55,17 +69,28 @@ public class RpgPlugin extends JavaPlugin {
         }
 
         StatEffects effects = new StatEffects(this, settings);
-        sidebar = new Sidebar(getConfig(), profiles, settings, economy);
-        expBar = new ExpBar(this, profiles, settings);
-        Growth growth = new Growth(profiles, effects, sidebar, expBar);
-        StatMenu menu = new StatMenu(profiles, settings, growth);
-
-        listen(menu);
-        listen(new CombatListener(profiles, settings, () -> ThreadLocalRandom.current().nextDouble()));
-        listen(new PlayerListener(profiles, effects, growth, new Rewards(getConfig(), getLogger()),
-                economy, sidebar, expBar));
         startResourcePack();
-        register("스탯", new StatCommand(menu));
+        statusView = createStatusView(profiles, settings, economy);
+        expBar = new ExpBar(this, profiles, settings);
+        Growth growth = new Growth(profiles, effects, statusView, expBar);
+        Chance chance = new Chance(() -> ThreadLocalRandom.current().nextDouble());
+        ActivityExp activity = new ActivityExp(getConfig(), getLogger());
+        PlacedBlocks placed = new PlacedBlocks(this, activity);
+
+        listen(new Menu.ClickListener(this));
+        listen(placed);
+        CombatListener combat = new CombatListener(profiles, settings, chance);
+        DamageSkins skins = new DamageSkins(this);
+        listen(combat);
+        startIndicators(combat, skins);
+        listen(new GatherListener(this, profiles, settings, activity, placed, growth, chance));
+        listen(new CraftListener(profiles, settings, activity, growth, chance));
+        listen(new PlayerListener(profiles, effects, growth, new Rewards(getConfig(), getLogger()),
+                economy, statusView, expBar));
+        MenuCommands menus = new MenuCommands(new MenuContext(profiles, settings, growth, loadMenuMasks()), skins);
+        register("스탯", menus);
+        register("특성", menus);
+        register("데미지스킨", menus);
         register("rpg", new AdminCommand(growth));
     }
 
@@ -75,16 +100,69 @@ public class RpgPlugin extends JavaPlugin {
             if (expBar != null) {
                 expBar.hide(player);
             }
-            if (sidebar != null) {
-                sidebar.remove(player);
+            if (statusView != null) {
+                statusView.remove(player);
             }
         });
+        if (damageNumbers != null) {
+            damageNumbers.removeAll();
+        }
+        if (healthBars != null) {
+            healthBars.removeAll();
+        }
         if (resourcePack != null) {
             resourcePack.close();
         }
         if (store != null) {
             store.close();
         }
+    }
+
+    public ProfileService profiles() {
+        return profiles;
+    }
+
+    /** 숫자와 체력바는 리소스팩의 그림으로 그리므로 리소스팩이 있을 때만 켠다. */
+    private void startIndicators(CombatListener combat, DamageSkins skins) {
+        if (resourcePack == null) {
+            return;
+        }
+        if (getConfig().getBoolean("damage-numbers.enabled")) {
+            damageNumbers = new DamageNumbers(this, skins, combat, getConfig().getBoolean("damage-numbers.visible-to-all"));
+            listen(damageNumbers);
+        }
+        if (getConfig().getBoolean("health-bars.enabled")) {
+            healthBars = new HealthBars(this, getConfig().getInt("health-bars.seconds"),
+                    getConfig().getInt("health-bars.look-distance"));
+            healthBars.start();
+            listen(healthBars);
+        }
+    }
+
+    /** 리소스팩을 쓰지 않으면 null */
+    private MenuMasks loadMenuMasks() {
+        if (resourcePack == null) {
+            return null;
+        }
+        try {
+            return new MenuMasks();
+        } catch (IOException e) {
+            getLogger().log(Level.WARNING, "메뉴 이미지를 불러올 수 없어 기본 모양으로 표시합니다.", e);
+            return null;
+        }
+    }
+
+    private StatusView createStatusView(ProfileService profiles, RpgSettings settings, EconomyApi economy) {
+        if (resourcePack != null && getConfig().getBoolean("hud.enabled")) {
+            try {
+                Hud hud = new Hud(this, new HudLayout(), profiles, settings, economy);
+                listen(hud);
+                return hud;
+            } catch (IOException e) {
+                getLogger().log(Level.WARNING, "HUD를 불러올 수 없어 사이드바를 대신 씁니다.", e);
+            }
+        }
+        return new Sidebar(getConfig(), profiles, settings, economy);
     }
 
     private void startResourcePack() {

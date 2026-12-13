@@ -3,7 +3,7 @@ version: '${version}'
 main: kr.kkori.rpg.RpgPlugin
 api-version: '26.3'
 author: 꼬리
-description: 레벨, 스탯, 몬스터 보상과 통합 사이드바
+description: 종합 레벨과 스탯, 분야별 레벨과 특성, 몬스터 보상, HUD
 depend: [Economy]
 
 commands:
@@ -12,14 +12,24 @@ commands:
     usage: /스탯
     permission: rpg.use
     aliases: [stat, stats, 능력치]
+  특성:
+    description: 분야별 특성 창 열기
+    usage: /특성 [전투|채광|채집|제작]
+    permission: rpg.use
+    aliases: [talent, talents]
+  데미지스킨:
+    description: 데미지 숫자 모양 고르기
+    usage: /데미지스킨
+    permission: rpg.use
+    aliases: [스킨, damageskin]
   rpg:
     description: RPG 관리자 명령어
-    usage: /rpg <level|exp|reset> <플레이어> [값]
+    usage: /rpg <level|exp|field|fieldexp|reset> <플레이어> [분야] [값]
     permission: rpg.admin
 
 permissions:
   rpg.use:
-    description: 스탯 창 사용 권한
+    description: 스탯 창과 특성 창 사용 권한
     default: true
   rpg.admin:
     description: 관리자 명령어 사용 권한

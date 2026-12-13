@@ -1,0 +1,116 @@
+"""왼쪽 위 HUD의 그림과 글꼴
+
+좌표를 바꾸면 HudLayout도, 크기를 바꾸면 shaders/core/text.vsh의 HUD_SIZE도 함께 바꿔야 한다.
+"""
+from PIL import Image, ImageDraw
+
+from common import DEEP, EDGE, GOLD, KKORI, LINE, RESOURCES, VANILLA, bitmap, main_font, rgba, save_font, save_image
+
+WIDTH, HEIGHT = 160, 46
+TOP = 4  # 화면 위쪽과의 간격
+NAME_TOP, MONEY_TOP, BAR_TOP, BADGE_TOP = 8, 28, 21, 33
+BAR_PIECES = (1, 2, 4, 8, 16, 32, 64)
+BADGE_ARROW = ('..1..', '.111.', '11111', '..1..', '..1..')
+
+UNITS = 4  # 글자 그림은 1픽셀을 4칸으로 나눠 그린다
+TEXT_SIZE, CELL, BASELINE, COLUMNS = 9, 12, 8, 16
+TEXT = [chr(code) for code in range(0x20, 0x7F)] + ['원', '억']
+
+
+def ascent(top):
+    """보스바 제목의 기준선에서 HUD 안의 세로 위치까지"""
+    return 10 - TOP - top
+
+
+def panel():
+    image = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle([20, 3, WIDTH - 1, HEIGHT - 4], 4, fill=rgba(DEEP, 225), outline=rgba(EDGE))
+    draw.rounded_rectangle([21, 4, WIDTH - 2, HEIGHT - 5], 3, outline=rgba(GOLD))
+    draw.line([24, 4, WIDTH - 5, 4], fill=rgba('#FFE08A'))
+    draw.rectangle([0, 2, 41, 43], fill=rgba(EDGE))  # 얼굴 액자
+    draw.rectangle([1, 3, 40, 42], fill=rgba(GOLD))
+    draw.line([1, 3, 40, 3], fill=rgba('#FFE9B0'))
+    draw.line([1, 3, 1, 42], fill=rgba('#F3C766'))
+    draw.line([1, 42, 40, 42], fill=rgba('#8A5A14'))
+    draw.rectangle([4, 6, 37, 39], fill=rgba(EDGE))
+    draw.rectangle([47, 20, 152, 25], fill=rgba(EDGE))  # 빈 경험치 막대
+    draw.rectangle([48, 21, 151, 24], fill=rgba(LINE))
+    draw.ellipse([47, 30, 53, 36], fill=rgba('#8A5A14'))  # 동전
+    draw.ellipse([48, 31, 52, 35], fill=rgba('#F4B93A'))
+    draw.point((49, 32), fill=rgba('#FFF0B8'))
+    return image
+
+
+def bar_piece(width):
+    image = Image.new('RGBA', (width, 4), rgba('#FFA033'))
+    draw = ImageDraw.Draw(image)
+    draw.line([0, 0, width, 0], fill=rgba('#FFD76A'))
+    draw.line([0, 3, width, 3], fill=rgba('#E07F1C'))
+    return image
+
+
+def badge():
+    image = Image.new('RGBA', (11, 11), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse([0, 0, 10, 10], fill=rgba(EDGE))
+    draw.ellipse([1, 1, 9, 9], fill=rgba('#2F9E4E'))
+    draw.line([3, 2, 7, 2], fill=rgba('#7BE495'))
+    for y, row in enumerate(BADGE_ARROW):
+        for x, cell in enumerate(row):
+            if cell == '1':
+                image.putpixel((3 + x, 3 + y), (255, 255, 255, 255))
+    return image
+
+
+def text_sheet():
+    """글자 그림과 너비. 게임은 정수 픽셀로만 나아가므로 원래 너비와의 차이는 HudLayout이 공백으로 되돌린다."""
+    font = main_font(TEXT_SIZE * UNITS)
+    font_top = font.getmetrics()[0]
+    size = CELL * UNITS
+    row_count = -(-len(TEXT) // COLUMNS)
+    sheet = Image.new('RGBA', (size * COLUMNS, size * row_count), (255, 255, 255, 0))
+    widths = {' ': (2 * UNITS, round(font.getlength(' ')))}
+    for i, char in enumerate(TEXT):
+        if char == ' ':
+            continue
+        mask = Image.new('L', (size, size), 0)
+        left = font.getbbox(char)[0]
+        ImageDraw.Draw(mask).text((max(0, -left), BASELINE * UNITS - font_top), char, font=font, fill=255)
+        advance = (int(0.5 + mask.getbbox()[2] / UNITS) + 1) * UNITS
+        widths[char] = (advance, round(font.getlength(char)))
+        white = Image.new('L', mask.size, 255)
+        sheet.paste(Image.merge('RGBA', (white, white, white, mask)), (size * (i % COLUMNS), size * (i // COLUMNS)))
+    rows = [''.join('\0' if c == ' ' else c for c in TEXT[r * COLUMNS:(r + 1) * COLUMNS]).ljust(COLUMNS, '\0')
+            for r in range(row_count)]
+    return sheet, widths, rows
+
+
+def build():
+    save_image(panel(), KKORI / 'textures/hud/panel.png')
+    for width in BAR_PIECES:
+        save_image(bar_piece(width), KKORI / f'textures/hud/bar_{width}.png')
+    save_image(badge(), KKORI / 'textures/hud/badge.png')
+    sheet, widths, rows = text_sheet()
+    save_image(sheet, KKORI / 'textures/hud/text.png')
+
+    advances = {' ': 2}
+    for bit in range(10):  # 1/4픽셀부터 128픽셀까지 왼쪽(F800~)과 오른쪽(F810~)으로 옮기는 공백
+        advances[chr(0xF800 + bit)] = -(1 << bit) / 4
+        advances[chr(0xF810 + bit)] = (1 << bit) / 4
+    save_font('hud_space', [{'type': 'space', 'advances': advances}])
+    space = {'type': 'reference', 'id': 'kkori:hud_space'}
+    save_font('hud', [space, bitmap('hud/panel', ascent(0), HEIGHT, [chr(0xE010)]),
+                      *(bitmap(f'hud/bar_{width}', ascent(BAR_TOP), 4, [chr(0xE020 + i)])
+                        for i, width in enumerate(BAR_PIECES)),
+                      bitmap('hud/badge', ascent(BADGE_TOP), 11, [chr(0xE030)])])
+    for name, top in (('hud_name', NAME_TOP), ('hud_money', MONEY_TOP)):
+        save_font(name, [space, bitmap('hud/text', ascent(top), CELL, rows)])
+
+    header = ('# 유니코드 = 게임이 나아가는 너비, 글꼴의 원래 너비 (1/4픽셀 단위). '
+              '리소스팩의 textures/hud/text.png와 함께 만들어진다.\n')
+    lines = ''.join(f'{ord(char):04x}={advance},{natural}\n' for char, (advance, natural) in sorted(widths.items()))
+    (RESOURCES / 'hud-widths.properties').write_text(header + lines, encoding='utf-8', newline='\n')
+    for name in ('white_background', 'white_progress'):  # HUD를 싣는 흰색 보스바의 막대를 숨긴다
+        save_image(Image.new('RGBA', (182, 5), (0, 0, 0, 0)),
+                   VANILLA / f'textures/gui/sprites/boss_bar/{name}.png')

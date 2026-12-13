@@ -1,52 +1,65 @@
 package kr.kkori.rpg.combat;
 
+import kr.kkori.rpg.Chance;
 import kr.kkori.rpg.RpgSettings;
+import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.Profile;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.Stat;
+import kr.kkori.rpg.profile.Talent;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 
-import java.util.function.DoubleSupplier;
+import java.util.EnumSet;
+import java.util.Set;
 
-/** 화살의 공격력 보너스와 치명타. 근접 공격력은 속성으로 이미 적용돼 있다. */
+/** 피해량 보너스, 치명타, 흡혈, 피해 감소. 힘 스탯의 근접 공격력은 속성으로 이미 적용돼 있다. */
 public final class CombatListener implements Listener {
+
+    private static final Set<DamageCause> UNAVOIDABLE =
+            EnumSet.of(DamageCause.VOID, DamageCause.KILL, DamageCause.SUICIDE, DamageCause.STARVATION);
 
     private final ProfileService profiles;
     private final RpgSettings settings;
-    private final DoubleSupplier random;
+    private final Chance chance;
+    /** 행운으로 치명타가 난 마지막 공격 */
+    private EntityDamageByEntityEvent lastCritical;
 
-    /** @param random 0 이상 1 미만의 난수 */
-    public CombatListener(ProfileService profiles, RpgSettings settings, DoubleSupplier random) {
+    public CombatListener(ProfileService profiles, RpgSettings settings, Chance chance) {
         this.profiles = profiles;
         this.settings = settings;
-        this.random = random;
+        this.chance = chance;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onDamage(EntityDamageByEntityEvent event) {
-        boolean melee = event.getCause() == DamageCause.ENTITY_ATTACK && event.getDamager() instanceof Player;
-        Player attacker;
-        if (melee) {
-            attacker = (Player) event.getDamager();
-        } else if (event.getDamager() instanceof AbstractArrow arrow && arrow.getShooter() instanceof Player shooter) {
-            attacker = shooter;
-        } else {
+    public void onAttack(EntityDamageByEntityEvent event) {
+        Player attacker = attacker(event);
+        if (attacker == null) {
             return;
         }
-
+        boolean melee = event.getDamager() == attacker;
         Profile profile = profiles.get(attacker.getUniqueId());
-        double multiplier = melee ? 1 : 1 + settings.effect(Stat.STRENGTH, profile.stat(Stat.STRENGTH)) / 100;
-        boolean critical = random.getAsDouble() * 100 < settings.effect(Stat.LUCK, profile.stat(Stat.LUCK));
+        double percent = settings.effect(profile, melee ? Talent.FURY : Talent.MARKSMAN);
+        if (event.getEntity() instanceof Enemy) {
+            percent += settings.bonus(profile, Field.COMBAT);
+        }
+        if (!melee) {
+            percent += settings.effect(profile, Stat.STRENGTH);
+        }
+        double multiplier = 1 + percent / 100;
+        boolean critical = chance.roll(settings.effect(profile, Stat.LUCK) + settings.effect(profile, Talent.PRECISION));
         if (critical) {
+            lastCritical = event;
             multiplier *= settings.criticalDamage();
         }
         if (multiplier != 1) {
@@ -57,5 +70,42 @@ public final class CombatListener implements Listener {
             center.getWorld().spawnParticle(Particle.ENCHANTED_HIT, center, 16, 0.3, 0.4, 0.3, 0.2);
             attacker.playSound(center, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.8f);
         }
+    }
+
+    public boolean wasCritical(EntityDamageByEntityEvent event) {
+        return event == lastCritical;
+    }
+
+    /** 방어구까지 계산된 최종 피해량으로 회복한다. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDealtDamage(EntityDamageByEntityEvent event) {
+        Player attacker = attacker(event);
+        if (attacker == null || attacker.isDead()) {
+            return;
+        }
+        double lifesteal = settings.effect(profiles.get(attacker.getUniqueId()), Talent.LIFESTEAL);
+        double healing = event.getFinalDamage() * lifesteal / 100;
+        if (healing > 0) {
+            attacker.setHealth(Math.min(StatEffects.maxHealth(attacker), attacker.getHealth() + healing));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHurt(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player && !UNAVOIDABLE.contains(event.getCause())) {
+            double reduction = settings.effect(profiles.get(player.getUniqueId()), Talent.TOUGHNESS);
+            if (reduction > 0) {
+                event.setDamage(event.getDamage() * Math.max(0, 1 - reduction / 100));
+            }
+        }
+    }
+
+    /** 직접 공격이나 화살로 때린 플레이어. 가시나 휩쓸기 같은 부가 피해는 제외한다. */
+    private static Player attacker(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Player player && event.getCause() == DamageCause.ENTITY_ATTACK) {
+            return player;
+        }
+        return event.getDamager() instanceof AbstractArrow arrow && arrow.getShooter() instanceof Player shooter
+                ? shooter : null;
     }
 }

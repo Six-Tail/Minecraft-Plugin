@@ -1,0 +1,151 @@
+package kr.kkori.rpg.ui;
+
+import kr.kkori.economy.api.EconomyApi;
+import kr.kkori.rpg.RpgSettings;
+import kr.kkori.rpg.profile.Field;
+import kr.kkori.rpg.profile.Profile;
+import kr.kkori.rpg.profile.ProfileService;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.object.ObjectContents;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * 화면 왼쪽 위의 얼굴, 레벨, 경험치, 소지금. 투명한 보스바의 제목으로 보내고 리소스팩의 셰이더
+ * (shaders/core/text.vsh)가 글자 색을 보고 위치를 옮긴다. 웅크린 채 손 바꾸기(F)를 누르면 오른쪽 가운데로 간다.
+ */
+public final class Hud implements StatusView, Listener {
+
+    /** 색 값은 셰이더와 반드시 같아야 한다. */
+    private enum Side {
+        LEFT(0xFEFFFE, 0xFFD769, 0xFDFFFE),
+        RIGHT(0xFEFEFF, 0xFFD76B, 0xFDFEFF);
+
+        private final TextColor white;
+        private final TextColor gold;
+        private final TextColor face;
+
+        Side(int white, int gold, int face) {
+            this.white = TextColor.color(white);
+            this.gold = TextColor.color(gold);
+            this.face = TextColor.color(face);
+        }
+
+        private TextColor color(HudLayout.Paint paint) {
+            return switch (paint) {
+                case WHITE -> white;
+                case GOLD -> gold;
+                case FACE -> face;
+            };
+        }
+    }
+
+    private static final long HUNDRED_MILLION = 100_000_000L;
+
+    private final NamespacedKey rightSideKey;
+    private final HudLayout layout;
+    private final ProfileService profiles;
+    private final RpgSettings settings;
+    private final EconomyApi economy;
+    private final Map<UUID, BossBar> bars = new HashMap<>();
+
+    public Hud(Plugin plugin, HudLayout layout, ProfileService profiles, RpgSettings settings, EconomyApi economy) {
+        this.rightSideKey = new NamespacedKey(plugin, "hud_right");
+        this.layout = layout;
+        this.profiles = profiles;
+        this.settings = settings;
+        this.economy = economy;
+    }
+
+    /** 리소스팩이 적용되기 전에는 깨진 글자로 보이므로 {@link #onPackLoaded}에서 표시한다. */
+    @Override
+    public void show(Player player) {
+    }
+
+    @EventHandler
+    public void onPackLoaded(PlayerResourcePackStatusEvent event) {
+        Player player = event.getPlayer();
+        if (event.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED
+                && !bars.containsKey(player.getUniqueId())) {
+            // 흰색 보스바의 막대 그림은 리소스팩에서 투명하게 바꿔 두었다
+            BossBar bar = BossBar.bossBar(title(player), 0, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
+            bars.put(player.getUniqueId(), bar);
+            player.showBossBar(bar);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSwapHands(PlayerSwapHandItemsEvent event) {
+        Player player = event.getPlayer();
+        if (!player.isSneaking() || !bars.containsKey(player.getUniqueId())) {
+            return;
+        }
+        event.setCancelled(true);
+        if (side(player) == Side.LEFT) {
+            player.getPersistentDataContainer().set(rightSideKey, PersistentDataType.BOOLEAN, true);
+        } else {
+            player.getPersistentDataContainer().remove(rightSideKey);
+        }
+        player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.3f, 1.6f);
+        refresh(player);
+    }
+
+    @Override
+    public void refresh(Player player) {
+        BossBar bar = bars.get(player.getUniqueId());
+        if (bar != null) {
+            bar.name(title(player));
+        }
+    }
+
+    @Override
+    public void remove(Player player) {
+        BossBar bar = bars.remove(player.getUniqueId());
+        if (bar != null) {
+            player.hideBossBar(bar);
+        }
+    }
+
+    private Side side(Player player) {
+        return player.getPersistentDataContainer().has(rightSideKey) ? Side.RIGHT : Side.LEFT;
+    }
+
+    private Component title(Player player) {
+        Profile profile = profiles.get(player.getUniqueId());
+        int level = profile.overall().level();
+        double ratio = profiles.isMaxLevel(profile) ? 1 : (double) profile.overall().exp() / settings.expToNext(level);
+        boolean points = profiles.availableStatPoints(profile) > 0
+                || Arrays.stream(Field.values()).anyMatch(field -> profiles.availableTalentPoints(profile, field) > 0);
+        long balance = economy.getBalance(player.getUniqueId());
+        List<HudLayout.Piece> pieces = layout.build(player.getName(), level, ratio, economy.format(balance),
+                "%,d억".formatted(balance / HUNDRED_MILLION), points);
+
+        Side side = side(player);
+        TextComponent.Builder title = Component.text().shadowColor(ShadowColor.none());
+        for (HudLayout.Piece piece : pieces) {
+            Component component = piece.paint() == HudLayout.Paint.FACE
+                    ? Component.object(ObjectContents.playerHead(player.getPlayerProfile()))
+                    : Component.text(piece.text()).font(Key.key("kkori", piece.font()));
+            title.append(component.color(side.color(piece.paint())));
+        }
+        return title.build();
+    }
+}

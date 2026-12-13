@@ -11,6 +11,9 @@ import java.util.Locale;
 /** MiniMessage 텍스트 도우미. 인자는 태그로 해석되지 않도록 이스케이프한다. */
 public final class Text {
 
+    public static final String OK = "<#6BE585>✔ <white>";
+    public static final String FAIL = "<#FF6B5E>✖ <#FFC9C4>";
+
     private static final MiniMessage MINI = MiniMessage.miniMessage();
 
     private Text() {
