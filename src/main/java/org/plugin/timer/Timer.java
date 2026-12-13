@@ -49,6 +49,7 @@ public class Timer extends JavaPlugin {
                 // 시간이 자연스럽게 지나서 하루가 경과했는지 확인
                 if (currentTime < lastCheckedTime) {
                     dayCount++;
+                    saveDayCount(); // 서버가 비정상 종료돼도 일수가 유지되도록 바로 저장
                     updateDayCounter();
 
                     // 모든 플레이어에게 일수 알림 및 사운드 재생
