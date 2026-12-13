@@ -1,0 +1,41 @@
+name: Economy
+version: '${version}'
+main: kr.kkori.economy.EconomyPlugin
+api-version: '26.3'
+author: 꼬리
+description: 잔고, 송금, 수표와 다른 플러그인용 경제 API
+
+commands:
+  bal:
+    description: 잔고 확인
+    usage: /bal [플레이어]
+    permission: economy.use
+    aliases: [balance, money, 잔고, 돈, 머니]
+  pay:
+    description: 다른 플레이어에게 송금
+    usage: /pay <플레이어> <금액>
+    permission: economy.use
+    aliases: [송금, 지급]
+  withdraw:
+    description: 수표 발행
+    usage: /withdraw <금액>
+    permission: economy.use
+    aliases: [check, 수표, 출금, 인출]
+  deposit:
+    description: 손에 든 수표 또는 인벤토리의 모든 수표 입금
+    usage: /deposit
+    permission: economy.use
+    aliases: [입금]
+  eco:
+    description: 관리자 경제 명령어
+    usage: /eco <give|take|set|balance|list|reset> [플레이어] [금액]
+    permission: economy.admin
+    aliases: [경제, 경제관리]
+
+permissions:
+  economy.use:
+    description: 일반 경제 명령어 사용 권한
+    default: true
+  economy.admin:
+    description: 관리자 명령어 사용 권한
+    default: op
