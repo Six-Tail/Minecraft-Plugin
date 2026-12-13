@@ -101,7 +101,7 @@ public class Timer extends JavaPlugin {
                     if (step < 20) {
                         // 중앙에 큰 텍스트
                         player.sendTitle(
-                                ChatColor.RED + "" + ChatColor.BOLD + dayCount + " 일차",
+                                ChatColor.RED + "" + dayCount + " 일차",
                                 "",
                                 0, 20, 0
                         );
