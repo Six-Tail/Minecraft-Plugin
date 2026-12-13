@@ -84,6 +84,15 @@
       "chars": [
         "\ue030"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/coin.png",
+      "ascent": -22,
+      "height": 10,
+      "chars": [
+        "\ue031"
+      ]
     }
   ]
 }

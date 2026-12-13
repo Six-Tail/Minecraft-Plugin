@@ -28,6 +28,7 @@ public final class HudLayout {
     private static final String MONEY_FONT = "hud_money";
     private static final String PANEL = "\uE010";
     private static final String BADGE = "\uE030";
+    private static final String COIN = "\uE031";
     /** 너비가 1, 2, 4, ... 64인 경험치 막대 조각의 첫 글자 */
     private static final char BAR_PIECES = '\uE020';
 
@@ -37,7 +38,9 @@ public final class HudLayout {
     private static final int BADGE_X = 31;
     private static final int BADGE_WIDTH = 11;
     private static final int NAME_X = 47;
-    private static final int MONEY_X = 56;
+    private static final int COIN_X = 47;
+    private static final int COIN_WIDTH = 9;
+    private static final int MONEY_X = 58;
     private static final int BAR_X = 48;
     private static final int BAR_WIDTH = 104;
     private static final int RIGHT_EDGE = 152;
@@ -98,6 +101,7 @@ public final class HudLayout {
             }
         }
 
+        cursor.image(COIN_X, COIN, COIN_WIDTH);
         String moneyText = printable(money);
         if (width(moneyText) > RIGHT_EDGE - MONEY_X) {
             moneyText = printable(shortMoney);

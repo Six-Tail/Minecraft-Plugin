@@ -4,16 +4,18 @@
 """
 from PIL import Image, ImageDraw
 
-from common import DEEP, EDGE, GOLD, KKORI, LINE, RESOURCES, VANILLA, bitmap, main_font, rgba, save_font, save_image
+from common import (DEEP, EDGE, GOLD, KKORI, LINE, RESOURCES, VANILLA, bitmap, main_font, mix, rgba, save_font,
+                    save_image)
 
 WIDTH, HEIGHT = 160, 46
 TOP = 4  # 화면 위쪽과의 간격
-NAME_TOP, MONEY_TOP, BAR_TOP, BADGE_TOP = 8, 28, 21, 33
+NAME_TOP, MONEY_TOP, BAR_TOP, BADGE_TOP, COIN_TOP = 8, 28, 21, 33, 28
 BAR_PIECES = (1, 2, 4, 8, 16, 32, 64)
 BADGE_ARROW = ('..1..', '.111.', '11111', '..1..', '..1..')
 
 UNITS = 4  # 글자 그림은 1픽셀을 4칸으로 나눠 그린다
 TEXT_SIZE, CELL, BASELINE, COLUMNS = 9, 12, 8, 16
+COIN_SIZE, COIN_CELL = 9, 10
 TEXT = [chr(code) for code in range(0x20, 0x7F)] + ['원', '억']
 
 
@@ -36,9 +38,6 @@ def panel():
     draw.rectangle([4, 6, 37, 39], fill=rgba(EDGE))
     draw.rectangle([47, 20, 152, 25], fill=rgba(EDGE))  # 빈 경험치 막대
     draw.rectangle([48, 21, 151, 24], fill=rgba(LINE))
-    draw.ellipse([47, 30, 53, 36], fill=rgba('#8A5A14'))  # 동전
-    draw.ellipse([48, 31, 52, 35], fill=rgba('#F4B93A'))
-    draw.point((49, 32), fill=rgba('#FFF0B8'))
     return image
 
 
@@ -61,6 +60,44 @@ def badge():
             if cell == '1':
                 image.putpixel((3 + x, 3 + y), (255, 255, 255, 255))
     return image
+
+
+def coin():
+    """소지금 앞의 동전. 옆의 글자와 같은 해상도로 그리고, 숫자의 세로 가운데에 맞춘다."""
+    fine = 4  # 가장자리를 매끄럽게 하려고 더 크게 그린 뒤 줄인다
+    scale = UNITS * fine
+    size = COIN_SIZE * scale
+
+    def disc(inset):
+        mask = Image.new('L', (size, size), 0)
+        ImageDraw.Draw(mask).ellipse([inset * scale, inset * scale, size - 1 - inset * scale, size - 1 - inset * scale],
+                                     fill=255)
+        return mask
+
+    def shade(top, bottom):
+        column = Image.new('RGBA', (1, size))
+        for y in range(size):
+            column.putpixel((0, y), mix(top, bottom, y / (size - 1)))
+        return column.resize((size, size))
+
+    image = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    for inset, top, bottom in ((0, '#6B430C', '#4A2C05'), (.6, '#FFE9A0', '#C8831C'), (1.4, '#C98A22', '#A86A12'),
+                               (1.8, '#FFD766', '#F0A52A')):
+        layer = shade(top, bottom)
+        layer.putalpha(disc(inset))
+        image = Image.alpha_composite(image, layer)
+    font = main_font(int(5.2 * scale))
+    left, top, right, bottom = font.getbbox('₩')
+    position = ((size - (right - left)) / 2 - left, (size - (bottom - top)) / 2 - top)
+    ImageDraw.Draw(image).text(position, '₩', font=font, fill=rgba('#7A4A0C'), stroke_width=scale // 10,
+                               stroke_fill=rgba('#7A4A0C'))
+    image = image.resize((COIN_SIZE * UNITS, COIN_SIZE * UNITS), Image.LANCZOS)
+
+    digits = main_font(TEXT_SIZE * UNITS).getbbox('0', anchor='ls')
+    middle = (MONEY_TOP + BASELINE - COIN_TOP) * UNITS + (digits[1] + digits[3]) / 2
+    cell = Image.new('RGBA', (COIN_CELL * UNITS, COIN_CELL * UNITS), (0, 0, 0, 0))
+    cell.paste(image, (0, round(middle - image.height / 2)))
+    return cell
 
 
 def text_sheet():
@@ -91,6 +128,7 @@ def build():
     for width in BAR_PIECES:
         save_image(bar_piece(width), KKORI / f'textures/hud/bar_{width}.png')
     save_image(badge(), KKORI / 'textures/hud/badge.png')
+    save_image(coin(), KKORI / 'textures/hud/coin.png')
     sheet, widths, rows = text_sheet()
     save_image(sheet, KKORI / 'textures/hud/text.png')
 
@@ -103,7 +141,8 @@ def build():
     save_font('hud', [space, bitmap('hud/panel', ascent(0), HEIGHT, [chr(0xE010)]),
                       *(bitmap(f'hud/bar_{width}', ascent(BAR_TOP), 4, [chr(0xE020 + i)])
                         for i, width in enumerate(BAR_PIECES)),
-                      bitmap('hud/badge', ascent(BADGE_TOP), 11, [chr(0xE030)])])
+                      bitmap('hud/badge', ascent(BADGE_TOP), 11, [chr(0xE030)]),
+                      bitmap('hud/coin', ascent(COIN_TOP), COIN_CELL, [chr(0xE031)])])
     for name, top in (('hud_name', NAME_TOP), ('hud_money', MONEY_TOP)):
         save_font(name, [space, bitmap('hud/text', ascent(top), CELL, rows)])
 

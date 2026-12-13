@@ -505,6 +505,8 @@ class RpgPluginTest {
                     total += 161 * 4;
                 } else if (c == 0xE030) {
                     total += 12 * 4;
+                } else if (c == 0xE031) {
+                    total += 10 * 4;
                 } else {
                     total += Integer.parseInt(widths.getProperty("%04x".formatted((int) c)).split(",")[0]);
                 }
