@@ -38,7 +38,7 @@ public final class HudLayout {
     private static final String LOCKED = "\uE03F";
     private static final String ACTIVE = "\uE03E";
     /** 대기시간 덮개. 1부터 SHADE_STEPS까지 더한 글자를 쓴다. */
-    private static final char SHADES = '\uE060';
+    private static final char SHADES = '\uE090';
     private static final int SHADE_STEPS = 16;
     private static final int SKILL_WIDTH = 18;
     private static final int FIRST_SKILL_X = 1;

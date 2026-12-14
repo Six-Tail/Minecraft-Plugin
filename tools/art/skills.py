@@ -13,6 +13,7 @@ SHADE_STEPS = 16
 MARGIN = 12  # 칸 사이의 검은 선을 피해 안쪽만 쓴다
 
 SWORD, GREATSWORD, DAGGER, SPEAR, BOW, STAFF = '#FF6A5C', '#FFB347', '#A06BFF', '#58D4FF', '#7BE85A', '#FF8A3C'
+TIGER, BIRD, DRAGON, TORTOISE = '#E6F2FF', '#FF5A3C', '#2FE0C0', '#4A8CFF'
 # 원화의 칸 순서(왼쪽 위부터)대로 이름과 테두리 색
 SHEETS = {'icons1': (('whirlwind', SWORD), ('dash_slash', SWORD), ('smash', GREATSWORD),
                      ('endure', GREATSWORD), ('shadow_step', DAGGER), ('venom', BOW)),
@@ -23,7 +24,14 @@ SHEETS = {'icons1': (('whirlwind', SWORD), ('dash_slash', SWORD), ('smash', GREA
           'icons4': (('twin_stab', DAGGER), ('shadow_dance', DAGGER), ('smoke_veil', DAGGER),
                      ('flurry', SPEAR), ('long_reach', SPEAR), ('dragon_charge', SPEAR)),
           'icons5': (('spear_rain', SPEAR), ('hawk_eye', BOW), ('arrow_rain', BOW),
-                     ('magic_bolt', SPEAR), ('arcane_focus', DAGGER), ('meteor', STAFF))}
+                     ('magic_bolt', SPEAR), ('arcane_focus', DAGGER), ('meteor', STAFF)),
+          'icons6': (('tiger_claw', TIGER), ('tiger_roar', TIGER), ('predator', TIGER),
+                     ('tiger_descent', TIGER), ('hunting_hour', TIGER), ('flame_feather', BIRD)),
+          'icons7': (('fire_glide', BIRD), ('burning_plume', BIRD), ('phoenix', BIRD),
+                     ('rebirth', BIRD), ('chain_lightning', DRAGON), ('waterspout', DRAGON)),
+          'icons8': (('dragon_scale', DRAGON), ('ascension', DRAGON), ('judgment', DRAGON),
+                     ('frost_thrust', TORTOISE), ('turtle_shell', TORTOISE), ('tortoise_armor', TORTOISE)),
+          'icons9': (('tidal_wave', TORTOISE), ('sanctuary', TORTOISE))}  # 나머지 네 칸은 쓰지 않는다
 
 
 def rounded(size, inset, radius):

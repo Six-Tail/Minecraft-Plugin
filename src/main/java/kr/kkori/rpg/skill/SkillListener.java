@@ -13,6 +13,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
@@ -32,7 +33,7 @@ public final class SkillListener implements Listener {
     /** 이 시간(틱) 안에 Shift를 두 번 누르면 패시브를 켜거나 끈다. */
     private static final int DOUBLE_SNEAK_TICKS = 8;
     /** 맞은 직후 다시 맞지 않는 시간. 게임은 10보다 클 때 막으므로 15면 5틱이다. */
-    private static final int DAGGER_NO_DAMAGE_TICKS = 15;
+    private static final int RAPID_NO_DAMAGE_TICKS = 15;
     private static final float FULL_DRAW = 0.9f;
 
     private final Plugin plugin;
@@ -192,21 +193,35 @@ public final class SkillListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDaggerHit(EntityDamageByEntityEvent event) {
+    public void onHit(EntityDamageByEntityEvent event) {
         if (event.getCause() != DamageCause.ENTITY_ATTACK || !(event.getDamager() instanceof Player player)
-                || !(event.getEntity() instanceof LivingEntity target) || held(player) != WeaponKind.DAGGER) {
+                || !(event.getEntity() instanceof LivingEntity target)) {
             return;
         }
-        caster.poison(player, target);
+        WeaponKind weapon = held(player);
+        caster.afflict(player, weapon, target);
+        if (weapon == null || !weapon.isRapid()) {
+            return;
+        }
         // 대상의 무적 시간이 단검의 공격 속도보다 길어 그대로 두면 절반이 막힌다
         plugin.getServer().getScheduler().runTask(plugin, () ->
-                target.setNoDamageTicks(Math.min(target.getNoDamageTicks(), DAGGER_NO_DAMAGE_TICKS)));
+                target.setNoDamageTicks(Math.min(target.getNoDamageTicks(), RAPID_NO_DAMAGE_TICKS)));
+    }
+
+    /** 환생을 준비한 플레이어는 죽는 대신 되살아난다. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDeadlyDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player && event.getCause() != DamageCause.VOID
+                && event.getCause() != DamageCause.KILL && event.getFinalDamage() >= player.getHealth()
+                && caster.rebirth(player)) {
+            event.setCancelled(true);
+        }
     }
 
     /** 연막 속의 플레이어는 새로 노릴 수 없다. */
     @EventHandler(ignoreCancelled = true)
     public void onTarget(EntityTargetLivingEntityEvent event) {
-        if (event.getTarget() instanceof Player player && passives.isVeiled(player)) {
+        if (event.getTarget() instanceof Player player && passives.has(player, Passives.Buff.VEIL)) {
             event.setCancelled(true);
         }
     }

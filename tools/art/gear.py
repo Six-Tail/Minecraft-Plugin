@@ -5,7 +5,8 @@ from common import DEEP, EDGE, KKORI, mix, rgba, save_image, save_json
 
 SIZE, BORDER = 100, 12  # 모서리 BORDER픽셀은 그대로, 나머지는 설명 길이에 맞춰 늘어난다
 EDGE_AT = 8  # 바깥 테두리가 시작하는 위치. 게임이 글자를 놓는 자리에 맞춘 값
-RARITIES = {'common': '#C9CEDA', 'uncommon': '#6BE585', 'rare': '#6EC6FF', 'epic': '#C58BFF', 'legendary': '#FFB03A'}
+RARITIES = {'common': '#C9CEDA', 'uncommon': '#6BE585', 'rare': '#6EC6FF', 'epic': '#C58BFF', 'legendary': '#FFB03A',
+            'mythic': '#FF5C7A'}
 
 
 def background(color):

@@ -5,6 +5,7 @@ import kr.kkori.rpg.Text;
 import kr.kkori.rpg.combat.Rewards;
 import kr.kkori.rpg.gear.GearSettings.Base;
 import kr.kkori.rpg.gear.GearSettings.DropTable;
+import kr.kkori.rpg.gear.GearSettings.MythicDrop;
 import kr.kkori.rpg.gear.GearSettings.RaritySettings;
 import org.bukkit.Sound;
 import org.bukkit.entity.Enemy;
@@ -41,6 +42,7 @@ public final class GearDrops implements Listener {
         if (killer == null || !(event.getEntity() instanceof Enemy)) {
             return;
         }
+        dropMythic(killer, event);
         DropTable table = settings.table(event.getEntityType());
         Map<Rarity, Double> weights = new EnumMap<>(table.weights());
         weights.keySet().removeIf(rarity -> settings.rarity(rarity).materials().isEmpty());
@@ -61,6 +63,21 @@ public final class GearDrops implements Listener {
         }
     }
 
+    private void dropMythic(Player killer, EntityDeathEvent event) {
+        MythicDrop drop = settings.mythicDrop(event.getEntityType());
+        if (drop == null || !chance.roll(drop.chance() * rewards.multiplier(event.getEntity()))) {
+            return;
+        }
+        ItemStack item = create(Rarity.MYTHIC, drop.kind());
+        killer.getWorld().dropItem(killer.getLocation(), item, dropped -> {
+            dropped.setGlowing(true);
+            dropped.setInvulnerable(true); // 용암이나 폭발에 사라지지 않게 한다
+        });
+        killer.getServer().broadcast(Text.of("<" + Rarity.MYTHIC.color() + ">★ <white>%s<"
+                + Rarity.MYTHIC.color() + ">님이 신화 무기를 얻었습니다!  ", killer.getName()).append(item.displayName()));
+        killer.getWorld().playSound(killer.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+    }
+
     /** 무작위 장비를 만든다. 드롭되는 아이템이 정해져 있지 않은 등급(일반)은 만들 수 없다. */
     public ItemStack create(Rarity rarity) {
         return create(rarity, settings.rarity(rarity).materials());
@@ -68,16 +85,26 @@ public final class GearDrops implements Listener {
 
     /** 정해진 종류의 무기를 만든다. 그 등급에서 나오지 않는 종류면 null */
     public ItemStack create(Rarity rarity, WeaponKind kind) {
+        if (rarity == Rarity.MYTHIC || kind.isMythic()) {
+            return rarity == Rarity.MYTHIC && kind.isMythic()
+                    ? items.createMythic(kind, options(rarity, GearType.WEAPON)) : null;
+        }
         List<Base> bases = settings.rarity(rarity).materials().stream()
                 .filter(base -> (base.kind() == null ? WeaponKind.ofVanilla(base.material()) : base.kind()) == kind).toList();
         return bases.isEmpty() ? null : create(rarity, bases);
     }
 
     private ItemStack create(Rarity rarity, List<Base> bases) {
-        RaritySettings tier = settings.rarity(rarity);
         Base base = bases.get(chance.below(bases.size()));
         ItemStack item = new ItemStack(base.material());
-        List<GearStat> candidates = new ArrayList<>(GearStat.of(GearType.of(item)));
+        items.write(item, new Gear(rarity, 0, options(rarity, GearType.of(item))),
+                base.kind() == null ? items.kind(item) : base.kind());
+        return item;
+    }
+
+    private Map<GearStat, Double> options(Rarity rarity, GearType type) {
+        RaritySettings tier = settings.rarity(rarity);
+        List<GearStat> candidates = new ArrayList<>(GearStat.of(type));
         Map<GearStat, Double> options = new EnumMap<>(GearStat.class);
         while (options.size() < tier.options() && !candidates.isEmpty()) {
             GearStat stat = candidates.remove(chance.below(candidates.size()));
@@ -85,11 +112,10 @@ public final class GearDrops implements Listener {
             double value = settings.maxOption(stat) * tier.power() / 100 * chance.between(0.7, 1);
             options.put(stat, Math.max(0.1, Math.round(value * 10) / 10.0));
         }
-        items.write(item, new Gear(rarity, 0, options), base.kind() == null ? items.kind(item) : base.kind());
-        return item;
+        return options;
     }
 
     public boolean canCreate(Rarity rarity) {
-        return !settings.rarity(rarity).materials().isEmpty();
+        return rarity == Rarity.MYTHIC || !settings.rarity(rarity).materials().isEmpty();
     }
 }

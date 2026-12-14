@@ -50,7 +50,7 @@ public final class MenuCommands implements TabExecutor {
             return true;
         }
         if (command.getName().equals("스킬")) {
-            new SkillMenu(player, context, skillBook).open();
+            new SkillMenu(player, context, skillBook, false).open();
             return true;
         }
         if (command.getName().equals("스탯") || args.length == 0) {

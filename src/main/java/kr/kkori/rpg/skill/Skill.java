@@ -6,12 +6,16 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import static kr.kkori.rpg.gear.WeaponKind.AZURE_DRAGON;
+import static kr.kkori.rpg.gear.WeaponKind.BLACK_TORTOISE;
 import static kr.kkori.rpg.gear.WeaponKind.BOW;
 import static kr.kkori.rpg.gear.WeaponKind.DAGGER;
 import static kr.kkori.rpg.gear.WeaponKind.GREATSWORD;
 import static kr.kkori.rpg.gear.WeaponKind.SPEAR;
 import static kr.kkori.rpg.gear.WeaponKind.STAFF;
 import static kr.kkori.rpg.gear.WeaponKind.SWORD;
+import static kr.kkori.rpg.gear.WeaponKind.VERMILION_BIRD;
+import static kr.kkori.rpg.gear.WeaponKind.WHITE_TIGER;
 import static kr.kkori.rpg.skill.Input.LEFT;
 import static kr.kkori.rpg.skill.Input.PASSIVE;
 import static kr.kkori.rpg.skill.Input.RIGHT;
@@ -54,7 +58,31 @@ public enum Skill {
     FIREBALL(STAFF, RIGHT, "화염구", "터지면서 적을 불태우는 불덩이를 쏜다"),
     ARCANE_FOCUS(STAFF, PASSIVE, "마력 집중", "몸을 지키던 마력까지 공격에 쓴다"),
     METEOR(STAFF, ULTIMATE_LEFT, "유성 낙하", "바라보는 곳에 거대한 유성을 떨어뜨린다"),
-    FROST(STAFF, ULTIMATE_RIGHT, "빙결", "주변의 적을 모두 얼려 꼼짝 못 하게 한다");
+    FROST(STAFF, ULTIMATE_RIGHT, "빙결", "주변의 적을 모두 얼려 꼼짝 못 하게 한다"),
+
+    TIGER_CLAW(WHITE_TIGER, LEFT, "할퀴기", "앞을 세 번 할퀸다"),
+    TIGER_ROAR(WHITE_TIGER, RIGHT, "포효", "주변을 밀쳐 내고 힘을 약하게 만든다"),
+    PREDATOR(WHITE_TIGER, PASSIVE, "맹수의 본능", "다친 사냥감에게 더 강해진다"),
+    TIGER_DESCENT(WHITE_TIGER, ULTIMATE_LEFT, "백호 강림", "높이 뛰어올라 내리꽂으며 충격파를 일으킨다"),
+    HUNTING_HOUR(WHITE_TIGER, ULTIMATE_RIGHT, "사냥의 시간", "10초 동안 몹시 빨라지고 준 피해의 15%를 회복한다"),
+
+    FLAME_FEATHER(VERMILION_BIRD, LEFT, "불깃", "불타는 깃털 세 개를 던진다"),
+    FIRE_GLIDE(VERMILION_BIRD, RIGHT, "불새 활강", "불길을 남기며 돌진한다"),
+    BURNING_PLUME(VERMILION_BIRD, PASSIVE, "불꽃 깃", "불에 다치지 않고, 공격한 적을 불태운다"),
+    PHOENIX(VERMILION_BIRD, ULTIMATE_LEFT, "주작 비상", "거대한 불새를 날려 보낸다"),
+    REBIRTH(VERMILION_BIRD, ULTIMATE_RIGHT, "환생", "12초 안에 쓰러지면 절반의 체력으로 되살아나며 폭발한다"),
+
+    CHAIN_LIGHTNING(AZURE_DRAGON, LEFT, "뇌전", "적 사이로 번지는 번개를 친다"),
+    WATERSPOUT(AZURE_DRAGON, RIGHT, "용오름", "주변의 적을 끌어모아 하늘로 띄운다"),
+    DRAGON_SCALE(AZURE_DRAGON, PASSIVE, "용린", "몸이 가벼워지고 공격한 적을 감전시킨다"),
+    ASCENSION(AZURE_DRAGON, ULTIMATE_LEFT, "청룡 승천", "땅에서 청룡이 솟구치며 적을 휘감아 올린다"),
+    JUDGMENT(AZURE_DRAGON, ULTIMATE_RIGHT, "천둥의 심판", "3초 동안 주변의 적에게 벼락을 떨어뜨린다"),
+
+    FROST_THRUST(BLACK_TORTOISE, LEFT, "서리 찌르기", "차가운 기운으로 멀리 찔러 느리게 만든다"),
+    TURTLE_SHELL(BLACK_TORTOISE, RIGHT, "등껍질", "8초 동안 피해를 대신 받는 보호막을 두른다"),
+    TORTOISE_ARMOR(BLACK_TORTOISE, PASSIVE, "현무갑", "느려지는 대신 단단해지고 피해를 되돌려준다"),
+    TIDAL_WAVE(BLACK_TORTOISE, ULTIMATE_LEFT, "해일", "거대한 물결로 적을 쓸어 낸다"),
+    SANCTUARY(BLACK_TORTOISE, ULTIMATE_RIGHT, "현무진", "10초 동안 아군은 회복하고 적은 느려지는 진을 펼친다");
 
     private final WeaponKind weapon;
     private final Input input;

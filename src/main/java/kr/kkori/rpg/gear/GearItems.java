@@ -1,5 +1,7 @@
 package kr.kkori.rpg.gear;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.SwingAnimation;
 import kr.kkori.rpg.Text;
 import kr.kkori.rpg.gear.GearSettings.WeaponSettings;
 import net.kyori.adventure.text.Component;
@@ -25,6 +27,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /** 장비 정보를 아이템에 저장하고 이름과 설명을 만든다. */
+@SuppressWarnings("UnstableApiUsage") // 공격 동작을 바꾸는 API가 아직 실험 단계
 public final class GearItems {
 
     private final GearSettings settings;
@@ -71,6 +74,13 @@ public final class GearItems {
                 : WeaponKind.find(name).orElseGet(() -> WeaponKind.ofVanilla(item.getType()));
     }
 
+    /** 사방신 무기를 만든다. */
+    ItemStack createMythic(WeaponKind kind, Map<GearStat, Double> options) {
+        ItemStack item = new ItemStack(kind.base());
+        write(item, new Gear(Rarity.MYTHIC, 0, options), kind);
+        return item;
+    }
+
     /** 대검, 단검, 지팡이를 만든다. */
     public ItemStack create(WeaponKind kind, Material sword) {
         ItemStack item = new ItemStack(sword);
@@ -112,7 +122,7 @@ public final class GearItems {
     void write(ItemStack item, Gear gear, WeaponKind kind) {
         GearType type = GearType.of(item);
         Material material = item.getType();
-        boolean custom = kind != null && kind.isCustom() && WeaponKind.isSword(material);
+        boolean custom = kind != null && kind.fits(material);
         TextColor color = TextColor.fromHexString(gear.rarity().color());
         // 모루에서 붙인 이름을 덮어쓰지 않도록 이름표(customName)가 아닌 기본 이름을 바꾼다
         Component name = Component.text(gear.level() > 0 ? "+" + gear.level() + " " : "", color)
@@ -139,6 +149,10 @@ public final class GearItems {
                 meta.setCustomModelDataComponent(model);
             }
         });
+        if (kind == WeaponKind.BLACK_TORTOISE) { // 검을 바탕으로 하지만 창처럼 찌른다
+            item.setData(DataComponentTypes.ATTACK_ANIMATION, SwingAnimation.swingAnimation()
+                    .type(SwingAnimation.Animation.STAB).duration(8).build());
+        }
     }
 
     /** 새 무기의 모양과 공격력, 속도, 거리 */
@@ -149,6 +163,10 @@ public final class GearItems {
         setAttribute(meta, Attribute.ATTACK_SPEED, speedKey, weapon.speed() - 4);
         setAttribute(meta, Attribute.ENTITY_INTERACTION_RANGE, reachKey, weapon.reach());
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+        if (kind.isMythic()) {
+            meta.setUnbreakable(true);
+            meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+        }
         if (images) {
             meta.setItemModel(new NamespacedKey("kkori", "weapon/" + kind.model(sword)));
         }

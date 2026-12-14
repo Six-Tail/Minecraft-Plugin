@@ -30,6 +30,8 @@ public final class SkillCaster {
     private final SwordArts swords;
     private final AgileArts agile;
     private final RangedArts ranged;
+    private final StormArts storm;
+    private final ElementArts element;
 
     public SkillCaster(Plugin plugin, SkillBook book, Passives passives, ProfileService profiles, StatEffects effects,
                        CombatListener combat) {
@@ -40,6 +42,8 @@ public final class SkillCaster {
         this.swords = new SwordArts(plugin, combat);
         this.agile = new AgileArts(plugin, combat, passives);
         this.ranged = new RangedArts(plugin, combat);
+        this.storm = new StormArts(plugin, combat, passives);
+        this.element = new ElementArts(plugin, combat, passives);
     }
 
     /**
@@ -111,7 +115,24 @@ public final class SkillCaster {
             case FIREBALL -> ranged.fireball(cast);
             case METEOR -> ranged.meteor(cast);
             case FROST -> ranged.frost(cast);
-            case BATTLE_STANCE, IRON_STANCE, VENOM, LONG_REACH, HAWK_EYE, ARCANE_FOCUS ->
+            case TIGER_CLAW -> storm.claw(cast);
+            case TIGER_ROAR -> storm.roar(cast);
+            case TIGER_DESCENT -> storm.descent(cast);
+            case HUNTING_HOUR -> storm.hunt(cast);
+            case CHAIN_LIGHTNING -> storm.chainLightning(cast);
+            case WATERSPOUT -> storm.waterspout(cast);
+            case ASCENSION -> storm.ascension(cast);
+            case JUDGMENT -> storm.judgment(cast);
+            case FLAME_FEATHER -> element.feathers(cast);
+            case FIRE_GLIDE -> element.glide(cast);
+            case PHOENIX -> element.phoenix(cast);
+            case REBIRTH -> element.prepareRebirth(cast);
+            case FROST_THRUST -> element.frostThrust(cast);
+            case TURTLE_SHELL -> element.shell(cast);
+            case TIDAL_WAVE -> element.tidalWave(cast);
+            case SANCTUARY -> element.sanctuary(cast);
+            case BATTLE_STANCE, IRON_STANCE, VENOM, LONG_REACH, HAWK_EYE, ARCANE_FOCUS,
+                 PREDATOR, BURNING_PLUME, DRAGON_SCALE, TORTOISE_ARMOR ->
                     throw new IllegalArgumentException(skill + "은(는) 패시브입니다");
         }
         return null;
@@ -131,15 +152,30 @@ public final class SkillCaster {
         player.playSound(player.getLocation(), on ? Sound.BLOCK_BEACON_ACTIVATE : Sound.BLOCK_BEACON_DEACTIVATE, 0.5f, 1.6f);
     }
 
-    /** 독날을 켠 단검에 맞은 대상을 중독시킨다. 독이 듣지 않는 언데드는 시들게 한다. */
-    void poison(Player player, LivingEntity target) {
-        if (!passives.isOn(player, WeaponKind.DAGGER)) {
-            return;
+    /** 켜 둔 패시브에 따라 맞은 대상을 중독시키거나 불태운다. */
+    void afflict(Player player, WeaponKind weapon, LivingEntity target) {
+        if (weapon == WeaponKind.DAGGER && passives.isOn(player, weapon)) {
+            poison(target);
+        } else if (weapon == WeaponKind.VERMILION_BIRD && passives.isOn(player, weapon)) {
+            ElementArts.ignite(target);
         }
+    }
+
+    /** 독이 듣지 않는 언데드는 시들게 한다. */
+    private static void poison(LivingEntity target) {
         if (!target.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 60, 1))) {
             target.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, 60, 1));
         }
         Fx.dust(Fx.middle(target), POISON_COLOR, 8, 0.3);
+    }
+
+    /** 환생을 준비했으면 되살린다. @return 되살렸으면 true */
+    boolean rebirth(Player player) {
+        boolean ready = passives.has(player, Passives.Buff.REBIRTH);
+        if (ready) {
+            element.rebirth(player);
+        }
+        return ready;
     }
 
     /** @return 스킬로 쏜 화살이 아니면 null */

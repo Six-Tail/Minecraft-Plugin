@@ -101,8 +101,12 @@ abstract class Arts {
      */
     protected final void fly(Cast cast, double speed, double range, double size, Fx.PointAction trail,
                              BiConsumer<Location, LivingEntity> end) {
+        fly(cast, cast.player().getEyeLocation().getDirection(), speed, range, size, trail, end);
+    }
+
+    protected final void fly(Cast cast, Vector direction, double speed, double range, double size, Fx.PointAction trail,
+                             BiConsumer<Location, LivingEntity> end) {
         Location at = cast.player().getEyeLocation().subtract(0, 0.2, 0);
-        Vector direction = at.getDirection();
         Fx.repeat(plugin, (int) Math.ceil(range / speed), () -> {
             if (!cast.player().isOnline()) {
                 return false;

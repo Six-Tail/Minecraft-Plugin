@@ -25,7 +25,7 @@ public final class GearSettings {
     /**
      * 새 무기의 성능
      *
-     * @param damage   같은 재료의 검 대비 공격력 배율
+     * @param damage   같은 재료(사방신 무기는 네더라이트)의 검 대비 공격력 배율
      * @param speed    1초에 공격할 수 있는 횟수
      * @param reach    공격 거리에 더하는 값 (블록)
      * @param critical 기본 치명타 확률 (%)
@@ -42,6 +42,10 @@ public final class GearSettings {
      */
     public record RaritySettings(int requiredLevel, double costMultiplier, int options, double power,
                                  List<Base> materials) {
+    }
+
+    /** 사방신 무기가 나오는 몬스터와 확률(%) */
+    public record MythicDrop(WeaponKind kind, double chance) {
     }
 
     /** 다음 단계로 강화할 때의 성공 확률(%)과 기본 비용 */
@@ -63,6 +67,7 @@ public final class GearSettings {
     private final int safeLevel;
     private final DropTable defaultTable;
     private final Map<EntityType, DropTable> mobTables = new HashMap<>();
+    private final Map<EntityType, MythicDrop> mythicDrops = new HashMap<>();
 
     public GearSettings(ConfigurationSection config, Logger logger) {
         for (Rarity rarity : Rarity.values()) {
@@ -98,13 +103,21 @@ public final class GearSettings {
         safeLevel = Math.max(0, config.getInt("gear.enhance.safe-level"));
 
         defaultTable = table(config.getConfigurationSection("gear.drops.normal"), false);
+        for (WeaponKind kind : WeaponKind.mythic()) {
+            String path = "gear.mythic-drops." + kind.key() + ".";
+            EntityType type = mob(config.getString(path + "mob", ""));
+            if (type == null) {
+                logger.warning("config.yml의 " + path + "mob에 알 수 없는 몬스터가 있습니다: " + config.getString(path + "mob"));
+            } else {
+                mythicDrops.put(type, new MythicDrop(kind, config.getDouble(path + "chance")));
+            }
+        }
         ConfigurationSection drops = config.getConfigurationSection("gear.drops");
         if (drops != null) {
             for (String name : drops.getKeys(false)) {
                 DropTable table = table(drops.getConfigurationSection(name), name.equals(BOSS_TABLE));
                 for (String mob : drops.getStringList(name + ".mobs")) {
-                    NamespacedKey key = NamespacedKey.fromString(mob.toLowerCase(Locale.ROOT));
-                    EntityType type = key == null ? null : Registry.ENTITY_TYPE.get(key);
+                    EntityType type = mob(mob);
                     if (type == null) {
                         logger.warning("config.yml의 gear.drops." + name + ".mobs에 알 수 없는 몬스터가 있습니다: " + mob);
                     } else {
@@ -113,6 +126,11 @@ public final class GearSettings {
                 }
             }
         }
+    }
+
+    private static EntityType mob(String name) {
+        NamespacedKey key = NamespacedKey.fromString(name.toLowerCase(Locale.ROOT));
+        return key == null ? null : Registry.ENTITY_TYPE.get(key);
     }
 
     /** "iron"이면 철로 된 무기와 갑옷 전부, "bow"처럼 아이템 이름이면 그 장비 하나 */
@@ -128,8 +146,7 @@ public final class GearSettings {
                 if (material != null) {
                     items.add(new Base(material, null));
                     if (WeaponKind.bases().contains(material)) {
-                        Arrays.stream(WeaponKind.values()).filter(WeaponKind::isCustom)
-                                .forEach(kind -> items.add(new Base(material, kind)));
+                        WeaponKind.craftable().forEach(kind -> items.add(new Base(material, kind)));
                     }
                 }
             }
@@ -155,14 +172,14 @@ public final class GearSettings {
         return value instanceof Number number ? number : 0;
     }
 
-    /** 대검, 단검, 지팡이의 성능 */
+    /** 새 무기의 성능 */
     public WeaponSettings weapon(WeaponKind kind) {
         return weapons.get(kind);
     }
 
-    /** 대검, 단검, 지팡이의 공격력 */
+    /** 새 무기의 공격력 */
     double attack(WeaponKind kind, Material sword) {
-        return WeaponKind.attack(sword) * weapon(kind).damage();
+        return kind.attack(sword) * weapon(kind).damage();
     }
 
     public RaritySettings rarity(Rarity rarity) {
@@ -185,6 +202,11 @@ public final class GearSettings {
     /** 실패해도 이 단계 아래로는 떨어지지 않는다. */
     int safeLevel() {
         return safeLevel;
+    }
+
+    /** @return 사방신 무기가 나오지 않는 몬스터면 null */
+    MythicDrop mythicDrop(EntityType type) {
+        return mythicDrops.get(type);
     }
 
     public DropTable table(EntityType type) {

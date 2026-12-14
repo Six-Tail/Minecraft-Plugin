@@ -167,6 +167,11 @@ weapons:
   greatsword: {damage: 1.7, speed: 0.9, reach: 0.75, critical: 0}
   dagger: {damage: 0.6, speed: 3.0, reach: -0.5, critical: 10}
   staff: {damage: 0.9, speed: 1.2, reach: 0, critical: 0}
+  # 사방신 무기. 공격력 배율은 네더라이트 검 대비입니다.
+  white_tiger: {damage: 1.45, speed: 1.2, reach: 0.25, critical: 10}
+  vermilion_bird: {damage: 0.75, speed: 3.0, reach: -0.25, critical: 15}
+  azure_dragon: {damage: 1.25, speed: 1.7, reach: 0.5, critical: 5}
+  black_tortoise: {damage: 1.1, speed: 1.3, reach: 1.25, critical: 0}
   # 창은 기본 공격력이 낮아 스킬에만 이 배율을 곱합니다.
   spear: {skill-multiplier: 1.8}
   # 활 스킬의 기준이 되는 공격력. 일반 화살에는 영향이 없습니다.
@@ -175,6 +180,7 @@ weapons:
 # 무기 스킬. 크리에이티브 모드에서는 재사용 대기시간이 1초입니다.
 # cooldown: 재사용 대기시간 (초) / power: 무기 공격력 대비 피해 (%). 여러 번 맞는 스킬은 한 번당
 # 패시브는 켰을 때 attack: 주는 피해 % / taken: 받는 피해 % / speed: 이동 속도 % / reach: 공격 거리 블록
+#   wounded: 체력이 절반 아래인 대상에게 주는 추가 피해 % / reflect: 받은 피해 중 공격한 대상에게 돌려주는 %
 skills:
   # 열리는 전투 레벨
   levels: {left: 1, right: 1, passive: 5, ultimate-left: 10, ultimate-right: 20}
@@ -214,6 +220,30 @@ skills:
   arcane_focus: {attack: 20, taken: 15}
   meteor: {cooldown: 45, power: 450}
   frost: {cooldown: 45, power: 220}
+  # 백호의 도끼
+  tiger_claw: {cooldown: 3, power: 30}         # 3번
+  tiger_roar: {cooldown: 9, power: 110}
+  predator: {attack: 10, wounded: 30, taken: 10}
+  tiger_descent: {cooldown: 40, power: 450}
+  hunting_hour: {cooldown: 60}
+  # 주작의 단검
+  flame_feather: {cooldown: 3, power: 60}      # 깃털 3개
+  fire_glide: {cooldown: 8, power: 170}
+  burning_plume: {attack: 10, taken: 10}
+  phoenix: {cooldown: 45, power: 650}
+  rebirth: {cooldown: 180, power: 500}
+  # 청룡의 검
+  chain_lightning: {cooldown: 3, power: 60}    # 최대 4마리
+  waterspout: {cooldown: 9, power: 150}
+  dragon_scale: {speed: 15, reflect: 30}
+  ascension: {cooldown: 45, power: 90}         # 6번
+  judgment: {cooldown: 60, power: 130}         # 10번
+  # 현무의 창
+  frost_thrust: {cooldown: 3, power: 70}
+  turtle_shell: {cooldown: 15}
+  tortoise_armor: {taken: -25, speed: -10, reflect: 20}
+  tidal_wave: {cooldown: 45, power: 420}
+  sanctuary: {cooldown: 75, power: 40}         # 1초마다
 
 # 등급 장비와 강화. 아이템에 적힌 설명은 만들거나 강화할 때 정해지고, 실제 능력치는 이 설정을 바로 따릅니다.
 gear:
@@ -226,6 +256,8 @@ gear:
     uncommon: {level: 5, cost: 1.5, options: 1, power: 40, materials: [copper, iron, bow]}
     rare: {level: 15, cost: 2, options: 2, power: 60, materials: [iron, diamond, bow, crossbow]}
     epic: {level: 30, cost: 3, options: 3, power: 80, materials: [diamond, bow, crossbow]}
+    # 사방신 무기 전용. materials는 쓰지 않습니다.
+    mythic: {level: 60, cost: 8, options: 4, power: 130}
     legendary: {level: 50, cost: 5, options: 4, power: 100, materials: [diamond, netherite, bow, crossbow]}
   # 추가 능력치의 최대치. 실제로는 등급별 세기의 70~100% 사이에서 정해집니다.
   options:
@@ -258,6 +290,12 @@ gear:
       - {chance: 50, cost: 1500}
       - {chance: 45, cost: 2200}
       - {chance: 40, cost: 3000}
+  # 사방신 무기가 나오는 몬스터와 확률(%)
+  mythic-drops:
+    white_tiger: {mob: warden, chance: 5}
+    vermilion_bird: {mob: wither, chance: 5}
+    azure_dragon: {mob: ender_dragon, chance: 5}
+    black_tortoise: {mob: elder_guardian, chance: 5}
   # 장비가 나올 확률(%)과 등급별 비중. mobs에 없는 적대적 몬스터는 normal을 따릅니다.
   # 스포너에서 나온 몬스터는 확률에 rewards.spawner-multiplier가 곱해집니다.
   drops:

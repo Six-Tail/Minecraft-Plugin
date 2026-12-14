@@ -28,7 +28,11 @@ SKILL_ORDER = ('blade_wave', 'whirlwind', 'battle_stance', 'dash_slash', 'blade_
                'twin_stab', 'shadow_step', 'venom', 'shadow_dance', 'smoke_veil',
                'flurry', 'pierce', 'long_reach', 'dragon_charge', 'spear_rain',
                'leap_back', 'volley', 'hawk_eye', 'blast_arrow', 'arrow_rain',
-               'magic_bolt', 'fireball', 'arcane_focus', 'meteor', 'frost')
+               'magic_bolt', 'fireball', 'arcane_focus', 'meteor', 'frost',
+               'tiger_claw', 'tiger_roar', 'predator', 'tiger_descent', 'hunting_hour',
+               'flame_feather', 'fire_glide', 'burning_plume', 'phoenix', 'rebirth',
+               'chain_lightning', 'waterspout', 'dragon_scale', 'ascension', 'judgment',
+               'frost_thrust', 'turtle_shell', 'tortoise_armor', 'tidal_wave', 'sanctuary')
 
 
 def ascent(top):
@@ -136,10 +140,10 @@ def text_sheet():
 
 
 def skill_glyphs():
-    """스킬 아이콘(E040~, Skill의 순서), 켜짐(E03E), 잠김(E03F), 대기시간 덮개(E060 + 단계). 그림은 skills.py가 만든다."""
+    """스킬 아이콘(E040~, Skill의 순서), 켜짐(E03E), 잠김(E03F), 대기시간 덮개(E090 + 단계). 그림은 skills.py가 만든다."""
     names = [f'skill_{name}' for name in SKILL_ORDER]
     files = {0xE040 + i: name for i, name in enumerate(names)} | {0xE03E: 'skill_active', 0xE03F: 'skill_locked'}
-    files |= {0xE060 + step: f'skill_shade_{step}' for step in range(1, skills.SHADE_STEPS + 1)}
+    files |= {0xE090 + step: f'skill_shade_{step}' for step in range(1, skills.SHADE_STEPS + 1)}
     return [bitmap(f'hud/{file}', ascent(SKILL_TOP), skills.SIZE, [chr(code)]) for code, file in files.items()]
 
 

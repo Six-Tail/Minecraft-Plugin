@@ -69,6 +69,11 @@ public final class AdminCommand implements TabExecutor {
             Text.send(sender, Text.FAIL + "무기는 %s 중에서 고르세요.", String.join(", ", weapons()));
             return;
         }
+        if (rarity.get() == Rarity.MYTHIC && kind.isEmpty()) {
+            Text.send(sender, Text.FAIL + "신화 등급은 무기(%s)까지 입력하세요.",
+                    String.join(", ", WeaponKind.mythic().stream().map(WeaponKind::shortName).toList()));
+            return;
+        }
         ItemStack item = kind.isPresent() ? gear.create(rarity.get(), kind.get()) : gear.create(rarity.get());
         if (item == null) {
             Text.send(sender, Text.FAIL + "%s 등급에는 없는 무기입니다.", rarity.get().label());
@@ -81,7 +86,7 @@ public final class AdminCommand implements TabExecutor {
     }
 
     private static List<String> weapons() {
-        return Arrays.stream(WeaponKind.values()).map(WeaponKind::label).toList();
+        return Arrays.stream(WeaponKind.values()).map(WeaponKind::shortName).toList();
     }
 
     private List<String> rarities() {

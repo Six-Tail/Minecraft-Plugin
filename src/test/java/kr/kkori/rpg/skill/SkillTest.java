@@ -39,7 +39,7 @@ class SkillTest {
                 continue;
             }
             assertTrue(settings.of(skill).cooldownTicks() > 0, skill.key());
-            boolean support = skill == Skill.ENDURE || skill == Skill.SMOKE_VEIL;
+            boolean support = List.of(Skill.ENDURE, Skill.SMOKE_VEIL, Skill.HUNTING_HOUR, Skill.TURTLE_SHELL).contains(skill);
             assertEquals(support, settings.of(skill).power() == 0, skill.key());
             assertTrue(!skill.input().isUltimate() || settings.of(skill).cooldownTicks() >= 600, skill.key());
         }

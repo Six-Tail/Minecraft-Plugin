@@ -134,7 +134,7 @@ class GearTest {
             assertTrue(settings.maxOption(stat) > 0, stat.key());
         }
         for (Rarity rarity : Rarity.values()) {
-            assertEquals(rarity == Rarity.COMMON, settings.rarity(rarity).materials().isEmpty());
+            assertEquals(rarity == Rarity.COMMON || rarity == Rarity.MYTHIC, settings.rarity(rarity).materials().isEmpty());
         }
     }
 
@@ -414,10 +414,43 @@ class GearTest {
     void everySkillWeaponCanDrop() {
         GearDrops drops = new GearDrops(items, settings, rewards(), chance);
         for (WeaponKind kind : WeaponKind.values()) {
-            ItemStack item = drops.create(Rarity.LEGENDARY, kind);
+            Rarity rarity = kind.isMythic() ? Rarity.MYTHIC : Rarity.LEGENDARY;
+            ItemStack item = drops.create(rarity, kind);
             assertEquals(kind, items.kind(item));
-            assertEquals(Rarity.LEGENDARY, items.read(item).rarity());
+            assertEquals(rarity, items.read(item).rarity());
+            assertNull(drops.create(kind.isMythic() ? Rarity.LEGENDARY : Rarity.MYTHIC, kind)); // 등급과 무기는 짝이 맞아야 한다
         }
+    }
+
+    @Test
+    void guardianWeaponsHaveTheirOwnLookAndSurviveEnhancing() {
+        GearDrops drops = new GearDrops(items, settings, rewards(), chance);
+        for (WeaponKind kind : WeaponKind.mythic()) {
+            ItemStack item = drops.create(Rarity.MYTHIC, kind);
+            assertEquals("weapon/" + kind.key(), item.getItemMeta().getItemModel().getKey());
+            assertTrue(item.getItemMeta().isUnbreakable());
+            assertEquals(4, items.read(item).options().size());
+            items.write(item, items.read(item).withLevel(7));
+            assertEquals(kind, items.kind(item));
+            assertEquals(7, items.read(item).level());
+            assertTrue(WeaponKind.find(kind.shortName()).orElseThrow() == kind && !kind.shortName().contains(" "));
+        }
+    }
+
+    /** 사방신 무기는 정해진 보스에게서만, 정해진 확률로 나온다. */
+    @Test
+    void guardianWeaponsDropFromTheirBoss() {
+        assertEquals(WeaponKind.VERMILION_BIRD, settings.mythicDrop(org.bukkit.entity.EntityType.WITHER).kind());
+        assertNull(settings.mythicDrop(org.bukkit.entity.EntityType.ZOMBIE));
+        assertEquals(0, mythicOnGround(0.0501));
+        assertEquals(1, mythicOnGround(0.0499));
+    }
+
+    private long mythicOnGround(double roll) {
+        player.getWorld().getEntitiesByClass(org.bukkit.entity.Item.class).forEach(Entity::remove);
+        drops(Wither.class, SpawnReason.NATURAL, roll);
+        return player.getWorld().getEntitiesByClass(org.bukkit.entity.Item.class).stream()
+                .filter(dropped -> items.read(dropped.getItemStack()).rarity() == Rarity.MYTHIC).count();
     }
 
     @Test
@@ -441,5 +474,9 @@ class GearTest {
         assertNull(player.getInventory().getItem(1));
         player.performCommand("rpg gear Alice 영웅 지팡이");
         assertEquals(WeaponKind.STAFF, items.kind(player.getInventory().getItem(1)));
+        player.performCommand("rpg gear Alice 신화"); // 무기를 정해야 한다
+        assertNull(player.getInventory().getItem(2));
+        player.performCommand("rpg gear Alice 신화 현무");
+        assertEquals(WeaponKind.BLACK_TORTOISE, items.kind(player.getInventory().getItem(2)));
     }
 }

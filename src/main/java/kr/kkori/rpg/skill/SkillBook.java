@@ -68,6 +68,8 @@ public final class SkillBook {
         add(parts, "받는 피해", effects.taken(), "%");
         add(parts, "이동 속도", effects.speed(), "%");
         add(parts, "공격 거리", effects.reach(), "칸");
+        add(parts, "체력 절반 아래 대상에게", effects.wounded(), "%");
+        add(parts, "받은 피해 반사", effects.reflect(), "%");
         return String.join(", ", parts);
     }
 

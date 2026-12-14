@@ -85,6 +85,15 @@
     },
     {
       "type": "bitmap",
+      "file": "kkori:gui/menu_mythic.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue009"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "kkori:gui/head_stats.png",
       "ascent": -9,
       "height": 16,
@@ -180,6 +189,15 @@
       "height": 16,
       "chars": [
         "\ue01b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_mythic.png",
+      "ascent": 1,
+      "height": 16,
+      "chars": [
+        "\ue01c"
       ]
     },
     {

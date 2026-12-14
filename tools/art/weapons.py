@@ -35,6 +35,9 @@ MATERIALS = {
     'netherite': Style(('#060408', '#2E2633', '#645667', '#BBA9BC'), '#C4552E', '#FF5F1E', '#4E1A16'),
 }
 IRON_GLOW = '#3FA4FF'
+# 사방신 무기: 자세를 빌리는 무기와 빛의 색. 재료가 하나뿐이라 원화의 색을 그대로 쓴다.
+MYTHIC = {'white_tiger': ('axe', '#E6F4FF'), 'vermilion_bird': ('dagger', '#FF5A1E'),
+          'azure_dragon': ('sword', '#2FE0C0'), 'black_tortoise': ('spear', '#3F86FF')}
 
 
 def load(name):
@@ -206,22 +209,23 @@ BOW_DISPLAY = {'thirdperson_righthand': pose([-80, 260, -40], [-1, -2, 2.5], .9)
                'firstperson_righthand': pose([0, -90, 25], [1.13, 3.2, 1.13], .68),
                'firstperson_lefthand': pose([0, 90, -25], [1.13, 3.2, 1.13], .68)}
 DISPLAYS = {'sword': sword_display(), 'greatsword': sword_display(1.45, 1.1, 7), 'dagger': sword_display(.8, .64, 5.4),
-            'staff': sword_display(1.35, 1.0, 3), 'spear': SPEAR_DISPLAY, 'bow': BOW_DISPLAY}
-# 강화 빛이 바뀌는 단계
+            'staff': sword_display(1.35, 1.0, 3), 'axe': sword_display(1.3, 1.0, 4.5), 'spear': SPEAR_DISPLAY, 'bow': BOW_DISPLAY}
+# 강화 빛이 바뀌는 단계. 사방신 무기는 처음부터 빛난다.
 AURA_LEVELS = ((7, 'aura'), (10, 'flame'))
+MYTHIC_AURA_LEVELS = ((0, 'aura'), (7, 'flame'))
 
 
 def model(name):
     return {'type': 'minecraft:model', 'model': f'kkori:item/weapon/{name}'}
 
 
-def with_aura(hand, kind, glow):
+def with_aura(hand, kind, glow, levels=AURA_LEVELS):
     """강화 단계(custom_model_data의 첫 숫자)에 따라 손에 든 무기 둘레에 빛을 더한다."""
     tint = [{'type': 'minecraft:constant', 'value': int.from_bytes(bytes(rgba(glow)[:3]), 'big') - (1 << 24)}]
     return {'type': 'minecraft:range_dispatch', 'property': 'minecraft:custom_model_data', 'index': 0, 'fallback': hand,
             'entries': [{'threshold': level, 'model': {'type': 'minecraft:composite',
                                                        'models': [hand, {**model(f'{kind}_{aura_name}'), 'tints': tint}]}}
-                        for level, aura_name in AURA_LEVELS]}
+                        for level, aura_name in levels]}
 
 
 def save_item_model(path, icon, hand, extra=None):
@@ -235,7 +239,7 @@ def save_textured(name, image, size, parent):
     save_json({'parent': parent, 'textures': {'layer0': f'kkori:item/weapon/{name}'}}, KKORI / f'models/item/weapon/{name}.json', True)
 
 
-def save_aura(kind, image):
+def save_aura(kind, image, display=None):
     for _, name in AURA_LEVELS:
         strong = name == 'flame'
         path = KKORI / f'textures/item/weapon/{kind}_{name}.png'
@@ -244,7 +248,7 @@ def save_aura(kind, image):
             save_json({'animation': {'frametime': 2, 'interpolate': True}}, path.with_name(path.name + '.mcmeta'), True)
         faces = {side: {'uv': uv, 'texture': '#aura', 'tintindex': 0}
                  for side, uv in (('south', [0, 0, 16, 16]), ('north', [16, 0, 0, 16]))}
-        save_json({'gui_light': 'front', 'display': DISPLAYS[kind], 'textures': {'aura': f'kkori:item/weapon/{kind}_{name}'},
+        save_json({'gui_light': 'front', 'display': display or DISPLAYS[kind], 'textures': {'aura': f'kkori:item/weapon/{kind}_{name}'},
                    'elements': [{'from': [-2, -2, 8], 'to': [18, 18, 8], 'shade': False, 'light_emission': 15, 'faces': faces}]},
                   KKORI / f'models/item/weapon/{kind}_{name}.json')
 
@@ -265,6 +269,16 @@ def build():
             path = VANILLA / f'items/{name}.json' if vanilla else KKORI / f'items/weapon/{name}.json'
             save_item_model(path, model(f'{name}_icon'), with_aura(model(name), kind, style.glow if style else IRON_GLOW),
                             {'swap_animation_scale': 1.95} if kind == 'spear' else None)
+
+    for kind, (pose_of, glow) in MYTHIC.items():
+        source = load(kind)
+        in_hand = long_spear(source) if pose_of == 'spear' else source
+        save_json({'parent': 'minecraft:item/generated', 'display': DISPLAYS[pose_of]}, KKORI / f'models/item/weapon/{kind}_pose.json')
+        save_aura(kind, in_hand, DISPLAYS[pose_of])
+        save_textured(f'{kind}_icon', source, ICON, 'minecraft:item/generated')
+        save_textured(kind, in_hand, HAND, f'kkori:item/weapon/{kind}_pose')
+        save_item_model(KKORI / f'items/weapon/{kind}.json', model(f'{kind}_icon'),
+                        with_aura(model(kind), kind, glow, MYTHIC_AURA_LEVELS))
 
     limbs = load('bow')
     save_json({'parent': 'minecraft:item/generated', 'display': BOW_DISPLAY}, KKORI / 'models/item/weapon/bow_pose.json')

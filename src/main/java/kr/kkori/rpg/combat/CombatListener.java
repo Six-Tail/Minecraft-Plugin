@@ -17,6 +17,7 @@ import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -39,6 +40,9 @@ public final class CombatListener implements Listener {
 
     private static final Set<DamageCause> UNAVOIDABLE =
             EnumSet.of(DamageCause.VOID, DamageCause.KILL, DamageCause.SUICIDE, DamageCause.STARVATION);
+
+    private static final Set<DamageCause> FIRE =
+            EnumSet.of(DamageCause.FIRE, DamageCause.FIRE_TICK, DamageCause.LAVA, DamageCause.HOT_FLOOR, DamageCause.CAMPFIRE);
 
     private final ProfileService profiles;
     private final RpgSettings settings;
@@ -85,7 +89,7 @@ public final class CombatListener implements Listener {
         ItemStack weapon = weapon(event, attacker);
         Profile profile = profiles.get(attacker.getUniqueId());
         double percent = settings.effect(profile, melee ? Talent.FURY : Talent.MARKSMAN)
-                + gear.of(attacker, weapon, GearStat.ATTACK) + passives.attack(attacker, weapon);
+                + gear.of(attacker, weapon, GearStat.ATTACK) + passives.attack(attacker, weapon, event.getEntity());
         if (event.getEntity() instanceof Enemy) {
             percent += settings.bonus(profile, Field.COMBAT);
         }
@@ -122,7 +126,7 @@ public final class CombatListener implements Listener {
             return;
         }
         double lifesteal = settings.effect(profiles.get(attacker.getUniqueId()), Talent.LIFESTEAL)
-                + gear.of(attacker, weapon(event, attacker), GearStat.LIFESTEAL);
+                + gear.of(attacker, weapon(event, attacker), GearStat.LIFESTEAL) + passives.lifesteal(attacker);
         double healing = event.getFinalDamage() * lifesteal / 100;
         if (healing > 0) {
             attacker.setHealth(Math.min(StatEffects.maxHealth(attacker), attacker.getHealth() + healing));
@@ -132,6 +136,11 @@ public final class CombatListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHurt(EntityDamageEvent event) {
         if (event.getEntity() instanceof Player player && !UNAVOIDABLE.contains(event.getCause())) {
+            if (FIRE.contains(event.getCause()) && passives.isFireproof(player)) {
+                event.setCancelled(true);
+                player.setFireTicks(0);
+                return;
+            }
             double reduction = settings.effect(profiles.get(player.getUniqueId()), Talent.TOUGHNESS)
                     + gear.of(player, GearStat.TOUGHNESS) - passives.taken(player);
             if (reduction != 0) {
@@ -147,6 +156,21 @@ public final class CombatListener implements Listener {
         }
         return event.getDamager() instanceof AbstractArrow arrow
                 ? arrow.getWeapon() : attacker.getInventory().getItemInMainHand();
+    }
+
+    /** 받은 피해의 일부를 공격한 대상에게 돌려준다. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onReflect(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player player) || event.getCause() == DamageCause.THORNS) {
+            return;
+        }
+        Entity source = event.getDamageSource().getCausingEntity();
+        double reflected = event.getFinalDamage() * passives.reflect(player) / 100;
+        if (reflected > 0 && source instanceof LivingEntity attacker && attacker != player) {
+            attacker.damage(reflected, DamageSource.builder(DamageType.THORNS)
+                    .withCausingEntity(player).withDirectEntity(player).build());
+            attacker.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, attacker.getLocation().add(0, 1, 0), 10, 0.3, 0.4, 0.3, 0.1);
+        }
     }
 
     /** 직접 공격이나 화살로 때린 플레이어. 가시나 휩쓸기 같은 부가 피해는 제외한다. */

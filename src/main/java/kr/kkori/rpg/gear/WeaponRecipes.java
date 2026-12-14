@@ -28,10 +28,8 @@ public final class WeaponRecipes implements Listener {
 
     public WeaponRecipes(Plugin plugin, GearItems items) {
         INGREDIENTS.forEach((sword, ingredient) -> {
-            for (WeaponKind kind : WeaponKind.values()) {
-                if (kind.isCustom()) {
-                    add(plugin, items, kind, sword, ingredient);
-                }
+            for (WeaponKind kind : WeaponKind.craftable()) {
+                add(plugin, items, kind, sword, ingredient);
             }
         });
     }

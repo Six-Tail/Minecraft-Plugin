@@ -9,7 +9,9 @@ public enum Rarity {
     UNCOMMON("고급", "#6BE585"),
     RARE("희귀", "#6EC6FF"),
     EPIC("영웅", "#C58BFF"),
-    LEGENDARY("전설", "#FFB03A");
+    LEGENDARY("전설", "#FFB03A"),
+    /** 사방신 무기 전용 */
+    MYTHIC("신화", "#FF5C7A");
 
     private final String label;
     private final String color;

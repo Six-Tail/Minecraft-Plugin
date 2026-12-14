@@ -23,10 +23,12 @@ public final class SkillSettings {
      * @param taken  받는 피해 (%). 음수면 덜 받는다.
      * @param speed  이동 속도 (%)
      * @param reach  공격 거리 (블록)
+     * @param wounded 체력이 절반 아래인 대상에게 주는 추가 피해 (%)
+     * @param reflect 받은 피해 중 공격한 대상에게 돌려주는 비율 (%)
      */
-    public record Effects(double attack, double taken, double speed, double reach) {
+    public record Effects(double attack, double taken, double speed, double reach, double wounded, double reflect) {
 
-        static final Effects NONE = new Effects(0, 0, 0, 0);
+        static final Effects NONE = new Effects(0, 0, 0, 0, 0, 0);
     }
 
     private final Map<Skill, Values> values = new EnumMap<>(Skill.class);
@@ -43,7 +45,8 @@ public final class SkillSettings {
             String path = "skills." + skill.key() + ".";
             if (skill.input() == Input.PASSIVE) {
                 effects.put(skill, new Effects(config.getDouble(path + "attack"), config.getDouble(path + "taken"),
-                        config.getDouble(path + "speed"), config.getDouble(path + "reach")));
+                        config.getDouble(path + "speed"), config.getDouble(path + "reach"),
+                        config.getDouble(path + "wounded"), config.getDouble(path + "reflect")));
             }
             values.put(skill, new Values((int) Math.round(Math.max(0, config.getDouble(path + "cooldown")) * 20),
                     Math.max(0, config.getDouble(path + "power"))));

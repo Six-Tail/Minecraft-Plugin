@@ -11,7 +11,7 @@ import org.bukkit.util.Vector;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-/** +10 이상 강화한 무기 주변에 흩날리는 입자. 무기 둘레의 빛은 리소스팩의 아이템 모델이 그린다. */
+/** +10 이상 강화한 무기와 사방신 무기 주변에 흩날리는 입자. 무기 둘레의 빛은 리소스팩의 아이템 모델이 그린다. */
 public final class WeaponAura {
 
     private static final int LEVEL = 10;
@@ -31,7 +31,7 @@ public final class WeaponAura {
     private void show(Player player) {
         ItemStack weapon = player.getInventory().getItemInMainHand();
         WeaponKind kind = items.kind(weapon);
-        if (kind == null || items.read(weapon).level() < LEVEL || player.getGameMode() == GameMode.SPECTATOR
+        if (kind == null || !kind.isMythic() && items.read(weapon).level() < LEVEL || player.getGameMode() == GameMode.SPECTATOR
                 || player.isInvisible()) {
             return;
         }
@@ -42,11 +42,27 @@ public final class WeaponAura {
         Vector right = new Vector(-forward.getZ(), 0, forward.getX());
         Location at = player.getLocation().add(0, (player.isSneaking() ? 0.65 : 0.85) + along * 0.6, 0)
                 .add(right.multiply(0.4)).add(forward.multiply(0.35 + along * 0.6));
-        Fx.dust(at, color(weapon), 1, 0.08);
+        Fx.dust(at, color(kind, weapon), 1, 0.08);
     }
 
     /** 리소스팩에서 재료마다 쓰는 빛의 색 (tools/art/weapons.py의 MATERIALS) */
-    private static int color(ItemStack weapon) {
+    private static int color(WeaponKind kind, ItemStack weapon) {
+        switch (kind) {
+            case WHITE_TIGER -> {
+                return 0xEAF6FF;
+            }
+            case VERMILION_BIRD -> {
+                return 0xFF5A1E;
+            }
+            case AZURE_DRAGON -> {
+                return 0x2FE0C0;
+            }
+            case BLACK_TORTOISE -> {
+                return 0x2E7BE0;
+            }
+            default -> {
+            }
+        }
         String name = weapon.getType().name();
         return switch (name.substring(0, Math.max(0, name.indexOf('_')))) {
             case "WOODEN" -> 0x8FE04A;

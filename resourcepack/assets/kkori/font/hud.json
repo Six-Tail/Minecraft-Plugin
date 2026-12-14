@@ -366,6 +366,186 @@
     },
     {
       "type": "bitmap",
+      "file": "kkori:hud/skill_tiger_claw.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue05e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_tiger_roar.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue05f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_predator.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue060"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_tiger_descent.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue061"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_hunting_hour.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue062"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_flame_feather.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue063"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_fire_glide.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue064"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_burning_plume.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue065"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_phoenix.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue066"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_rebirth.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue067"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_chain_lightning.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue068"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_waterspout.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue069"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_dragon_scale.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_ascension.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_judgment.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_frost_thrust.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_turtle_shell.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_tortoise_armor.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_tidal_wave.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue070"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_sanctuary.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue071"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "kkori:hud/skill_active.png",
       "ascent": -41,
       "height": 18,
@@ -388,7 +568,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue061"
+        "\ue091"
       ]
     },
     {
@@ -397,7 +577,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue062"
+        "\ue092"
       ]
     },
     {
@@ -406,7 +586,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue063"
+        "\ue093"
       ]
     },
     {
@@ -415,7 +595,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue064"
+        "\ue094"
       ]
     },
     {
@@ -424,7 +604,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue065"
+        "\ue095"
       ]
     },
     {
@@ -433,7 +613,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue066"
+        "\ue096"
       ]
     },
     {
@@ -442,7 +622,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue067"
+        "\ue097"
       ]
     },
     {
@@ -451,7 +631,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue068"
+        "\ue098"
       ]
     },
     {
@@ -460,7 +640,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue069"
+        "\ue099"
       ]
     },
     {
@@ -469,7 +649,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue06a"
+        "\ue09a"
       ]
     },
     {
@@ -478,7 +658,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue06b"
+        "\ue09b"
       ]
     },
     {
@@ -487,7 +667,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue06c"
+        "\ue09c"
       ]
     },
     {
@@ -496,7 +676,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue06d"
+        "\ue09d"
       ]
     },
     {
@@ -505,7 +685,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue06e"
+        "\ue09e"
       ]
     },
     {
@@ -514,7 +694,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue06f"
+        "\ue09f"
       ]
     },
     {
@@ -523,7 +703,7 @@
       "ascent": -41,
       "height": 18,
       "chars": [
-        "\ue070"
+        "\ue0a0"
       ]
     }
   ]

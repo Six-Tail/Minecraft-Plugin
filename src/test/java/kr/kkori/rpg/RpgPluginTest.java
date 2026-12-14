@@ -376,7 +376,7 @@ class RpgPluginTest {
                 "특성 채광", List.of(4, 20, 22, 24, 39, 41, 45),
                 "데미지스킨", List.of(20, 22, 24, 38, 40, 42),
                 "스킬", java.util.stream.IntStream.range(0, 54)
-                        .filter(slot -> slot % 9 == 1 || slot % 9 >= 3 && slot % 9 <= 7).boxed().toList());
+                        .filter(slot -> slot == 8 || slot % 9 == 1 || slot % 9 >= 3 && slot % 9 <= 7).boxed().toList());
         Map<String, String> names = Map.of("스탯", "stats", "특성 채광", "mining", "데미지스킨", "skins", "스킬", "skills");
         used.forEach((command, slots) -> {
             player.performCommand(command);
@@ -488,7 +488,7 @@ class RpgPluginTest {
                     total += 12 * 4;
                 } else if (c == 0xE031) {
                     total += 10 * 4;
-                } else if (c >= 0xE03E && c <= 0xE070) {
+                } else if (c >= 0xE03E && c <= 0xE0A0) {
                     total += 19 * 4;
                 } else {
                     total += Integer.parseInt(widths.getProperty("%04x".formatted((int) c)).split(",")[0]);

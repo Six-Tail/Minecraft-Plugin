@@ -142,7 +142,7 @@ final class AgileArts extends Arts {
 
     void smokeVeil(Cast cast) {
         Player player = cast.player();
-        passives.veil(player, VEIL_TICKS);
+        passives.give(player, Passives.Buff.VEIL, VEIL_TICKS);
         player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, VEIL_TICKS, 0, false, false));
         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, VEIL_TICKS, 1, false, false));
         for (Entity entity : player.getNearbyEntities(24, 12, 24)) {

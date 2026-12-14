@@ -25,6 +25,10 @@ ENHANCE_ACCENT = '#E0702E'
 SKILL_ACCENT = '#5A7CF0'
 # /스킬 창: 줄마다 무기 하나와 스킬 다섯 개(일반 둘, 패시브, 궁극기 둘)
 SKILL_ROWS = tuple(tuple(row * 9 + column for column in (1, 3, 4, 5, 6, 7)) for row in range(6))
+# 사방신 무기는 네 줄이라 한 줄 아래에서 시작한다
+MYTHIC_ROWS = SKILL_ROWS[1:5]
+MYTHIC_ACCENT = '#C8324E'
+PAGE_SLOT = 8
 SKILL_COLORS = (GOLD, '#5A7CF0', '#5A7CF0', '#4BA564', '#E0702E', '#E0702E')
 WORN_SLOTS = (10, 19, 28, 37)
 ITEM_SLOT, RESULT_SLOT = 21, 25
@@ -36,17 +40,17 @@ HEADINGS = {'stats': ('스탯', '#FFD76A', 48, (24, 22)), 'fields': ('분야', '
             **{name: (label, CREAM, 48, (12, 18)) for name, (label, _) in FIELDS.items()},
             'skins': ('데미지 스킨', '#E6D8FF', 96, (40, 22)),
             'enhance': ('강화', '#FFD9B8', 48, (83, 17)), 'worn': ('착용', '#B8B8C8', 32, (18, 17)),
-            'skills': ('스킬', '#D8E2FF', 48, (64, 1))}
+            'skills': ('스킬', '#D8E2FF', 48, (64, 1)), 'mythic': ('사방신', '#FFD9E0', 60, (58, 12))}
 SMALL_HEADINGS = {'worn': 9}
 MENU_HEADINGS = {'stats': ('stats', 'fields'), 'skins': ('skins',), 'enhance': ('enhance', 'worn'), 'skills': ('skills',),
-                 **{name: (name,) for name in FIELDS}}
+                 'mythic': ('mythic',), **{name: (name,) for name in FIELDS}}
 
 # 메뉴 제목 문자열에서 쓰는 글자. Java 코드의 값과 같아야 한다.
 MENU_GLYPHS = {'stats': 0xE001, 'combat': 0xE002, 'mining': 0xE003, 'gathering': 0xE004, 'crafting': 0xE005,
-               'skins': 0xE006, 'enhance': 0xE007, 'skills': 0xE008}
+               'skins': 0xE006, 'enhance': 0xE007, 'skills': 0xE008, 'mythic': 0xE009}
 HEADING_GLYPHS = {'stats': 0xE011, 'fields': 0xE012, 'combat': 0xE013, 'mining': 0xE014, 'gathering': 0xE015,
                   'crafting': 0xE016, 'skins': 0xE017,  # skins는 두 조각이라 0xE018도 쓴다
-                  'enhance': 0xE019, 'worn': 0xE01A, 'skills': 0xE01B}
+                  'enhance': 0xE019, 'worn': 0xE01A, 'skills': 0xE01B, 'mythic': 0xE01C}
 STRIP_GLYPHS = {'button_on': 0xE020, 'button_off': 0xE022, 'button_max': 0xE024,  # 두 조각씩
                 'result_none': 0xE028, 'result_success': 0xE029, 'result_kept': 0xE02A, 'result_dropped': 0xE02B}
 SPACES = {0xF008: -8, 0xF009: -153, 0xF00A: 31, 0xF00B: -165, 0xF00C: -137, 0xF00D: -1}
@@ -170,9 +174,15 @@ def enhance_menu():
     return image
 
 
-def skills_menu():
-    image, draw = draw_window(SKILL_ACCENT)
-    for row in SKILL_ROWS:
+def skills_menu(accent, rows):
+    image, draw = draw_window(accent)
+    x, y = slot_position(PAGE_SLOT)  # 다른 쪽으로 넘기는 단추
+    draw.rounded_rectangle([x - 1, y - 1, x + 16, y + 16], 3, fill=rgba(EDGE))
+    draw.rounded_rectangle([x, y, x + 15, y + 15], 3, fill=mix(accent, BACKGROUND, .35))
+    for i in range(5):
+        draw.line([x + 11 - i, y + 7 - i, x + 11 - i, y + 8 + i], fill=rgba(CREAM))
+    draw.rectangle([x + 3, y + 6, x + 7, y + 9], fill=rgba(CREAM))
+    for row in rows:
         for i, slot in enumerate(row):
             x, y = slot_position(slot)
             draw.rectangle([x - 1, y - 1, x + 16, y + 16], fill=mix(SKILL_COLORS[i], BACKGROUND, .25))
@@ -280,7 +290,8 @@ def build_masks(menus, headings):
             old.unlink()
     used = {'stats': set(STAT_SLOTS), 'skins': set(SKIN_SLOTS),
             'enhance': {*WORN_SLOTS, ITEM_SLOT, RESULT_SLOT, *STRIPS['result'], *STRIPS['button']},
-            'skills': {slot for row in SKILL_ROWS for slot in row}}
+            'skills': {PAGE_SLOT, *(slot for row in SKILL_ROWS for slot in row)},
+            'mythic': {PAGE_SLOT, *(slot for row in MYTHIC_ROWS for slot in row)}}
     masks, lines = {}, []
     for name, menu in menus.items():
         sharp = menu.resize((WIDTH * SHARP, HEIGHT * SHARP), Image.NEAREST)
@@ -309,7 +320,8 @@ def build_masks(menus, headings):
 
 def build():
     menus = {'stats': stat_menu(), **{name: talent_menu(color) for name, (_, color) in FIELDS.items()},
-             'skins': skin_menu(), 'enhance': enhance_menu(), 'skills': skills_menu()}
+             'skins': skin_menu(), 'enhance': enhance_menu(), 'skills': skills_menu(SKILL_ACCENT, SKILL_ROWS),
+             'mythic': skills_menu(MYTHIC_ACCENT, MYTHIC_ROWS)}
     headings = {name: draw_heading(text, color, width, SMALL_HEADINGS.get(name, 12)) for name, (text, color, width, _) in HEADINGS.items()}
     build_masks(menus, headings)
 
