@@ -60,6 +60,11 @@ public final class SkillBook {
                 player.getGameMode() == GameMode.CREATIVE ? Math.min(ticks, CREATIVE_COOLDOWN) : ticks);
     }
 
+    /** 모든 스킬을 바로 쓸 수 있게 한다. */
+    public void clearCooldowns(Player player) {
+        cooldowns.clear(player.getUniqueId());
+    }
+
     /** 패시브를 켰을 때의 변화. 예: "공격력 +15%, 받는 피해 +10%" */
     public String effectText(Skill passive) {
         Effects effects = settings.effects(passive);

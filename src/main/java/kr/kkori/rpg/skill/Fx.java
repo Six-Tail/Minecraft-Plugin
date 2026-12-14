@@ -4,6 +4,8 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Particle.DustOptions;
+import org.bukkit.Particle.DustTransition;
+import org.bukkit.Particle.Trail;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -63,6 +65,36 @@ final class Fx {
                 new DustOptions(Color.fromRGB(color), 1.1f));
     }
 
+    /** 색이 바뀌며 사라지는 큰 빛 알갱이 */
+    static void glow(Location at, int from, int to, double size, int count, double spread) {
+        at.getWorld().spawnParticle(Particle.DUST_COLOR_TRANSITION, at, count, spread, spread, spread, 0,
+                new DustTransition(Color.fromRGB(from), Color.fromRGB(to), (float) size));
+    }
+
+    /** 정해진 방향으로 날아가는 입자 하나 */
+    static void drift(Location at, Particle particle, Vector speed) {
+        at.getWorld().spawnParticle(particle, at, 0, speed.getX(), speed.getY(), speed.getZ(), 1);
+    }
+
+    /** 폭발 고리 하나. size는 반지름이고 바닐라의 폭발은 2 */
+    static void puff(Location at, double size) {
+        drift(at, Particle.EXPLOSION, new Vector(2 - size, 0, 0)); // 이 입자는 가로 속도를 작아지는 정도로 읽는다
+    }
+
+    /** 주위를 한순간 밝히는 빛 */
+    static void flash(Location at, int color) {
+        at.getWorld().spawnParticle(Particle.FLASH, at, 1, 0, 0, 0, 0, Color.fromRGB(color));
+    }
+
+    /** 흩어져 있던 빛이 center로 모여든다. */
+    static void gather(Location center, double radius, int color, int count) {
+        for (int i = 0; i < count; i++) {
+            Vector away = Vector.getRandom().subtract(new Vector(0.5, 0.35, 0.5)).normalize().multiply(radius);
+            center.getWorld().spawnParticle(Particle.TRAIL, center.clone().add(away), 1, 0, 0, 0, 0,
+                    new Trail(center, Color.fromRGB(color), 10 + i % 8));
+        }
+    }
+
     static void sound(Location at, Sound sound, double volume, double pitch) {
         at.getWorld().playSound(at, sound, (float) volume, (float) pitch);
     }
@@ -71,6 +103,16 @@ final class Fx {
     static Vector forward(Player player) {
         double yaw = Math.toRadians(player.getLocation().getYaw());
         return new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
+    }
+
+    /** 앞을 보았을 때의 오른쪽 */
+    static Vector side(Vector forward) {
+        Vector side = new Vector(-forward.getZ(), 0, forward.getX());
+        return side.lengthSquared() < 1e-6 ? new Vector(1, 0, 0) : side.normalize();
+    }
+
+    static double random(double from, double to) {
+        return from + Math.random() * (to - from);
     }
 
     static Location middle(LivingEntity entity) {

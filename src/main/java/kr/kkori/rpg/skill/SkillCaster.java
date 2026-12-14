@@ -27,6 +27,7 @@ public final class SkillCaster {
     private final Passives passives;
     private final ProfileService profiles;
     private final StatEffects effects;
+    private final Strokes strokes;
     private final SwordArts swords;
     private final AgileArts agile;
     private final RangedArts ranged;
@@ -34,16 +35,17 @@ public final class SkillCaster {
     private final ElementArts element;
 
     public SkillCaster(Plugin plugin, SkillBook book, Passives passives, ProfileService profiles, StatEffects effects,
-                       CombatListener combat) {
+                       CombatListener combat, Visuals visuals) {
         this.book = book;
         this.passives = passives;
         this.profiles = profiles;
         this.effects = effects;
-        this.swords = new SwordArts(plugin, combat);
-        this.agile = new AgileArts(plugin, combat, passives);
-        this.ranged = new RangedArts(plugin, combat);
-        this.storm = new StormArts(plugin, combat, passives);
-        this.element = new ElementArts(plugin, combat, passives);
+        this.strokes = new Strokes(plugin);
+        this.swords = new SwordArts(plugin, combat, visuals);
+        this.agile = new AgileArts(plugin, combat, visuals, passives);
+        this.ranged = new RangedArts(plugin, combat, visuals);
+        this.storm = new StormArts(plugin, combat, visuals, passives);
+        this.element = new ElementArts(plugin, combat, visuals, passives);
     }
 
     /**
@@ -60,7 +62,7 @@ public final class SkillCaster {
             ItemStack weapon = player.getInventory().getItemInMainHand().clone();
             double base = book.settings().baseAttack(skill.weapon(), attack(player, weapon));
             problem = use(skill, new Cast(player, weapon, base * book.settings().of(skill).power() / 100,
-                    skill.weapon().isRanged()));
+                    skill.weapon().isRanged(), Palette.of(skill.weapon()), skill.input().isUltimate()));
         }
         if (problem != null) {
             if (!quiet) {
@@ -70,12 +72,24 @@ public final class SkillCaster {
         }
         book.startCooldown(player, skill);
         if (skill.input().isUltimate()) {
+            announce(player, skill.weapon());
             player.sendActionBar(Text.of("<gradient:#FFD76A:#FF8A3D>★ %s ★", skill.label()));
         }
         if (skill != Skill.MAGIC_BOLT) {
             player.damageItemStack(EquipmentSlot.HAND, 1);
         }
         return true;
+    }
+
+    /** 궁극기를 쓰면 발밑에 마법진이 그려지고 무기의 빛이 몸을 휘감아 오른다. */
+    private void announce(Player player, WeaponKind weapon) {
+        Palette color = Palette.of(weapon);
+        strokes.circle(player::getLocation, 2.6, 16, color);
+        strokes.helix(player::getLocation, 1.5, 3.2, 3, 8, color);
+        strokes.wave(player.getLocation(), 3.6, 5, color);
+        Fx.gather(player.getLocation().add(0, 1, 0), 3.5, color.core(), 24);
+        Fx.sound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8, 1.7);
+        Fx.sound(player.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_MIRROR, 0.7, 1.2);
     }
 
     /** 무기를 든 플레이어의 공격력. 힘 스탯과 날카로움이 들어 있다. */
@@ -149,6 +163,10 @@ public final class SkillCaster {
         effects.apply(player, profiles.get(player.getUniqueId()));
         player.sendActionBar(Text.of(on ? "<#6BE585>[%s] 켜짐  <white>%s" : "<#8A8A99>[%s] 꺼짐", skill.label(),
                 book.effectText(skill)));
+        if (on) {
+            strokes.circle(player::getLocation, 1.8, 12, Palette.of(weapon));
+            strokes.helix(player::getLocation, 1.1, 2.4, 2, 8, Palette.of(weapon));
+        }
         player.playSound(player.getLocation(), on ? Sound.BLOCK_BEACON_ACTIVATE : Sound.BLOCK_BEACON_DEACTIVATE, 0.5f, 1.6f);
     }
 

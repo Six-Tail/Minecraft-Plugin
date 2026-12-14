@@ -6,6 +6,7 @@ import kr.kkori.rpg.gear.GearDrops;
 import kr.kkori.rpg.gear.Rarity;
 import kr.kkori.rpg.gear.WeaponKind;
 import kr.kkori.rpg.profile.Field;
+import kr.kkori.rpg.skill.SkillBook;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -24,19 +25,25 @@ public final class AdminCommand implements TabExecutor {
 
     private final Growth growth;
     private final GearDrops gear;
+    private final SkillBook skills;
 
-    public AdminCommand(Growth growth, GearDrops gear) {
+    public AdminCommand(Growth growth, GearDrops gear, SkillBook skills) {
         this.growth = growth;
         this.gear = gear;
+        this.skills = skills;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("cooldown") && args.length == 1 && sender instanceof Player player) {
+            clearCooldowns(sender, player);
+            return true;
+        }
         int expected = switch (sub) {
             case "level", "exp", "gear" -> 3;
             case "field", "fieldexp" -> 4;
-            case "reset" -> 2;
+            case "reset", "cooldown" -> 2;
             default -> -1;
         };
         boolean weapon = sub.equals("gear") && args.length == 4;
@@ -50,12 +57,19 @@ public final class AdminCommand implements TabExecutor {
         } else if (sub.equals("reset")) {
             growth.resetPoints(target);
             Text.send(sender, Text.OK + "%s님의 스탯과 특성을 초기화하고 포인트를 돌려줬습니다.", target.getName());
+        } else if (sub.equals("cooldown")) {
+            clearCooldowns(sender, target);
         } else if (sub.equals("gear")) {
             giveGear(sender, target, args[2], weapon ? args[3] : null);
         } else {
             change(sender, target, sub, args);
         }
         return true;
+    }
+
+    private void clearCooldowns(CommandSender sender, Player target) {
+        skills.clearCooldowns(target);
+        Text.send(sender, Text.OK + "%s님의 스킬 대기시간을 초기화했습니다.", target.getName());
     }
 
     private void giveGear(CommandSender sender, Player target, String name, String weapon) {
@@ -142,6 +156,7 @@ public final class AdminCommand implements TabExecutor {
                         "field <플레이어> <분야> <레벨> - 분야 레벨 설정",
                         "fieldexp <플레이어> <분야> <경험치> - 분야 경험치 지급",
                         "gear <플레이어> <등급> [무기] - 장비 지급",
+                        "cooldown [플레이어] - 스킬 대기시간 초기화",
                         "reset <플레이어> - 스탯과 특성 초기화")
                 .forEach(line -> Text.send(sender, "  <#FFD76A>/%s <white>%s", label, line));
     }
@@ -149,7 +164,7 @@ public final class AdminCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         Stream<String> candidates = switch (args.length) {
-            case 1 -> Stream.of("level", "exp", "field", "fieldexp", "gear", "reset");
+            case 1 -> Stream.of("level", "exp", "field", "fieldexp", "gear", "cooldown", "reset");
             case 2 -> Bukkit.getOnlinePlayers().stream().map(Player::getName);
             case 3 -> args[0].startsWith("field") ? MenuCommands.labels().stream()
                     : args[0].equals("gear") ? rarities().stream() : Stream.empty();

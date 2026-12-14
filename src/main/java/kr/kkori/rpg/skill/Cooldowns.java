@@ -20,6 +20,10 @@ public final class Cooldowns {
         readyAt.computeIfAbsent(playerId, id -> new EnumMap<>(Skill.class)).put(skill, currentTick.getAsInt() + ticks);
     }
 
+    void clear(UUID playerId) {
+        readyAt.remove(playerId);
+    }
+
     /** 남은 시간(틱). 쓸 수 있으면 0 */
     public int remaining(UUID playerId, Skill skill) {
         int ready = readyAt.getOrDefault(playerId, Map.of()).getOrDefault(skill, 0);

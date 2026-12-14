@@ -188,62 +188,62 @@ skills:
   blade_wave: {cooldown: 3, power: 70}
   whirlwind: {cooldown: 6, power: 120}
   battle_stance: {attack: 15, taken: 10}
-  dash_slash: {cooldown: 35, power: 380}
-  blade_storm: {cooldown: 50, power: 60}       # 10번
+  dash_slash: {cooldown: 35, power: 450}       # 맞은 적은 40% 위력으로 한 번 더
+  blade_storm: {cooldown: 50, power: 60}       # 10번, 마지막에 3배로 한 번 더
   # 대검
   heavy_blow: {cooldown: 5, power: 60}
   smash: {cooldown: 8, power: 150}
   iron_stance: {taken: -20, speed: -15}
-  earth_splitter: {cooldown: 40, power: 350}
+  earth_splitter: {cooldown: 40, power: 450}   # 끝에서 50% 위력으로 한 번 더
   endure: {cooldown: 45}
   # 단검
   twin_stab: {cooldown: 3, power: 50}          # 2번
   shadow_step: {cooldown: 8, power: 200}
   venom: {attack: -10}
-  shadow_dance: {cooldown: 40, power: 140}     # 8번
+  shadow_dance: {cooldown: 40, power: 140}     # 8번, 마지막에 2배로 한 번 더
   smoke_veil: {cooldown: 45}
   # 창
   flurry: {cooldown: 4, power: 45}             # 2번
   pierce: {cooldown: 6, power: 150}
   long_reach: {attack: -10, reach: 1}
-  dragon_charge: {cooldown: 40, power: 400}
-  spear_rain: {cooldown: 50, power: 85}        # 6번
+  dragon_charge: {cooldown: 40, power: 470}    # 맞은 적은 40% 위력으로 한 번 더
+  spear_rain: {cooldown: 50, power: 85}        # 6번, 마지막에 3배로 한 번 더
   # 활
   leap_back: {cooldown: 7, power: 120}
   volley: {cooldown: 6, power: 55}             # 화살 4발
   hawk_eye: {attack: 15, speed: -10}
-  blast_arrow: {cooldown: 35, power: 400}
-  arrow_rain: {cooldown: 50, power: 60}        # 8번
+  blast_arrow: {cooldown: 35, power: 550}
+  arrow_rain: {cooldown: 50, power: 60}        # 8번, 마지막에 3배로 한 번 더
   # 지팡이. 마법탄은 일반 공격이라 대기시간이 공격 속도입니다.
   magic_bolt: {cooldown: 0.85, power: 100}
   fireball: {cooldown: 5, power: 170}
   arcane_focus: {attack: 20, taken: 15}
-  meteor: {cooldown: 45, power: 450}
-  frost: {cooldown: 45, power: 220}
+  meteor: {cooldown: 45, power: 650}
+  frost: {cooldown: 45, power: 220}            # 얼음이 깨질 때 60% 위력으로 한 번 더
   # 백호의 도끼
   tiger_claw: {cooldown: 3, power: 30}         # 3번
   tiger_roar: {cooldown: 9, power: 110}
   predator: {attack: 10, wounded: 30, taken: 10}
-  tiger_descent: {cooldown: 40, power: 450}
+  tiger_descent: {cooldown: 40, power: 620}
   hunting_hour: {cooldown: 60}
   # 주작의 단검
   flame_feather: {cooldown: 3, power: 60}      # 깃털 3개
   fire_glide: {cooldown: 8, power: 170}
   burning_plume: {attack: 10, taken: 10}
-  phoenix: {cooldown: 45, power: 650}
-  rebirth: {cooldown: 180, power: 500}
+  phoenix: {cooldown: 45, power: 650}          # 마지막에 50% 위력으로 한 번 더
+  rebirth: {cooldown: 180, power: 700}
   # 청룡의 검
   chain_lightning: {cooldown: 3, power: 60}    # 최대 4마리
   waterspout: {cooldown: 9, power: 150}
   dragon_scale: {speed: 15, reflect: 30}
-  ascension: {cooldown: 45, power: 90}         # 6번
-  judgment: {cooldown: 60, power: 130}         # 10번
+  ascension: {cooldown: 45, power: 90}         # 6번, 마지막에 3배로 한 번 더
+  judgment: {cooldown: 60, power: 130}         # 10번, 마지막에 2.5배로 한 번 더
   # 현무의 창
   frost_thrust: {cooldown: 3, power: 70}
   turtle_shell: {cooldown: 15}
   tortoise_armor: {taken: -25, speed: -10, reflect: 20}
-  tidal_wave: {cooldown: 45, power: 420}
-  sanctuary: {cooldown: 75, power: 40}         # 1초마다
+  tidal_wave: {cooldown: 45, power: 420}       # 부서질 때 50% 위력으로 한 번 더
+  sanctuary: {cooldown: 75, power: 40}         # 1초마다, 끝날 때 4배로 한 번 더
 
 # 등급 장비와 강화. 아이템에 적힌 설명은 만들거나 강화할 때 정해지고, 실제 능력치는 이 설정을 바로 따릅니다.
 gear:

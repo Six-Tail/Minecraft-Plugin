@@ -59,6 +59,11 @@ class SkillTest {
         assertEquals(0, cooldowns.remaining(UUID.randomUUID(), Skill.SMASH));
         tick[0] = 139;
         assertEquals(1, cooldowns.remaining(alice, Skill.SMASH));
+        cooldowns.clear(UUID.randomUUID());
+        assertEquals(1, cooldowns.remaining(alice, Skill.SMASH));
+        cooldowns.clear(alice);
+        assertEquals(0, cooldowns.remaining(alice, Skill.SMASH));
+        cooldowns.start(alice, Skill.SMASH, 40);
         tick[0] = 500;
         assertEquals(0, cooldowns.remaining(alice, Skill.SMASH));
     }

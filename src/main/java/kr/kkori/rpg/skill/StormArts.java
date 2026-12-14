@@ -1,6 +1,7 @@
 package kr.kkori.rpg.skill;
 
 import kr.kkori.rpg.combat.CombatListener;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -20,15 +21,16 @@ import java.util.concurrent.ThreadLocalRandom;
 /** 백호의 도끼와 청룡의 검의 스킬 */
 final class StormArts extends Arts {
 
-    private static final int TIGER_COLOR = 0xEAF6FF;
-    private static final int DRAGON_COLOR = 0x2FE0C0;
-    private static final int THUNDER_COLOR = 0x8FD8FF;
+    private static final int BLOOD_COLOR = 0xC81E3A;
     private static final int HUNT_TICKS = 200;
+    /** 청룡이 솟아오르는 시간과 내리꽂히는 시간 */
+    private static final int RISE = 38;
+    private static final int DIVE = 8;
 
     private final Passives passives;
 
-    StormArts(Plugin plugin, CombatListener combat, Passives passives) {
-        super(plugin, combat);
+    StormArts(Plugin plugin, CombatListener combat, Visuals visuals, Passives passives) {
+        super(plugin, combat, visuals);
         this.passives = passives;
     }
 
@@ -42,17 +44,11 @@ final class StormArts extends Arts {
                 return false;
             }
             if (count[0] % 3 == 0) {
-                Location eye = player.getEyeLocation().subtract(0, 0.3, 0);
+                Location eye = player.getEyeLocation().subtract(0, 0.4, 0);
                 Vector direction = eye.getDirection();
-                Vector side = new Vector(-direction.getZ(), 0, direction.getX()).normalize();
-                double slant = count[0] % 2 == 0 ? 1 : -1;
                 Location center = eye.clone().add(direction.clone().multiply(2));
-                for (int line = -1; line <= 1; line++) { // 비스듬한 발톱 자국 세 줄
-                    for (double along = -1; along <= 1; along += 0.2) {
-                        Fx.dust(center.clone().add(side.clone().multiply(line * 0.5 + along * 0.6 * slant)).add(0, along, 0),
-                                TIGER_COLOR, 1, 0.01);
-                    }
-                }
+                strokes.claws(eye, direction, count[0] % 2 != 0 ? -50 : 50, 2.5, 0.42, 2, cast.color());
+                Fx.particle(center, Particle.CLOUD, 4, 0.5, 0.06);
                 Fx.sound(center, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8, 1.6);
                 hitAround(cast, center, 1.8);
             }
@@ -65,27 +61,31 @@ final class StormArts extends Arts {
         Player player = cast.player();
         Location center = player.getLocation().add(0, 1, 0);
         Fx.sound(center, Sound.ENTITY_RAVAGER_ROAR, 1.2, 1.1);
-        wave(center, 6, TIGER_COLOR);
+        Location eye = player.getEyeLocation().subtract(0, 0.4, 0);
+        Vector direction = eye.getDirection();
+        for (int ring = 0; ring < 5; ring++) { // 거듭 퍼지는 포효
+            double away = 1.5 + ring * 1.3;
+            double size = 0.7 + ring * 0.45;
+            visuals.later(ring, () -> strokes.hoop(eye.clone().add(direction.clone().multiply(away)), direction, size, cast.color()));
+        }
+        strokes.wave(player.getLocation(), 6.5, 6, cast.color());
+        visuals.later(4, () -> strokes.wave(player.getLocation(), 5, 5, cast.color()));
+        strokes.burst(center, Particle.CLOUD, 40, 0.5);
+        Fx.particle(center.clone().add(direction), Particle.SONIC_BOOM, 1, 0, 0);
+        Fx.particle(player.getLocation(), Particle.GUST_EMITTER_SMALL, 1, 0, 0);
         for (LivingEntity target : hitAround(cast, center, 6)) {
             Fx.push(target, center, 1.1, 0.35);
             target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 100, 1));
         }
     }
 
-    /** center에서 바깥으로 퍼지는 고리 */
-    private void wave(Location center, double radius, int color) {
-        double[] now = {0.8};
-        Fx.repeat(plugin, (int) Math.ceil(radius / 1.2), () -> {
-            Fx.ring(center, now[0], (int) (now[0] * 9), point -> Fx.dust(point, color, 1, 0.05));
-            now[0] += 1.2;
-            return true;
-        });
-    }
-
     void descent(Cast cast) {
         Player player = cast.player();
         player.setVelocity(Fx.forward(player).multiply(1.1).setY(0.95));
         Fx.sound(player.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1, 0.7);
+        Fx.sound(player.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.8, 1.3);
+        strokes.burst(player.getLocation().add(0, 0.3, 0), Particle.CLOUD, 30, 0.4);
+        Fx.particle(player.getLocation(), Particle.GUST, 2, 0.3, 0);
         int[] tick = {0};
         Fx.repeat(plugin, 45, () -> {
             if (cast.isOver()) {
@@ -93,16 +93,18 @@ final class StormArts extends Arts {
             }
             player.setFallDistance(0);
             Location at = player.getLocation();
-            Fx.dust(at.clone().add(0, 1, 0), TIGER_COLOR, 10, 0.5);
+            for (int strand = 0; strand < 3; strand++) { // 몸을 휘감는 바람
+                double angle = tick[0] * 0.7 + Math.TAU * strand / 3;
+                Fx.glow(at.clone().add(Math.cos(angle) * 1.1, 0.3 + strand * 0.6, Math.sin(angle) * 1.1), cast.color().core(),
+                        cast.color().main(), 1.6, 3, 0.1);
+            }
+            Fx.particle(at.clone().add(0, 0.6, 0), Particle.CLOUD, 5, 0.4, 0.03);
             boolean landed = tick[0] > 6 && (player.isOnGround() || player.isInWater());
             if (tick[0] == 16 && !landed) {
                 player.setVelocity(player.getVelocity().setY(-1.6)); // 정점에서 내리꽂는다
             }
             if (landed || ++tick[0] == 45) {
-                Fx.particle(at.clone().add(0, 0.5, 0), Particle.EXPLOSION, 8, 2, 0);
-                Fx.sound(at, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.2, 0.7);
-                Fx.sound(at, Sound.ENTITY_RAVAGER_ROAR, 0.8, 0.8);
-                wave(at.clone().add(0, 0.3, 0), 7, TIGER_COLOR);
+                pounce(cast, at, Fx.forward(player));
                 for (LivingEntity target : hitAround(cast, at.clone().add(0, 0.5, 0), 6)) {
                     Fx.push(target, at, 0.5, 0.8);
                 }
@@ -112,19 +114,77 @@ final class StormArts extends Arts {
         });
     }
 
+    /** 내려앉은 자리를 호랑이의 거대한 발톱이 세 번 할퀸다. */
+    private void pounce(Cast cast, Location at, Vector forward) {
+        climax(cast, at, 6.5, 6);
+        Fx.particle(at, Particle.GUST_EMITTER_LARGE, 1, 0, 0);
+        strokes.circle(at::clone, 6, 30, cast.color());
+        Location paw = at.clone().add(0, 1.2, 0);
+        for (int swipe = 0; swipe < 3; swipe++) {
+            double tilt = swipe == 0 ? 90 : swipe == 1 ? 40 : -40;
+            visuals.later(swipe * 3, () -> {
+                strokes.claws(paw, forward, tilt, 6, 1.3, 3, cast.color());
+                Fx.sound(at, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.2, 0.6);
+            });
+        }
+        for (int i = 0; i < 12; i++) { // 사방으로 밀려나 솟은 땅
+            double angle = Math.TAU * i / 12;
+            Vector out = new Vector(Math.cos(angle), 0, Math.sin(angle));
+            Location edge = at.clone().add(out.clone().multiply(4.5));
+            visuals.spike(edge, Visuals.ground(edge), Fx.random(0.5, 0.9), Fx.random(0.9, 1.9), out.multiply(0.8), 1, 18);
+        }
+        Fx.sound(at, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.2, 0.7);
+        Fx.sound(at, Sound.ENTITY_RAVAGER_ROAR, 1, 0.7);
+    }
+
     void hunt(Cast cast) {
         Player player = cast.player();
         passives.give(player, Passives.Buff.HUNT, HUNT_TICKS);
         player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, HUNT_TICKS, 4, false, true));
         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, HUNT_TICKS, 1, false, true));
-        Fx.sound(player.getLocation(), Sound.ENTITY_WOLF_GROWL, 1.2, 0.6);
-        Fx.sound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.7, 0.8);
+        Location ground = player.getLocation();
+        Location chest = ground.clone().add(0, 1.2, 0);
+        Vector forward = Fx.forward(player);
+        Fx.sound(ground, Sound.ENTITY_WOLF_GROWL, 1.2, 0.6);
+        Fx.sound(ground, Sound.ENTITY_RAVAGER_ROAR, 0.9, 0.8);
+        Fx.sound(ground, Sound.BLOCK_BEACON_POWER_SELECT, 0.7, 0.8);
+        visuals.light(ground, 26, 2.6, 6, cast.color());
+        for (int i = 0; i < 3; i++) {
+            Vector out = forward.clone().rotateAroundY(Math.PI + (i - 1) * 1.1).multiply(4);
+            boolean loud = i == 0;
+            visuals.later(i * 2, () -> visuals.lightning(ground.clone().add(out), loud));
+        }
+        strokes.wave(ground, 8, 8, cast.color());
+        strokes.burst(chest, Particle.CLOUD, 40, 0.5);
+        strokes.claws(chest, forward, 50, 4.5, 0.9, 3, cast.color());
+        visuals.later(4, () -> strokes.claws(chest, forward, -50, 4.5, 0.9, 3, cast.color()));
+        moon(ground.clone().add(forward.clone().multiply(8)).add(0, 6, 0), forward, cast.color());
+        strokes.circle(player::getLocation, 1.6, HUNT_TICKS, cast.color());
+        int[] tick = {0};
         Fx.repeat(plugin, HUNT_TICKS, () -> {
             if (cast.isOver() || !passives.has(player, Passives.Buff.HUNT)) {
                 return false;
             }
-            Fx.dust(player.getLocation().add(0, 0.9, 0), 0xC81E3A, 1, 0.4);
-            Fx.dust(player.getLocation().add(0, 0.9, 0), TIGER_COLOR, 1, 0.4);
+            double angle = tick[0]++ * 0.4;
+            for (int way : new int[] {0, 1}) { // 핏빛과 흰빛이 엇갈려 돈다
+                double turn = angle + way * Math.PI;
+                Location point = player.getLocation().add(Math.cos(turn) * 0.8, 0.9 + Math.sin(angle * 0.7 + way) * 0.7, Math.sin(turn) * 0.8);
+                Fx.glow(point, way == 0 ? BLOOD_COLOR : cast.color().core(), way == 0 ? 0x3A0010 : cast.color().main(), 1.4, 1, 0.04);
+            }
+            Fx.glow(player.getLocation().add(0, 0.2, 0), BLOOD_COLOR, 0x3A0010, 1.3, 1, 0.3);
+            return true;
+        });
+    }
+
+    /** 사냥이 시작될 때 떠오르는 핏빛 초승달 */
+    private void moon(Location center, Vector forward, Palette color) {
+        Frame frame = Frame.of(forward);
+        Fx.repeat(plugin, 24, () -> {
+            for (int i = 0; i < 22; i++) {
+                double bend = Fx.random(-2.2, 2.2);
+                double away = 2.6 - Math.random() * 1.1 * Math.cos(bend / 2.2 * Math.PI / 2);
+                Fx.glow(frame.at(center, -Math.cos(bend) * away, -Math.sin(bend) * away, 0), color.core(), BLOOD_COLOR, 1.8, 1, 0.02);
+            }
             return true;
         });
     }
@@ -138,12 +198,12 @@ final class StormArts extends Arts {
         Set<LivingEntity> done = new HashSet<>();
         Location from = hand.clone().add(hand.getDirection().multiply(0.8));
         if (target == null) { // 허공에 휘두르면 앞으로 짧게 뻗는다
-            bolt(from, hand.clone().add(hand.getDirection().multiply(5)));
+            strokes.bolt(from, hand.clone().add(hand.getDirection().multiply(5)), cast.color());
         }
         for (int jump = 0; jump < 4 && target != null; jump++) {
             Location to = Fx.middle(target);
-            bolt(from, to);
-            Fx.particle(to, Particle.ELECTRIC_SPARK, 12, 0.3, 0.1);
+            strokes.bolt(from, to, cast.color());
+            Fx.particle(to, Particle.ELECTRIC_SPARK, 18, 0.3, 0.4);
             hit(cast, target);
             done.add(target);
             from = to;
@@ -153,44 +213,35 @@ final class StormArts extends Arts {
         Fx.sound(hand, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.4, 1.9);
     }
 
-    /** 두 점을 잇는 지그재그 번개 */
-    private static void bolt(Location from, Location to) {
-        Vector line = to.toVector().subtract(from.toVector());
-        int steps = Math.max(3, (int) (line.length() * 5));
-        double x = 0;
-        double y = 0;
-        for (int i = 0; i <= steps; i++) {
-            if (i % 3 == 0) {
-                x = ThreadLocalRandom.current().nextDouble(-0.22, 0.22);
-                y = ThreadLocalRandom.current().nextDouble(-0.22, 0.22);
-            }
-            Fx.dust(from.clone().add(line.clone().multiply((double) i / steps)).add(x, y, x), THUNDER_COLOR, 1, 0.01);
-        }
-    }
-
     void waterspout(Cast cast) {
         Player player = cast.player();
         Location center = aimedGround(player, 14);
         Fx.sound(center, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1, 0.7);
         Fx.sound(center, Sound.ENTITY_BREEZE_WIND_BURST, 1, 0.7);
+        strokes.circle(center::clone, 4.5, 22, cast.color());
         int[] tick = {0};
         Fx.repeat(plugin, 21, () -> {
             if (!player.isOnline()) {
                 return false;
             }
-            for (double height = 0; height < 5; height += 0.4) { // 위로 갈수록 넓어지는 소용돌이
-                double angle = tick[0] * 0.7 + height * 1.4;
-                double radius = 0.5 + height * 0.35;
-                Location point = center.clone().add(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
-                Fx.dust(point, DRAGON_COLOR, 1, 0.05);
-                Fx.particle(point, Particle.SPLASH, 2, 0.1, 0);
-            }
+            double grown = Math.min(1, (tick[0] + 4) / 12.0);
+            strokes.vortex(center, 0.5, 3 * grown, 6.5 * grown, tick[0] * 0.6, 3, cast.color());
+            Fx.ring(center.clone().add(0, 0.2, 0), 2.6, 5, point -> { // 물이 안으로 빨려 든다
+                Fx.particle(point, Particle.SPLASH, 4, 0.4, 0);
+                Fx.drift(point, Particle.CLOUD, center.toVector().subtract(point.toVector()).multiply(0.06).setY(0.12));
+            });
             List<LivingEntity> targets = Targets.around(player, center, 5.5);
             if (tick[0]++ == 20) {
                 for (LivingEntity target : targets) {
                     hit(cast, target);
                     Fx.push(target, center, 0.1, 1);
                 }
+                strokes.wave(center, 5.5, 6, cast.color());
+                strokes.nova(center.clone().add(0, 1, 0), 3.5, 4, cast.color());
+                strokes.burst(center.clone().add(0, 1, 0), Particle.CLOUD, 30, 0.45);
+                visuals.lightning(center, true);
+                Fx.ring(center.clone().add(0, 1, 0), 1.6, 4, point -> Fx.particle(point, Particle.EXPLOSION, 1, 0.2, 0));
+                Fx.particle(center.clone().add(0, 1, 0), Particle.SPLASH, 120, 1.5, 0.5);
                 Fx.sound(center, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.2, 1.2);
                 return false;
             }
@@ -207,28 +258,40 @@ final class StormArts extends Arts {
     void ascension(Cast cast) {
         Player player = cast.player();
         Location center = aimedGround(player, 20);
-        Fx.sound(center, Sound.ENTITY_ENDER_DRAGON_GROWL, 1, 1.3);
+        Fx.sound(center, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.2, 1.2);
+        Fx.sound(center, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1, 0.6);
+        strokes.circle(center::clone, 5.5, RISE + DIVE + 12, cast.color());
+        strokes.wave(center, 5.5, 6, cast.color());
+        visuals.debris(center, 12, 2.5, 1.1);
+        Visuals.DragonHead head = visuals.new DragonHead(center, new Vector(0, 1, 0), 3, Color.fromRGB(cast.color().main()));
+        strokes.dragon(time -> soar(center, time), RISE + DIVE, 1.9, cast.color(), (at, direction) -> {
+            head.moveTo(at.clone().add(direction.clone().multiply(1.2)), direction);
+            strokes.burst(at, Particle.CLOUD, 4, 0.12);
+            Fx.particle(at, Particle.END_ROD, 3, 0.4, 0.03);
+        });
+        visuals.later(RISE + DIVE, head::end);
         int[] tick = {0};
-        Fx.repeat(plugin, 36, () -> {
+        Fx.repeat(plugin, RISE + DIVE + 1, () -> {
             if (!player.isOnline()) {
                 return false;
             }
-            double head = tick[0] * 0.42;
-            for (double back = 0; back < 5; back += 0.25) { // 몸을 감으며 솟구치는 용
-                double height = head - back;
-                if (height < 0) {
-                    break;
-                }
-                double angle = height * 1.1;
-                double radius = 2.6 - Math.min(1.6, height * 0.12);
-                Location point = center.clone().add(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
-                Fx.dust(point, DRAGON_COLOR, back < 1 ? 6 : 3, back < 1 ? 0.3 : 0.15);
-                if (back == 0) {
-                    Fx.particle(point, Particle.END_ROD, 4, 0.25, 0.02);
-                }
+            int time = tick[0]++;
+            if (time == RISE) {
+                Fx.sound(center, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.4, 0.8);
             }
-            if (tick[0]++ % 6 == 0) {
-                Fx.sound(center, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.5, 1.5);
+            if (time == RISE + DIVE) { // 하늘 끝까지 오른 용이 거꾸로 내리꽂힌다
+                climax(cast, center, 7, 8);
+                Fx.particle(center.clone().add(0, 1, 0), Particle.SPLASH, 150, 2.5, 0.5);
+                for (LivingEntity target : hitAround(cast.times(3), center.clone().add(0, 1, 0), 6.5)) {
+                    Fx.push(target, center, 0.7, 0.8);
+                }
+                return false;
+            }
+            if (time % 6 == 0 && time < 36) {
+                double turn = Fx.random(0, Math.TAU);
+                visuals.lightning(center.clone().add(Math.cos(turn) * 3.5, 0, Math.sin(turn) * 3.5), time == 0);
+                Fx.sound(center, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.6, 1.4);
+                strokes.wave(center, 4.5, 4, cast.color());
                 for (LivingEntity target : hitAround(cast, center.clone().add(0, 1.5, 0), 4.5)) {
                     Fx.push(target, center, 0, 0.45);
                 }
@@ -237,27 +300,58 @@ final class StormArts extends Arts {
         });
     }
 
+    /** 땅을 휘감으며 나선으로 오르다가 꼭대기에서 몸을 돌려 떨어지는 용의 길 */
+    private static Location soar(Location center, double time) {
+        double up = Math.min(1, time / RISE);
+        double fall = Math.clamp((time - RISE) / DIVE, 0, 1.1);
+        double angle = up * Math.TAU * 2.6 + fall;
+        double radius = (3.8 - up * 1.6) * Math.max(0, 1 - fall);
+        double height = (0.6 + up * up * 15) * (1 - Math.min(1, fall * fall)) + Math.sin(Math.min(1, fall) * Math.PI) * 1.5;
+        return center.clone().add(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+    }
+
     void judgment(Cast cast) {
         Player player = cast.player();
         Fx.sound(player.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1, 0.7);
+        strokes.circle(player::getLocation, 8.5, 64, cast.color());
+        strokes.circle(() -> player.getLocation().add(0, 11, 0), 7, 64, cast.color());
         int[] tick = {0};
-        Fx.repeat(plugin, 60, () -> {
+        Fx.repeat(plugin, 67, () -> {
             if (cast.isOver()) {
                 return false;
             }
-            if (tick[0]++ % 6 != 0) {
-                return true;
-            }
+            int time = tick[0]++;
             Location center = player.getLocation();
-            List<LivingEntity> targets = Targets.around(player, center, 9);
-            ThreadLocalRandom random = ThreadLocalRandom.current();
-            Location point = targets.isEmpty() ? center.clone().add(random.nextDouble(-8, 8), 0, random.nextDouble(-8, 8))
-                    : targets.get(random.nextInt(targets.size())).getLocation();
-            point.getWorld().strikeLightningEffect(point);
-            bolt(point.clone().add(0, 9, 0), point);
-            Fx.particle(point.clone().add(0, 0.5, 0), Particle.ELECTRIC_SPARK, 30, 0.8, 0.3);
-            hitAround(cast, point.clone().add(0, 0.5, 0), 2.5);
+            if (time == 66) { // 하늘의 진이 통째로 무너져 내린다
+                climax(cast, center, 8.5, 10);
+                hitAround(cast.times(2.5), center.clone().add(0, 1, 0), 9);
+                return false;
+            }
+            if (time % 2 == 0) { // 하늘의 진에서 잔번개가 흘러내린다
+                double turn = Fx.random(0, Math.TAU);
+                double away = Fx.random(3, 8);
+                Location high = center.clone().add(Math.cos(turn) * away, 11, Math.sin(turn) * away);
+                strokes.bolt(high, high.clone().add(Fx.random(-1.5, 1.5), -Fx.random(3, 6), Fx.random(-1.5, 1.5)), cast.color());
+            }
+            if (time % 6 == 0 && time < 60) {
+                List<LivingEntity> targets = Targets.around(player, center, 9);
+                Location point = targets.isEmpty() ? center.clone().add(Fx.random(-8, 8), 0, Fx.random(-8, 8))
+                        : targets.get(ThreadLocalRandom.current().nextInt(targets.size())).getLocation();
+                smite(cast, point, time % 24 == 0);
+            }
             return true;
         });
+    }
+
+    /** 벼락 하나가 빛기둥과 함께 내리친다. */
+    private void smite(Cast cast, Location point, boolean loud) {
+        visuals.lightning(point, loud);
+        visuals.light(point, 24, 1.8, 3, cast.color());
+        Fx.sound(point, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 1, 1.1);
+        Fx.particle(point.clone().add(0, 0.8, 0), Particle.EXPLOSION, 3, 0.8, 0);
+        strokes.wave(point, 3, 4, cast.color());
+        strokes.burst(point.clone().add(0, 0.5, 0), Particle.ELECTRIC_SPARK, 24, 0.8);
+        visuals.debris(point, 5, 0.8, 1);
+        hitAround(cast, point.clone().add(0, 0.5, 0), 2.5);
     }
 }

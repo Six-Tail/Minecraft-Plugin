@@ -28,6 +28,7 @@ import kr.kkori.rpg.skill.SkillBook;
 import kr.kkori.rpg.skill.SkillCaster;
 import kr.kkori.rpg.skill.SkillListener;
 import kr.kkori.rpg.skill.SkillSettings;
+import kr.kkori.rpg.skill.Visuals;
 import kr.kkori.rpg.skill.WeaponAura;
 import kr.kkori.rpg.ui.ExpBar;
 import kr.kkori.rpg.ui.Glyphs;
@@ -62,6 +63,7 @@ public class RpgPlugin extends JavaPlugin {
     private ResourcePackHost resourcePack;
     private DamageNumbers damageNumbers;
     private HealthBars healthBars;
+    private Visuals visuals;
 
     @Override
     public void onEnable() {
@@ -111,7 +113,8 @@ public class RpgPlugin extends JavaPlugin {
         DamageSkins skins = new DamageSkins(this);
         listen(combat);
         startIndicators(combat, skins);
-        SkillCaster caster = new SkillCaster(this, skillBook, passives, profiles, effects, combat);
+        visuals = new Visuals(this);
+        SkillCaster caster = new SkillCaster(this, skillBook, passives, profiles, effects, combat, visuals);
         SkillListener skillListener = new SkillListener(this, caster, passives, gearItems);
         listen(skillListener);
         skillListener.watchSpears();
@@ -130,7 +133,7 @@ public class RpgPlugin extends JavaPlugin {
         register("데미지스킨", menus);
         register("강화", menus);
         register("스킬", menus);
-        register("rpg", new AdminCommand(growth, gearDrops));
+        register("rpg", new AdminCommand(growth, gearDrops, skillBook));
     }
 
     @Override
@@ -148,6 +151,9 @@ public class RpgPlugin extends JavaPlugin {
         }
         if (healthBars != null) {
             healthBars.removeAll();
+        }
+        if (visuals != null) {
+            visuals.removeAll();
         }
         if (resourcePack != null) {
             resourcePack.close();

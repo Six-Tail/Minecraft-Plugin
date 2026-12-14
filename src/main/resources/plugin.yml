@@ -34,7 +34,7 @@ commands:
     aliases: [skill, skills]
   rpg:
     description: RPG 관리자 명령어
-    usage: /rpg <level|exp|field|fieldexp|gear|reset> <플레이어> [분야|등급] [값|무기]
+    usage: /rpg <level|exp|field|fieldexp|gear|cooldown|reset> <플레이어> [분야|등급] [값|무기]
     permission: rpg.admin
 
 permissions:

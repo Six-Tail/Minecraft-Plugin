@@ -3,6 +3,8 @@ package kr.kkori.rpg.skill;
 import kr.kkori.rpg.combat.CombatListener;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -23,11 +25,17 @@ abstract class Arts {
      *
      * @param weapon 쓸 때의 무기
      * @param damage 스탯과 장비의 % 보너스를 적용하기 전의 피해
+     * @param strong 궁극기처럼 맞은 자리가 크게 터지는지
      */
-    record Cast(Player player, ItemStack weapon, double damage, boolean ranged) {
+    record Cast(Player player, ItemStack weapon, double damage, boolean ranged, Palette color, boolean strong) {
 
-        Cast withDamage(double damage) {
-            return new Cast(player, weapon, damage, ranged);
+        /** 피해가 다른 같은 스킬. 마지막 일격에 쓴다. */
+        Cast times(double factor) {
+            return new Cast(player, weapon, damage * factor, ranged, color, strong);
+        }
+
+        Cast with(Palette other) {
+            return new Cast(player, weapon, damage, ranged, other, strong);
         }
 
         boolean isOver() {
@@ -36,16 +44,21 @@ abstract class Arts {
     }
 
     protected final Plugin plugin;
+    protected final Visuals visuals;
+    protected final Strokes strokes;
     private final CombatListener combat;
 
-    Arts(Plugin plugin, CombatListener combat) {
+    Arts(Plugin plugin, CombatListener combat, Visuals visuals) {
         this.plugin = plugin;
         this.combat = combat;
+        this.visuals = visuals;
+        this.strokes = new Strokes(plugin);
     }
 
     protected final void hit(Cast cast, LivingEntity target) {
         if (target.isValid() && !target.isDead()) {
             combat.strike(cast.player(), target, cast.damage(), cast.weapon(), cast.ranged());
+            strokes.impact(Fx.middle(target), cast.color(), cast.strong());
         }
     }
 
@@ -71,8 +84,63 @@ abstract class Arts {
         targets.forEach(target -> hit(cast, target));
     }
 
-    /** 앞으로 돌진하며 지나가는 적을 한 번씩 맞힌다. */
-    protected final void charge(Cast cast, double speed, double up, int ticks, double radius, Fx.PointAction trail) {
+    /** 찌르는 손의 위치 */
+    protected static Location hand(Player player) {
+        Location eye = player.getEyeLocation();
+        return Frame.of(eye.getDirection()).at(eye, 0.35, -0.45, 0.6);
+    }
+
+    /** 그때까지 플레이어가 살아 있으면 ticks 뒤에 실행한다. */
+    protected final void later(int ticks, Cast cast, Runnable action) {
+        visuals.later(ticks, () -> {
+            if (!cast.isOver()) {
+                action.run();
+            }
+        });
+    }
+
+    /**
+     * 궁극기를 끝맺는 대폭발. 빛기둥과 벼락이 내리꽂히고 충격파가 두 번 퍼진다.
+     *
+     * @param bolts 둘레에 떨어지는 벼락의 수. 첫 번째만 천둥소리를 낸다.
+     */
+    protected final void climax(Cast cast, Location ground, double radius, int bolts) {
+        Palette color = cast.color();
+        Location heart = ground.clone().add(0, 1, 0);
+        Fx.flash(heart, color.main());
+        visuals.light(ground, 28, radius * 0.5, 7, color);
+        double turn = Math.random() * Math.TAU;
+        for (int i = 0; i < bolts; i++) {
+            double angle = turn + Math.TAU * i / bolts;
+            Location strike = ground.clone().add(Math.cos(angle) * radius * 0.7, 0, Math.sin(angle) * radius * 0.7);
+            boolean loud = i == 0;
+            visuals.later(i, () -> {
+                visuals.lightning(strike, loud);
+                Fx.particle(strike.clone().add(0, 0.6, 0), Particle.EXPLOSION, 2, 0.5, 0);
+                strokes.burst(strike.clone().add(0, 0.4, 0), Particle.CLOUD, 8, 0.3);
+            });
+        }
+        // 쓴 사람이 한가운데 있으면 연기가 시야를 덮으므로 바깥쪽에서만 터뜨린다
+        if (cast.player().getLocation().distanceSquared(ground) > 16) {
+            Fx.particle(heart, Particle.EXPLOSION_EMITTER, 1, 0, 0);
+        }
+        Fx.ring(heart, Math.max(3.2, radius * 0.6), 10, point -> Fx.particle(point, Particle.EXPLOSION, 1, 0.4, 0));
+        strokes.nova(heart, radius * 0.9, 5, color);
+        strokes.wave(ground, radius * 1.15, 6, color);
+        visuals.later(4, () -> strokes.wave(ground, radius * 1.5, 8, color));
+        strokes.burst(heart, Particle.CLOUD, 36, 0.55);
+        strokes.burst(heart, Particle.END_ROD, 24, 0.45);
+        visuals.debris(ground, 16, radius * 0.45, 1.4);
+        Fx.sound(ground, Sound.ENTITY_GENERIC_EXPLODE, 1.4, 0.7);
+        Fx.sound(ground, Sound.ITEM_TRIDENT_THUNDER, 1.2, 0.9);
+    }
+
+    /**
+     * 앞으로 돌진하며 지나가는 적을 한 번씩 맞힌다.
+     *
+     * @return 맞은 대상. 돌진하는 동안 계속 채워진다.
+     */
+    protected final Set<LivingEntity> charge(Cast cast, double speed, double up, int ticks, double radius, Fx.PointAction trail) {
         Player player = cast.player();
         player.setVelocity(Fx.forward(player).multiply(speed).setY(up));
         Set<LivingEntity> done = new HashSet<>();
@@ -90,6 +158,30 @@ abstract class Arts {
             }
             return true;
         });
+        return done;
+    }
+
+    /** 돌진에 맞은 대상에게 뒤늦게 터지는 일격. 벼락은 네 번까지만 친다. */
+    protected final void burstMarked(Cast cast, Set<LivingEntity> marked) {
+        int count = 0;
+        for (LivingEntity target : marked) {
+            if (!target.isValid() || target.isDead()) {
+                continue;
+            }
+            Location at = Fx.middle(target);
+            for (int tilt : new int[] {-45, 45}) {
+                strokes.slash(at, Fx.forward(cast.player()).multiply(-1), tilt, 2.6, 170, 2, cast.color());
+            }
+            if (count++ < 4) {
+                visuals.lightning(target.getLocation(), count == 1);
+                visuals.light(target.getLocation(), 22, 1.8, 5, cast.color());
+            }
+            Fx.particle(at, Particle.EXPLOSION, 2, 0.6, 0);
+            hit(cast, target);
+        }
+        if (count > 0) {
+            Fx.sound(cast.player().getLocation(), Sound.ITEM_TRIDENT_THUNDER, 1, 1.2);
+        }
     }
 
     /**
@@ -136,8 +228,8 @@ abstract class Arts {
         RayTraceResult hit = eye.getWorld().rayTraceBlocks(eye, eye.getDirection(), range, FluidCollisionMode.NEVER, true);
         Location point = hit == null ? eye.clone().add(eye.getDirection().multiply(range))
                 : hit.getHitPosition().toLocation(eye.getWorld()).subtract(eye.getDirection().multiply(0.2));
-        RayTraceResult ground = eye.getWorld().rayTraceBlocks(point, new Vector(0, -1, 0), 30, FluidCollisionMode.NEVER, true);
-        return ground == null ? point : ground.getHitPosition().toLocation(eye.getWorld());
+        Location ground = Visuals.floor(point, 30);
+        return ground == null ? point : ground;
     }
 
     /** center 주위에 waves번 쏟아져 내린다. */
