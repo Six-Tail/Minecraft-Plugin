@@ -11,6 +11,8 @@ import kr.kkori.rpg.combat.Rewards;
 import kr.kkori.rpg.combat.StatEffects;
 import kr.kkori.rpg.gear.Smith.Outcome;
 import kr.kkori.rpg.profile.ProfileService;
+import kr.kkori.rpg.skill.Passives;
+import kr.kkori.rpg.skill.SkillSettings;
 import kr.kkori.rpg.ui.EnhanceMenu;
 import kr.kkori.rpg.ui.Glyphs;
 import kr.kkori.rpg.ui.MenuContext;
@@ -222,7 +224,7 @@ class GearTest {
 
     @Test
     void gearChangesDamageAndHealth() {
-        CombatListener combat = new CombatListener(profiles, RpgSettings.from(config), bonuses, chance);
+        CombatListener combat = new CombatListener(profiles, RpgSettings.from(config), bonuses, passives(), chance);
         Cow cow = player.getWorld().spawn(player.getLocation(), Cow.class);
         player.getInventory().setItemInMainHand(
                 gear(Material.IRON_SWORD, Rarity.COMMON, 5, Map.of(GearStat.CRITICAL, 10.0)));
@@ -252,7 +254,7 @@ class GearTest {
         assertEquals(9.6, hurt.getDamage(), 1e-9);
 
         player.getInventory().setChestplate(null);
-        new StatEffects(plugin, RpgSettings.from(config), bonuses).apply(player, profiles.get(player.getUniqueId()));
+        new StatEffects(plugin, RpgSettings.from(config), bonuses, passives()).apply(player, profiles.get(player.getUniqueId()));
         assertEquals(20, player.getAttribute(Attribute.MAX_HEALTH).getValue(), 1e-9);
     }
 
@@ -273,7 +275,7 @@ class GearTest {
                 Gear gear = items.read(item);
                 assertEquals(rarity, gear.rarity());
                 assertEquals(settings.rarity(rarity).options(), gear.options().size());
-                assertTrue(settings.rarity(rarity).materials().contains(item.getType()));
+                assertTrue(settings.rarity(rarity).materials().stream().anyMatch(base -> base.material() == item.getType()));
                 gear.options().forEach((stat, value) -> {
                     double max = settings.maxOption(stat) * settings.rarity(rarity).power() / 100;
                     assertTrue(GearStat.of(GearType.of(item)).contains(stat));
@@ -281,6 +283,10 @@ class GearTest {
                 });
             }
         }
+    }
+
+    private Passives passives() {
+        return new Passives(plugin, items, new SkillSettings(config));
     }
 
     private Rewards rewards() {
@@ -368,12 +374,72 @@ class GearTest {
     }
 
     @Test
+    void newWeaponsKeepTheirKindAndStats() {
+        ItemStack item = items.create(WeaponKind.GREATSWORD, Material.IRON_SWORD);
+        assertEquals(WeaponKind.GREATSWORD, items.kind(item));
+        assertEquals("weapon/iron_greatsword", item.getItemMeta().getItemModel().getKey());
+        assertEquals(6 * 1.7 - 1, weaponAttribute(item, Attribute.ATTACK_DAMAGE), 1e-9);
+        assertEquals(0.9 - 4, weaponAttribute(item, Attribute.ATTACK_SPEED), 1e-9);
+
+        items.write(item, new Gear(Rarity.EPIC, 7, Map.of(GearStat.ATTACK, 5.0))); // 강화해도 종류는 그대로
+        assertEquals(WeaponKind.GREATSWORD, items.kind(item));
+        ItemStack upgraded = item.withType(Material.NETHERITE_SWORD); // 대장장이 작업대
+        items.write(upgraded, items.read(upgraded));
+        assertEquals("weapon/netherite_greatsword", upgraded.getItemMeta().getItemModel().getKey());
+        assertEquals(8 * 1.7 - 1, weaponAttribute(upgraded, Attribute.ATTACK_DAMAGE), 1e-9);
+
+        assertEquals(WeaponKind.SWORD, items.kind(new ItemStack(Material.IRON_SWORD)));
+        assertEquals(WeaponKind.SPEAR, items.kind(new ItemStack(Material.STONE_SPEAR)));
+        assertNull(items.kind(new ItemStack(Material.IRON_AXE)));
+        assertNull(items.kind(ItemStack.empty()));
+    }
+
+    private static double weaponAttribute(ItemStack item, Attribute attribute) {
+        var modifiers = item.getItemMeta().getAttributeModifiers(attribute);
+        assertEquals(1, modifiers.size());
+        return modifiers.iterator().next().getAmount();
+    }
+
+    @Test
+    void daggerHasBaseCriticalEvenBelowTheRequiredLevel() {
+        ItemStack dagger = items.create(WeaponKind.DAGGER, Material.IRON_SWORD);
+        items.write(dagger, new Gear(Rarity.LEGENDARY, 0, Map.of(GearStat.CRITICAL, 9.0)));
+        player.getInventory().setItemInMainHand(dagger);
+        assertEquals(10, bonuses.of(player, GearStat.CRITICAL), 1e-9);
+        setLevel(50);
+        assertEquals(19, bonuses.of(player, GearStat.CRITICAL), 1e-9);
+    }
+
+    @Test
+    void everySkillWeaponCanDrop() {
+        GearDrops drops = new GearDrops(items, settings, rewards(), chance);
+        for (WeaponKind kind : WeaponKind.values()) {
+            ItemStack item = drops.create(Rarity.LEGENDARY, kind);
+            assertEquals(kind, items.kind(item));
+            assertEquals(Rarity.LEGENDARY, items.read(item).rarity());
+        }
+    }
+
+    @Test
+    void newWeaponsHaveRecipes() {
+        for (String name : List.of("stone_dagger", "copper_staff", "iron_greatsword", "golden_dagger", "diamond_staff")) {
+            var recipe = server.getRecipe(new org.bukkit.NamespacedKey(plugin, name));
+            assertNotNull(recipe, name);
+            assertTrue(items.isMarked(recipe.getResult()));
+            assertTrue(name.endsWith(items.kind(recipe.getResult()).key()));
+        }
+    }
+
+    @Test
     void adminCommandGivesGear() {
         player.performCommand("rpg gear Alice 전설");
         ItemStack given = player.getInventory().getItem(0);
         assertEquals(Rarity.LEGENDARY, items.read(given).rarity());
         player.performCommand("rpg gear Alice 일반"); // 드롭되지 않는 등급
         player.performCommand("rpg gear Alice 없는등급");
+        player.performCommand("rpg gear Alice 전설 없는무기");
         assertNull(player.getInventory().getItem(1));
+        player.performCommand("rpg gear Alice 영웅 지팡이");
+        assertEquals(WeaponKind.STAFF, items.kind(player.getInventory().getItem(1)));
     }
 }

@@ -2,7 +2,7 @@
 
     python tools/art/build.py --pixel-font Galmuri11.ttf
 
-Pillow가 필요하다. 데미지 숫자에는 다음 폰트를 쓴다 (둘 다 OFL 1.1).
+Pillow와 NumPy가 필요하다. 데미지 숫자에는 다음 폰트를 쓴다 (둘 다 OFL 1.1).
   --digit-font  Noto Sans KR 가변 폰트 (Windows 11에 포함)
   --pixel-font  Galmuri11.ttf (https://github.com/quiple/galmuri)
 --only로 일부만 만들 수 있으며, damage를 빼면 폰트를 지정하지 않아도 된다.
@@ -14,8 +14,10 @@ import damage
 import gear
 import hud
 import menus
+import skills
+import weapons
 
-PARTS = ('cash', 'menus', 'hud', 'gear', 'damage')
+PARTS = ('cash', 'menus', 'hud', 'gear', 'weapons', 'damage')
 
 
 def main():
@@ -35,6 +37,9 @@ def main():
         hud.build()
     if 'gear' in options.only:
         gear.build()
+    if 'weapons' in options.only:
+        weapons.build()
+        skills.build()
     if 'damage' in options.only:
         damage.build(options.digit_font, options.pixel_font)
     print('완료:', ', '.join(options.only))

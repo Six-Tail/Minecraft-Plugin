@@ -8,7 +8,7 @@ import java.util.Locale;
 
 /** 분야 레벨로 얻은 포인트를 투자하는 특성. 포인트당 수치는 config.yml의 talents에 있다. */
 public enum Talent {
-    FURY(Field.COMBAT, "맹공", Material.IRON_AXE, "근접 공격 피해 +%s%%"),
+    FURY(Field.COMBAT, "맹공", Material.IRON_AXE, "근접 공격과 마법 피해 +%s%%"),
     MARKSMAN(Field.COMBAT, "명사수", Material.BOW, "화살 피해 +%s%%"),
     PRECISION(Field.COMBAT, "급소 공격", Material.SPIDER_EYE, "치명타 확률 +%s%%"),
     LIFESTEAL(Field.COMBAT, "흡혈", Material.REDSTONE, "준 피해의 %s%%만큼 체력 회복"),

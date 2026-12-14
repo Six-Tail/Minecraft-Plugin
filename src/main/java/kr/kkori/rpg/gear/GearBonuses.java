@@ -36,7 +36,9 @@ public final class GearBonuses {
             return 0;
         }
         Gear gear = items.read(item);
-        return playerLevel >= settings.rarity(gear.rarity()).requiredLevel() ? settings.total(gear, type, stat) : 0;
+        WeaponKind kind = stat == GearStat.CRITICAL ? items.kind(item) : null;
+        double base = kind != null && kind.isCustom() ? settings.weapon(kind).critical() : 0;
+        return base + (playerLevel >= settings.rarity(gear.rarity()).requiredLevel() ? settings.total(gear, type, stat) : 0);
     }
 
     /** 이 장비의 능력치를 받으려면 필요한 종합 레벨. 이미 충분하면 0 */

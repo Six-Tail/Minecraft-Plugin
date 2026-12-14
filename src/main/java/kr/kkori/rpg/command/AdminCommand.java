@@ -4,6 +4,7 @@ import kr.kkori.rpg.Growth;
 import kr.kkori.rpg.Text;
 import kr.kkori.rpg.gear.GearDrops;
 import kr.kkori.rpg.gear.Rarity;
+import kr.kkori.rpg.gear.WeaponKind;
 import kr.kkori.rpg.profile.Field;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -38,7 +39,8 @@ public final class AdminCommand implements TabExecutor {
             case "reset" -> 2;
             default -> -1;
         };
-        if (args.length != expected) {
+        boolean weapon = sub.equals("gear") && args.length == 4;
+        if (args.length != expected && !weapon) {
             help(sender, label);
             return true;
         }
@@ -49,24 +51,37 @@ public final class AdminCommand implements TabExecutor {
             growth.resetPoints(target);
             Text.send(sender, Text.OK + "%s님의 스탯과 특성을 초기화하고 포인트를 돌려줬습니다.", target.getName());
         } else if (sub.equals("gear")) {
-            giveGear(sender, target, args[2]);
+            giveGear(sender, target, args[2], weapon ? args[3] : null);
         } else {
             change(sender, target, sub, args);
         }
         return true;
     }
 
-    private void giveGear(CommandSender sender, Player target, String name) {
+    private void giveGear(CommandSender sender, Player target, String name, String weapon) {
         Optional<Rarity> rarity = Rarity.find(name).filter(gear::canCreate);
         if (rarity.isEmpty()) {
             Text.send(sender, Text.FAIL + "등급은 %s 중에서 고르세요.", String.join(", ", rarities()));
             return;
         }
-        ItemStack item = gear.create(rarity.get());
+        Optional<WeaponKind> kind = weapon == null ? Optional.empty() : WeaponKind.find(weapon);
+        if (weapon != null && kind.isEmpty()) {
+            Text.send(sender, Text.FAIL + "무기는 %s 중에서 고르세요.", String.join(", ", weapons()));
+            return;
+        }
+        ItemStack item = kind.isPresent() ? gear.create(rarity.get(), kind.get()) : gear.create(rarity.get());
+        if (item == null) {
+            Text.send(sender, Text.FAIL + "%s 등급에는 없는 무기입니다.", rarity.get().label());
+            return;
+        }
         target.getInventory().addItem(item).values()
                 .forEach(left -> target.getWorld().dropItem(target.getLocation(), left));
         Text.send(sender, Text.OK + "%s님에게 <" + rarity.get().color() + ">%s<white> 장비를 지급했습니다.",
                 target.getName(), rarity.get().label());
+    }
+
+    private static List<String> weapons() {
+        return Arrays.stream(WeaponKind.values()).map(WeaponKind::label).toList();
     }
 
     private List<String> rarities() {
@@ -121,7 +136,7 @@ public final class AdminCommand implements TabExecutor {
         Stream.of("level <플레이어> <레벨> - 종합 레벨 설정", "exp <플레이어> <경험치> - 종합 경험치 지급",
                         "field <플레이어> <분야> <레벨> - 분야 레벨 설정",
                         "fieldexp <플레이어> <분야> <경험치> - 분야 경험치 지급",
-                        "gear <플레이어> <등급> - 무작위 장비 지급",
+                        "gear <플레이어> <등급> [무기] - 장비 지급",
                         "reset <플레이어> - 스탯과 특성 초기화")
                 .forEach(line -> Text.send(sender, "  <#FFD76A>/%s <white>%s", label, line));
     }
@@ -133,6 +148,7 @@ public final class AdminCommand implements TabExecutor {
             case 2 -> Bukkit.getOnlinePlayers().stream().map(Player::getName);
             case 3 -> args[0].startsWith("field") ? MenuCommands.labels().stream()
                     : args[0].equals("gear") ? rarities().stream() : Stream.empty();
+            case 4 -> args[0].equals("gear") ? weapons().stream() : Stream.empty();
             default -> Stream.empty();
         };
         String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);

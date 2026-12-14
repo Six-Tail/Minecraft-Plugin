@@ -9,11 +9,15 @@ import kr.kkori.rpg.profile.Profile;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.Stat;
 import kr.kkori.rpg.profile.Talent;
+import kr.kkori.rpg.skill.Passives;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Enemy;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -29,21 +33,46 @@ import java.util.Set;
 /** 피해량 보너스, 치명타, 흡혈, 피해 감소. 힘 스탯의 근접 공격력은 속성으로 이미 적용돼 있다. */
 public final class CombatListener implements Listener {
 
+    /** @param ranged 화살처럼 원거리 공격 보너스를 받는지 */
+    private record Strike(ItemStack weapon, boolean ranged) {
+    }
+
     private static final Set<DamageCause> UNAVOIDABLE =
             EnumSet.of(DamageCause.VOID, DamageCause.KILL, DamageCause.SUICIDE, DamageCause.STARVATION);
 
     private final ProfileService profiles;
     private final RpgSettings settings;
     private final GearBonuses gear;
+    private final Passives passives;
     private final Chance chance;
+    /** 스킬로 주고 있는 피해. 스킬이 아니면 null */
+    private Strike strike;
     /** 행운으로 치명타가 난 마지막 공격 */
     private EntityDamageByEntityEvent lastCritical;
 
-    public CombatListener(ProfileService profiles, RpgSettings settings, GearBonuses gear, Chance chance) {
+    public CombatListener(ProfileService profiles, RpgSettings settings, GearBonuses gear, Passives passives,
+                          Chance chance) {
         this.profiles = profiles;
         this.settings = settings;
         this.gear = gear;
+        this.passives = passives;
         this.chance = chance;
+    }
+
+    /**
+     * 스킬로 피해를 준다. 일반 공격처럼 스탯, 특성, 장비, 치명타가 적용되고 대상의 무적 시간은 무시한다.
+     *
+     * @param weapon 스킬을 쓸 때의 무기
+     */
+    public void strike(Player attacker, LivingEntity target, double damage, ItemStack weapon, boolean ranged) {
+        strike = new Strike(weapon, ranged);
+        try {
+            target.setNoDamageTicks(0);
+            target.damage(damage, DamageSource.builder(DamageType.PLAYER_ATTACK)
+                    .withCausingEntity(attacker).withDirectEntity(attacker).build());
+        } finally {
+            strike = null;
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -52,11 +81,11 @@ public final class CombatListener implements Listener {
         if (attacker == null) {
             return;
         }
-        boolean melee = event.getDamager() == attacker;
+        boolean melee = strike == null ? event.getDamager() == attacker : !strike.ranged();
         ItemStack weapon = weapon(event, attacker);
         Profile profile = profiles.get(attacker.getUniqueId());
         double percent = settings.effect(profile, melee ? Talent.FURY : Talent.MARKSMAN)
-                + gear.of(attacker, weapon, GearStat.ATTACK);
+                + gear.of(attacker, weapon, GearStat.ATTACK) + passives.attack(attacker, weapon);
         if (event.getEntity() instanceof Enemy) {
             percent += settings.bonus(profile, Field.COMBAT);
         }
@@ -65,13 +94,14 @@ public final class CombatListener implements Listener {
         }
         double multiplier = 1 + percent / 100;
         boolean critical = chance.roll(settings.effect(profile, Stat.LUCK)
-                + settings.effect(profile, Talent.PRECISION) + gear.of(attacker, weapon, GearStat.CRITICAL));
+                + settings.effect(profile, Talent.PRECISION) + gear.of(attacker, weapon, GearStat.CRITICAL)
+                + passives.critical(attacker));
         if (critical) {
             lastCritical = event;
             multiplier *= settings.criticalDamage();
         }
         if (multiplier != 1) {
-            event.setDamage(event.getDamage() * multiplier);
+            event.setDamage(event.getDamage() * Math.max(0, multiplier));
         }
         if (critical) {
             Location center = event.getEntity().getLocation().add(0, event.getEntity().getHeight() / 2, 0);
@@ -103,15 +133,18 @@ public final class CombatListener implements Listener {
     public void onHurt(EntityDamageEvent event) {
         if (event.getEntity() instanceof Player player && !UNAVOIDABLE.contains(event.getCause())) {
             double reduction = settings.effect(profiles.get(player.getUniqueId()), Talent.TOUGHNESS)
-                    + gear.of(player, GearStat.TOUGHNESS);
-            if (reduction > 0) {
+                    + gear.of(player, GearStat.TOUGHNESS) - passives.taken(player);
+            if (reduction != 0) {
                 event.setDamage(event.getDamage() * Math.max(0, 1 - reduction / 100));
             }
         }
     }
 
     /** 공격에 쓴 무기. 화살은 쏠 때의 활이며, 알 수 없으면 null */
-    private static ItemStack weapon(EntityDamageByEntityEvent event, Player attacker) {
+    private ItemStack weapon(EntityDamageByEntityEvent event, Player attacker) {
+        if (strike != null) {
+            return strike.weapon();
+        }
         return event.getDamager() instanceof AbstractArrow arrow
                 ? arrow.getWeapon() : attacker.getInventory().getItemInMainHand();
     }

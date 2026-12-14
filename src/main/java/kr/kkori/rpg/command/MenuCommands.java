@@ -4,8 +4,10 @@ import kr.kkori.rpg.Text;
 import kr.kkori.rpg.gear.Smith;
 import kr.kkori.rpg.indicator.DamageSkins;
 import kr.kkori.rpg.profile.Field;
+import kr.kkori.rpg.skill.SkillBook;
 import kr.kkori.rpg.ui.EnhanceMenu;
 import kr.kkori.rpg.ui.MenuContext;
+import kr.kkori.rpg.ui.SkillMenu;
 import kr.kkori.rpg.ui.SkinMenu;
 import kr.kkori.rpg.ui.StatMenu;
 import kr.kkori.rpg.ui.TalentMenu;
@@ -18,17 +20,19 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-/** /스탯, /특성 [분야], /데미지스킨, /강화 */
+/** /스탯, /특성 [분야], /데미지스킨, /강화, /스킬 */
 public final class MenuCommands implements TabExecutor {
 
     private final MenuContext context;
     private final DamageSkins skins;
     private final Smith smith;
+    private final SkillBook skillBook;
 
-    public MenuCommands(MenuContext context, DamageSkins skins, Smith smith) {
+    public MenuCommands(MenuContext context, DamageSkins skins, Smith smith, SkillBook skillBook) {
         this.context = context;
         this.skins = skins;
         this.smith = smith;
+        this.skillBook = skillBook;
     }
 
     @Override
@@ -43,6 +47,10 @@ public final class MenuCommands implements TabExecutor {
         }
         if (command.getName().equals("강화")) {
             new EnhanceMenu(player, context, smith).open();
+            return true;
+        }
+        if (command.getName().equals("스킬")) {
+            new SkillMenu(player, context, skillBook).open();
             return true;
         }
         if (command.getName().equals("스탯") || args.length == 0) {

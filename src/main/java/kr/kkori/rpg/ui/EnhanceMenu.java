@@ -6,11 +6,7 @@ import kr.kkori.rpg.gear.GearType;
 import kr.kkori.rpg.gear.Smith;
 import kr.kkori.rpg.gear.Smith.Outcome;
 import kr.kkori.rpg.ui.Glyphs.Paint;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.TextComponent;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
@@ -37,10 +33,6 @@ public final class EnhanceMenu extends Menu {
     private static final List<Integer> BUTTON_SLOTS = List.of(39, 40, 41, 42, 43);
 
     private static final int NOTHING = -1;
-    /** 제목이 시작하는 위치에서 창의 왼쪽 끝까지 */
-    private static final int WINDOW_X = -8;
-    private static final int WINDOW_WIDTH = 176;
-    private static final TextColor GOLD = TextColor.color(0xFFD76A);
 
     private enum Button {
         ON("on", "\uE020", "\uE021"), OFF("off", "\uE022", "\uE023"), MAX("max", "\uE024", "\uE025");
@@ -107,12 +99,7 @@ public final class EnhanceMenu extends Menu {
             x += glyphs.width(texts.get(i)) + gap;
         }
 
-        TextComponent.Builder title = Component.text();
-        for (Glyphs.Piece piece : line.pieces()) {
-            title.append(Component.text(piece.text(), piece.paint() == Paint.GOLD ? GOLD : NamedTextColor.WHITE)
-                    .font(Key.key("kkori", piece.font())));
-        }
-        return title.build();
+        return title(line);
     }
 
     /** 창 위쪽에 쓰는 안내. 새 글자를 쓰려면 tools/art/hud.py의 TEXT에도 넣어야 한다. */

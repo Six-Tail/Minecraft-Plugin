@@ -3,7 +3,9 @@ package kr.kkori.rpg.ui;
 import kr.kkori.rpg.Text;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -70,6 +72,11 @@ public abstract class Menu implements InventoryHolder {
     private static final String SHIFT_LEFT = "\uF008";
     private static final NamespacedKey BLANK = new NamespacedKey("kkori", "blank");
 
+    /** Glyphs.Line으로 제목을 그릴 때, 제목이 시작하는 위치에서 창의 왼쪽 끝까지 */
+    protected static final int WINDOW_X = -8;
+    protected static final int WINDOW_WIDTH = 176;
+    private static final TextColor GOLD = TextColor.color(0xFFD76A);
+
     protected final Player player;
     protected final MenuContext context;
     private final Inventory inventory;
@@ -91,6 +98,16 @@ public abstract class Menu implements InventoryHolder {
         if (context.images()) {
             context.masks().of(name).forEach(inventory::setItem);
         }
+    }
+
+    /** 위치를 맞춰 놓은 그림과 글자를 창 제목으로 바꾼다. */
+    protected static Component title(Glyphs.Line line) {
+        TextComponent.Builder title = Component.text();
+        for (Glyphs.Piece piece : line.pieces()) {
+            title.append(Component.text(piece.text(), piece.paint() == Glyphs.Paint.GOLD ? GOLD : NamedTextColor.WHITE)
+                    .font(Key.key("kkori", piece.font())));
+        }
+        return title.build();
     }
 
     protected abstract void render();

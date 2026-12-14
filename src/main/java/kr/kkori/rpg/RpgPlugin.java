@@ -16,11 +16,19 @@ import kr.kkori.rpg.gear.GearItems;
 import kr.kkori.rpg.gear.GearListener;
 import kr.kkori.rpg.gear.GearSettings;
 import kr.kkori.rpg.gear.Smith;
+import kr.kkori.rpg.gear.WeaponRecipes;
 import kr.kkori.rpg.indicator.DamageNumbers;
 import kr.kkori.rpg.indicator.DamageSkins;
 import kr.kkori.rpg.indicator.HealthBars;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.ProfileStore;
+import kr.kkori.rpg.skill.Cooldowns;
+import kr.kkori.rpg.skill.Passives;
+import kr.kkori.rpg.skill.SkillBook;
+import kr.kkori.rpg.skill.SkillCaster;
+import kr.kkori.rpg.skill.SkillListener;
+import kr.kkori.rpg.skill.SkillSettings;
+import kr.kkori.rpg.skill.WeaponAura;
 import kr.kkori.rpg.ui.ExpBar;
 import kr.kkori.rpg.ui.Glyphs;
 import kr.kkori.rpg.ui.Hud;
@@ -30,6 +38,7 @@ import kr.kkori.rpg.ui.MenuContext;
 import kr.kkori.rpg.ui.MenuMasks;
 import kr.kkori.rpg.ui.ResourcePackHost;
 import kr.kkori.rpg.ui.Sidebar;
+import kr.kkori.rpg.ui.SkillBar;
 import kr.kkori.rpg.ui.StatusView;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.configuration.ConfigurationSection;
@@ -79,8 +88,15 @@ public class RpgPlugin extends JavaPlugin {
         GearSettings gearSettings = new GearSettings(getConfig(), getLogger());
         GearItems gearItems = new GearItems(this, gearSettings, resourcePack != null);
         GearBonuses gear = new GearBonuses(gearItems, gearSettings, profiles);
-        StatEffects effects = new StatEffects(this, settings, gear);
-        statusView = createStatusView(profiles, settings, economy);
+        SkillSettings skillSettings = new SkillSettings(getConfig());
+        Passives passives = new Passives(this, gearItems, skillSettings);
+        StatEffects effects = new StatEffects(this, settings, gear, passives);
+        Cooldowns cooldowns = new Cooldowns(getServer()::getCurrentTick);
+        SkillBook skillBook = new SkillBook(skillSettings, cooldowns, profiles, passives);
+        gearItems.setSkillLore(skillBook::lore);
+        SkillBar skillBar = new SkillBar(gearItems, skillBook);
+        statusView = createStatusView(profiles, settings, economy, skillBar);
+        skillBar.start(this, statusView);
         expBar = new ExpBar(this, profiles, settings);
         Growth growth = new Growth(profiles, effects, statusView, expBar);
         Chance chance = new Chance(() -> ThreadLocalRandom.current().nextDouble());
@@ -91,10 +107,16 @@ public class RpgPlugin extends JavaPlugin {
 
         listen(new Menu.ClickListener(this));
         listen(placed);
-        CombatListener combat = new CombatListener(profiles, settings, gear, chance);
+        CombatListener combat = new CombatListener(profiles, settings, gear, passives, chance);
         DamageSkins skins = new DamageSkins(this);
         listen(combat);
         startIndicators(combat, skins);
+        SkillCaster caster = new SkillCaster(this, skillBook, passives, profiles, effects, combat);
+        SkillListener skillListener = new SkillListener(this, caster, passives, gearItems);
+        listen(skillListener);
+        skillListener.watchSpears();
+        listen(new WeaponRecipes(this, gearItems));
+        new WeaponAura(gearItems).start(this);
         listen(new GatherListener(this, profiles, settings, activity, placed, growth, chance));
         listen(new CraftListener(profiles, settings, activity, growth, chance));
         listen(new PlayerListener(profiles, effects, growth, rewards, gear,
@@ -102,11 +124,12 @@ public class RpgPlugin extends JavaPlugin {
         listen(gearDrops);
         listen(new GearListener(gearItems, gear, effects, profiles));
         MenuCommands menus = new MenuCommands(menuContext(settings, growth), skins,
-                new Smith(gearItems, gearSettings, economy, chance));
+                new Smith(gearItems, gearSettings, economy, chance), skillBook);
         register("스탯", menus);
         register("특성", menus);
         register("데미지스킨", menus);
         register("강화", menus);
+        register("스킬", menus);
         register("rpg", new AdminCommand(growth, gearDrops));
     }
 
@@ -166,10 +189,10 @@ public class RpgPlugin extends JavaPlugin {
         return new MenuContext(profiles, settings, growth, null, null);
     }
 
-    private StatusView createStatusView(ProfileService profiles, RpgSettings settings, EconomyApi economy) {
+    private StatusView createStatusView(ProfileService profiles, RpgSettings settings, EconomyApi economy, SkillBar skillBar) {
         if (resourcePack != null && getConfig().getBoolean("hud.enabled")) {
             try {
-                Hud hud = new Hud(this, new HudLayout(new Glyphs()), profiles, settings, economy);
+                Hud hud = new Hud(this, new HudLayout(new Glyphs()), profiles, settings, economy, skillBar);
                 listen(hud);
                 return hud;
             } catch (IOException e) {

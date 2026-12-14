@@ -6,6 +6,7 @@ import kr.kkori.rpg.gear.GearStat;
 import kr.kkori.rpg.profile.Profile;
 import kr.kkori.rpg.profile.Stat;
 import kr.kkori.rpg.profile.Talent;
+import kr.kkori.rpg.skill.Passives;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -14,17 +15,19 @@ import org.bukkit.attribute.AttributeModifier.Operation;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-/** 바닐라 속성으로 표현할 수 있는 스탯, 특성, 장비 능력치를 적용한다. 나머지는 각 리스너가 처리한다. */
+/** 바닐라 속성으로 표현할 수 있는 스탯, 특성, 장비 능력치, 패시브를 적용한다. 나머지는 각 리스너가 처리한다. */
 public final class StatEffects {
 
     private final Plugin plugin;
     private final RpgSettings settings;
     private final GearBonuses gear;
+    private final Passives passives;
 
-    public StatEffects(Plugin plugin, RpgSettings settings, GearBonuses gear) {
+    public StatEffects(Plugin plugin, RpgSettings settings, GearBonuses gear, Passives passives) {
         this.plugin = plugin;
         this.settings = settings;
         this.gear = gear;
+        this.passives = passives;
     }
 
     public void apply(Player player, Profile profile) {
@@ -39,6 +42,8 @@ public final class StatEffects {
                 settings.effect(profile, Talent.SWIFT_MINING) / 100, Operation.ADD_SCALAR);
         set(player, Attribute.MAX_HEALTH, "gear_health", gear.of(player, GearStat.HEALTH), Operation.ADD_NUMBER);
         set(player, Attribute.MOVEMENT_SPEED, "gear_speed", gear.of(player, GearStat.SPEED) / 100, Operation.ADD_SCALAR);
+        set(player, Attribute.MOVEMENT_SPEED, "passive_speed", passives.speed(player) / 100, Operation.ADD_SCALAR);
+        set(player, Attribute.ENTITY_INTERACTION_RANGE, "passive_reach", passives.reach(player), Operation.ADD_NUMBER);
         if (!player.isDead()) {
             player.setHealth(Math.min(health, maxHealth(player)));
         }
@@ -63,7 +68,7 @@ public final class StatEffects {
         if (current != null) {
             instance.removeModifier(key);
         }
-        if (amount > 0) {
+        if (amount != 0) {
             instance.addModifier(new AttributeModifier(key, amount, operation));
         }
     }

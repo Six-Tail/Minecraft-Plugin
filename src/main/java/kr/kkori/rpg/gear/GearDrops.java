@@ -3,6 +3,7 @@ package kr.kkori.rpg.gear;
 import kr.kkori.rpg.Chance;
 import kr.kkori.rpg.Text;
 import kr.kkori.rpg.combat.Rewards;
+import kr.kkori.rpg.gear.GearSettings.Base;
 import kr.kkori.rpg.gear.GearSettings.DropTable;
 import kr.kkori.rpg.gear.GearSettings.RaritySettings;
 import org.bukkit.Sound;
@@ -62,8 +63,20 @@ public final class GearDrops implements Listener {
 
     /** 무작위 장비를 만든다. 드롭되는 아이템이 정해져 있지 않은 등급(일반)은 만들 수 없다. */
     public ItemStack create(Rarity rarity) {
+        return create(rarity, settings.rarity(rarity).materials());
+    }
+
+    /** 정해진 종류의 무기를 만든다. 그 등급에서 나오지 않는 종류면 null */
+    public ItemStack create(Rarity rarity, WeaponKind kind) {
+        List<Base> bases = settings.rarity(rarity).materials().stream()
+                .filter(base -> (base.kind() == null ? WeaponKind.ofVanilla(base.material()) : base.kind()) == kind).toList();
+        return bases.isEmpty() ? null : create(rarity, bases);
+    }
+
+    private ItemStack create(Rarity rarity, List<Base> bases) {
         RaritySettings tier = settings.rarity(rarity);
-        ItemStack item = new ItemStack(tier.materials().get(chance.below(tier.materials().size())));
+        Base base = bases.get(chance.below(bases.size()));
+        ItemStack item = new ItemStack(base.material());
         List<GearStat> candidates = new ArrayList<>(GearStat.of(GearType.of(item)));
         Map<GearStat, Double> options = new EnumMap<>(GearStat.class);
         while (options.size() < tier.options() && !candidates.isEmpty()) {
@@ -72,7 +85,7 @@ public final class GearDrops implements Listener {
             double value = settings.maxOption(stat) * tier.power() / 100 * chance.between(0.7, 1);
             options.put(stat, Math.max(0.1, Math.round(value * 10) / 10.0));
         }
-        items.write(item, new Gear(rarity, 0, options));
+        items.write(item, new Gear(rarity, 0, options), base.kind() == null ? items.kind(item) : base.kind());
         return item;
     }
 

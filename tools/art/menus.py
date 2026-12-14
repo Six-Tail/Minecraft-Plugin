@@ -22,6 +22,10 @@ FIELDS = {'combat': ('전투', '#E2574C'), 'mining': ('채광', '#4C8CC8'),
           'gathering': ('채집', '#4BA564'), 'crafting': ('제작', '#C9862F')}
 SKIN_ACCENT = '#8C6BD8'
 ENHANCE_ACCENT = '#E0702E'
+SKILL_ACCENT = '#5A7CF0'
+# /스킬 창: 줄마다 무기 하나와 스킬 다섯 개(일반 둘, 패시브, 궁극기 둘)
+SKILL_ROWS = tuple(tuple(row * 9 + column for column in (1, 3, 4, 5, 6, 7)) for row in range(6))
+SKILL_COLORS = (GOLD, '#5A7CF0', '#5A7CF0', '#4BA564', '#E0702E', '#E0702E')
 WORN_SLOTS = (10, 19, 28, 37)
 ITEM_SLOT, RESULT_SLOT = 21, 25
 # 상태에 따라 바뀌는 그림. 배경 위에 얹고, 선택 표시를 가리도록 칸마다 같은 그림의 아이템도 놓는다.
@@ -31,16 +35,18 @@ STRIPS = {'result': (22, 23, 24), 'button': (39, 40, 41, 42, 43)}
 HEADINGS = {'stats': ('스탯', '#FFD76A', 48, (24, 22)), 'fields': ('분야', '#FFD76A', 48, (104, 22)),
             **{name: (label, CREAM, 48, (12, 18)) for name, (label, _) in FIELDS.items()},
             'skins': ('데미지 스킨', '#E6D8FF', 96, (40, 22)),
-            'enhance': ('강화', '#FFD9B8', 48, (83, 17)), 'worn': ('착용', '#B8B8C8', 32, (18, 17))}
+            'enhance': ('강화', '#FFD9B8', 48, (83, 17)), 'worn': ('착용', '#B8B8C8', 32, (18, 17)),
+            'skills': ('스킬', '#D8E2FF', 48, (64, 1))}
 SMALL_HEADINGS = {'worn': 9}
-MENU_HEADINGS = {'stats': ('stats', 'fields'), 'skins': ('skins',), 'enhance': ('enhance', 'worn'), **{name: (name,) for name in FIELDS}}
+MENU_HEADINGS = {'stats': ('stats', 'fields'), 'skins': ('skins',), 'enhance': ('enhance', 'worn'), 'skills': ('skills',),
+                 **{name: (name,) for name in FIELDS}}
 
 # 메뉴 제목 문자열에서 쓰는 글자. Java 코드의 값과 같아야 한다.
 MENU_GLYPHS = {'stats': 0xE001, 'combat': 0xE002, 'mining': 0xE003, 'gathering': 0xE004, 'crafting': 0xE005,
-               'skins': 0xE006, 'enhance': 0xE007}
+               'skins': 0xE006, 'enhance': 0xE007, 'skills': 0xE008}
 HEADING_GLYPHS = {'stats': 0xE011, 'fields': 0xE012, 'combat': 0xE013, 'mining': 0xE014, 'gathering': 0xE015,
                   'crafting': 0xE016, 'skins': 0xE017,  # skins는 두 조각이라 0xE018도 쓴다
-                  'enhance': 0xE019, 'worn': 0xE01A}
+                  'enhance': 0xE019, 'worn': 0xE01A, 'skills': 0xE01B}
 STRIP_GLYPHS = {'button_on': 0xE020, 'button_off': 0xE022, 'button_max': 0xE024,  # 두 조각씩
                 'result_none': 0xE028, 'result_success': 0xE029, 'result_kept': 0xE02A, 'result_dropped': 0xE02B}
 SPACES = {0xF008: -8, 0xF009: -153, 0xF00A: 31, 0xF00B: -165, 0xF00C: -137, 0xF00D: -1}
@@ -164,6 +170,16 @@ def enhance_menu():
     return image
 
 
+def skills_menu():
+    image, draw = draw_window(SKILL_ACCENT)
+    for row in SKILL_ROWS:
+        for i, slot in enumerate(row):
+            x, y = slot_position(slot)
+            draw.rectangle([x - 1, y - 1, x + 16, y + 16], fill=mix(SKILL_COLORS[i], BACKGROUND, .25))
+            draw.rectangle([x, y, x + 15, y + 15], fill=rgba(DEEP))
+    return image
+
+
 def draw_centered(image, text, size, color):
     font = main_font(size * SHARP)
     left, top, right, bottom = font.getbbox(text)
@@ -263,7 +279,8 @@ def build_masks(menus, headings):
         for old in (KKORI / folder).glob('mask_*'):
             old.unlink()
     used = {'stats': set(STAT_SLOTS), 'skins': set(SKIN_SLOTS),
-            'enhance': {*WORN_SLOTS, ITEM_SLOT, RESULT_SLOT, *STRIPS['result'], *STRIPS['button']}}
+            'enhance': {*WORN_SLOTS, ITEM_SLOT, RESULT_SLOT, *STRIPS['result'], *STRIPS['button']},
+            'skills': {slot for row in SKILL_ROWS for slot in row}}
     masks, lines = {}, []
     for name, menu in menus.items():
         sharp = menu.resize((WIDTH * SHARP, HEIGHT * SHARP), Image.NEAREST)
@@ -292,7 +309,7 @@ def build_masks(menus, headings):
 
 def build():
     menus = {'stats': stat_menu(), **{name: talent_menu(color) for name, (_, color) in FIELDS.items()},
-             'skins': skin_menu(), 'enhance': enhance_menu()}
+             'skins': skin_menu(), 'enhance': enhance_menu(), 'skills': skills_menu()}
     headings = {name: draw_heading(text, color, width, SMALL_HEADINGS.get(name, 12)) for name, (text, color, width, _) in HEADINGS.items()}
     build_masks(menus, headings)
 

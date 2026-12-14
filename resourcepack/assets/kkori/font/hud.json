@@ -93,6 +93,438 @@
       "chars": [
         "\ue031"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_blade_wave.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue040"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_whirlwind.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue041"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_battle_stance.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue042"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_dash_slash.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue043"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_blade_storm.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue044"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_heavy_blow.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue045"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_smash.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue046"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_iron_stance.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue047"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_earth_splitter.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue048"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_endure.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue049"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_twin_stab.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue04a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shadow_step.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue04b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_venom.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue04c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shadow_dance.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue04d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_smoke_veil.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue04e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_flurry.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue04f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_pierce.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue050"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_long_reach.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue051"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_dragon_charge.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue052"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_spear_rain.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue053"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_leap_back.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue054"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_volley.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue055"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_hawk_eye.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue056"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_blast_arrow.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue057"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_arrow_rain.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue058"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_magic_bolt.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue059"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_fireball.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue05a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_arcane_focus.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue05b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_meteor.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue05c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_frost.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue05d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_active.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue03e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_locked.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue03f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_1.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue061"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_2.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue062"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_3.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue063"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_4.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue064"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_5.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue065"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_6.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue066"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_7.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue067"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_8.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue068"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_9.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue069"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_10.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_11.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_12.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_13.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_14.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_15.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue06f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/skill_shade_16.png",
+      "ascent": -41,
+      "height": 18,
+      "chars": [
+        "\ue070"
+      ]
     }
   ]
 }

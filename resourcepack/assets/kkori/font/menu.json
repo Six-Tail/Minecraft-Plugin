@@ -76,6 +76,15 @@
     },
     {
       "type": "bitmap",
+      "file": "kkori:gui/menu_skills.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue008"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "kkori:gui/head_stats.png",
       "ascent": -9,
       "height": 16,
@@ -162,6 +171,15 @@
       "height": 16,
       "chars": [
         "\ue01a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_skills.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue01b"
       ]
     },
     {

@@ -65,14 +65,17 @@ public final class Hud implements StatusView, Listener {
     private final ProfileService profiles;
     private final RpgSettings settings;
     private final EconomyApi economy;
+    private final SkillBar skillBar;
     private final Map<UUID, BossBar> bars = new HashMap<>();
 
-    public Hud(Plugin plugin, HudLayout layout, ProfileService profiles, RpgSettings settings, EconomyApi economy) {
+    public Hud(Plugin plugin, HudLayout layout, ProfileService profiles, RpgSettings settings, EconomyApi economy,
+               SkillBar skillBar) {
         this.rightSideKey = new NamespacedKey(plugin, "hud_right");
         this.layout = layout;
         this.profiles = profiles;
         this.settings = settings;
         this.economy = economy;
+        this.skillBar = skillBar;
     }
 
     /** 리소스팩이 적용되기 전에는 깨진 글자로 보이므로 {@link #onPackLoaded}에서 표시한다. */
@@ -136,7 +139,7 @@ public final class Hud implements StatusView, Listener {
                 || Arrays.stream(Field.values()).anyMatch(field -> profiles.availableTalentPoints(profile, field) > 0);
         long balance = economy.getBalance(player.getUniqueId());
         List<Glyphs.Piece> pieces = layout.build(player.getName(), level, ratio, economy.format(balance),
-                "%,d억".formatted(balance / HUNDRED_MILLION), points);
+                "%,d억".formatted(balance / HUNDRED_MILLION), points, skillBar.icons(player));
 
         Side side = side(player);
         TextComponent.Builder title = Component.text().shadowColor(ShadowColor.none());

@@ -160,6 +160,61 @@ rewards:
     wither: {exp: 3000, money: 3000}
     ender_dragon: {exp: 5000, money: 5000}
 
+# 새 무기의 성능. 검, 창, 활의 기본 공격은 마인크래프트와 같습니다.
+# damage: 같은 재료의 검 대비 공격력 배율 / speed: 1초에 공격하는 횟수 / reach: 공격 거리에 더하는 블록 수
+# critical: 기본 치명타 확률 (%)
+weapons:
+  greatsword: {damage: 1.7, speed: 0.9, reach: 0.75, critical: 0}
+  dagger: {damage: 0.6, speed: 3.0, reach: -0.5, critical: 10}
+  staff: {damage: 0.9, speed: 1.2, reach: 0, critical: 0}
+  # 창은 기본 공격력이 낮아 스킬에만 이 배율을 곱합니다.
+  spear: {skill-multiplier: 1.8}
+  # 활 스킬의 기준이 되는 공격력. 일반 화살에는 영향이 없습니다.
+  bow: {damage: 7}
+
+# 무기 스킬. 크리에이티브 모드에서는 재사용 대기시간이 1초입니다.
+# cooldown: 재사용 대기시간 (초) / power: 무기 공격력 대비 피해 (%). 여러 번 맞는 스킬은 한 번당
+# 패시브는 켰을 때 attack: 주는 피해 % / taken: 받는 피해 % / speed: 이동 속도 % / reach: 공격 거리 블록
+skills:
+  # 열리는 전투 레벨
+  levels: {left: 1, right: 1, passive: 5, ultimate-left: 10, ultimate-right: 20}
+  # 검
+  blade_wave: {cooldown: 3, power: 70}
+  whirlwind: {cooldown: 6, power: 120}
+  battle_stance: {attack: 15, taken: 10}
+  dash_slash: {cooldown: 35, power: 380}
+  blade_storm: {cooldown: 50, power: 60}       # 10번
+  # 대검
+  heavy_blow: {cooldown: 5, power: 60}
+  smash: {cooldown: 8, power: 150}
+  iron_stance: {taken: -20, speed: -15}
+  earth_splitter: {cooldown: 40, power: 350}
+  endure: {cooldown: 45}
+  # 단검
+  twin_stab: {cooldown: 3, power: 50}          # 2번
+  shadow_step: {cooldown: 8, power: 200}
+  venom: {attack: -10}
+  shadow_dance: {cooldown: 40, power: 140}     # 8번
+  smoke_veil: {cooldown: 45}
+  # 창
+  flurry: {cooldown: 4, power: 45}             # 2번
+  pierce: {cooldown: 6, power: 150}
+  long_reach: {attack: -10, reach: 1}
+  dragon_charge: {cooldown: 40, power: 400}
+  spear_rain: {cooldown: 50, power: 85}        # 6번
+  # 활
+  leap_back: {cooldown: 7, power: 120}
+  volley: {cooldown: 6, power: 55}             # 화살 4발
+  hawk_eye: {attack: 15, speed: -10}
+  blast_arrow: {cooldown: 35, power: 400}
+  arrow_rain: {cooldown: 50, power: 60}        # 8번
+  # 지팡이. 마법탄은 일반 공격이라 대기시간이 공격 속도입니다.
+  magic_bolt: {cooldown: 0.85, power: 100}
+  fireball: {cooldown: 5, power: 170}
+  arcane_focus: {attack: 20, taken: 15}
+  meteor: {cooldown: 45, power: 450}
+  frost: {cooldown: 45, power: 220}
+
 # 등급 장비와 강화. 아이템에 적힌 설명은 만들거나 강화할 때 정해지고, 실제 능력치는 이 설정을 바로 따릅니다.
 gear:
   # level: 능력치가 적용되는 종합 레벨 / cost: 강화 비용 배율

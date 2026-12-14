@@ -13,6 +13,8 @@ import kr.kkori.rpg.profile.ProfileStore;
 import kr.kkori.rpg.profile.Progress;
 import kr.kkori.rpg.profile.Stat;
 import kr.kkori.rpg.profile.Talent;
+import kr.kkori.rpg.skill.Passives;
+import kr.kkori.rpg.skill.SkillSettings;
 import kr.kkori.rpg.ui.Glyphs;
 import kr.kkori.rpg.ui.HudLayout;
 import kr.kkori.rpg.ui.ResourcePackHost;
@@ -372,8 +374,10 @@ class RpgPluginTest {
         masks.load(new InputStreamReader(RpgPlugin.class.getResourceAsStream("/menu-masks.properties"), StandardCharsets.UTF_8));
         Map<String, List<Integer>> used = Map.of("스탯", List.of(4, 19, 21, 37, 39, 23, 25, 41, 43),
                 "특성 채광", List.of(4, 20, 22, 24, 39, 41, 45),
-                "데미지스킨", List.of(20, 22, 24, 38, 40, 42));
-        Map<String, String> names = Map.of("스탯", "stats", "특성 채광", "mining", "데미지스킨", "skins");
+                "데미지스킨", List.of(20, 22, 24, 38, 40, 42),
+                "스킬", java.util.stream.IntStream.range(0, 54)
+                        .filter(slot -> slot % 9 == 1 || slot % 9 >= 3 && slot % 9 <= 7).boxed().toList());
+        Map<String, String> names = Map.of("스탯", "stats", "특성 채광", "mining", "데미지스킨", "skins", "스킬", "skills");
         used.forEach((command, slots) -> {
             player.performCommand(command);
             for (int slot = 0; slot < 54; slot++) {
@@ -440,7 +444,7 @@ class RpgPluginTest {
         var settings = new GearSettings(config, Logger.getAnonymousLogger());
         var items = new GearItems(server.getPluginManager().getPlugin("RPG"), settings, false);
         new CombatListener(profiles, RpgSettings.from(config), new GearBonuses(items, settings, profiles),
-                new Chance(() -> roll)).onAttack(event);
+                new Passives(server.getPluginManager().getPlugin("RPG"), items, new SkillSettings(config)), new Chance(() -> roll)).onAttack(event);
         return event.getDamage();
     }
 
@@ -448,15 +452,18 @@ class RpgPluginTest {
     @Test
     void hudReturnsToItsStartingPoint() throws Exception {
         HudLayout layout = new HudLayout(new Glyphs());
+        List<HudLayout.SkillIcon> skills = List.of(new HudLayout.SkillIcon(11, true, 0.37, "12", false),
+                new HudLayout.SkillIcon(0, false, 0, "", false), new HudLayout.SkillIcon(2, true, 0, "", true),
+                new HudLayout.SkillIcon(3, true, 1, "", false), new HudLayout.SkillIcon(29, true, 0.01, "0.1", false));
         String[] names = {"a", "_ggori_", "WWWWWWWWWWWWWWWW", "한글 이름"};
         for (String name : names) {
             for (int level : new int[] {1, 42, 100}) {
                 for (double ratio : new double[] {-1, 0, 0.5, 0.999, 2}) {
-                    assertEquals(0, hudWidth(layout.build(name, level, ratio, "20,011,075원", "0억", level > 1)));
+                    assertEquals(0, hudWidth(layout.build(name, level, ratio, "20,011,075원", "0억", level > 1, skills)));
                 }
             }
         }
-        List<Glyphs.Piece> rich = layout.build("a", 1, 0, "9,000,000,000,000,000원", "90,000,000억", false);
+        List<Glyphs.Piece> rich = layout.build("a", 1, 0, "9,000,000,000,000,000원", "90,000,000억", false, List.of());
         assertTrue(rich.stream().anyMatch(piece -> piece.text().replaceAll("[\\uF800-\\uF81F]", "").equals("90,000,000억")));
     }
 
@@ -481,6 +488,8 @@ class RpgPluginTest {
                     total += 12 * 4;
                 } else if (c == 0xE031) {
                     total += 10 * 4;
+                } else if (c >= 0xE03E && c <= 0xE070) {
+                    total += 19 * 4;
                 } else {
                     total += Integer.parseInt(widths.getProperty("%04x".formatted((int) c)).split(",")[0]);
                 }

@@ -32,6 +32,29 @@ public final class HudLayout {
     private static final int BAR_X = 48;
     private static final int BAR_WIDTH = 104;
     private static final int RIGHT_EDGE = 152;
+    private static final String SKILL_FONT = "hud_skill";
+    /** 스킬 아이콘의 첫 글자. 순서는 스킬의 순서와 같다. */
+    private static final char SKILLS = '\uE040';
+    private static final String LOCKED = "\uE03F";
+    private static final String ACTIVE = "\uE03E";
+    /** 대기시간 덮개. 1부터 SHADE_STEPS까지 더한 글자를 쓴다. */
+    private static final char SHADES = '\uE060';
+    private static final int SHADE_STEPS = 16;
+    private static final int SKILL_WIDTH = 18;
+    private static final int FIRST_SKILL_X = 1;
+    private static final int SKILL_GAP = 21;
+
+    /**
+     * 들고 있는 무기의 스킬
+     *
+     * @param icon     아이콘 번호
+     * @param unlocked 전투 레벨이 충분한지
+     * @param waiting  남은 대기시간의 비율 (0~1)
+     * @param time     남은 시간. 표시하지 않으려면 빈 문자열
+     * @param active   켜져 있는 패시브인지
+     */
+    public record SkillIcon(int icon, boolean unlocked, double waiting, String time, boolean active) {
+    }
 
     private final Glyphs glyphs;
 
@@ -44,8 +67,10 @@ public final class HudLayout {
      * @param money    소지금 표시
      * @param shortMoney money가 칸을 넘칠 때 대신 쓰는 표시
      * @param badge    투자할 포인트가 있는지
+     * @param skills   패널 아래에 차례로 표시할 스킬
      */
-    public List<Piece> build(String name, int level, double expRatio, String money, String shortMoney, boolean badge) {
+    public List<Piece> build(String name, int level, double expRatio, String money, String shortMoney, boolean badge,
+                             List<SkillIcon> skills) {
         Glyphs.Line line = glyphs.line();
         line.image(0, IMAGE_FONT, PANEL, PANEL_WIDTH);
         line.face(FACE_X, IMAGE_FONT, FACE_WIDTH);
@@ -74,7 +99,22 @@ public final class HudLayout {
             moneyText = glyphs.printable(shortMoney);
         }
         line.text(MONEY_X, MONEY_FONT, moneyText, Paint.GOLD);
+        for (int i = 0; i < skills.size(); i++) {
+            addSkill(line, FIRST_SKILL_X + SKILL_GAP * i, skills.get(i));
+        }
         line.moveTo(0);
         return line.pieces();
+    }
+
+    private void addSkill(Glyphs.Line line, int at, SkillIcon skill) {
+        line.image(at, IMAGE_FONT, skill.unlocked() ? String.valueOf((char) (SKILLS + skill.icon())) : LOCKED, SKILL_WIDTH);
+        int shade = (int) Math.ceil(Math.clamp(skill.waiting(), 0, 1) * SHADE_STEPS);
+        if (skill.unlocked() && shade > 0) {
+            line.image(at, IMAGE_FONT, String.valueOf((char) (SHADES + shade)), SKILL_WIDTH);
+            line.text(at + (SKILL_WIDTH - glyphs.width(skill.time()) + 1) / 2, SKILL_FONT, skill.time(), Paint.WHITE);
+        }
+        if (skill.active()) {
+            line.image(at, IMAGE_FONT, ACTIVE, SKILL_WIDTH);
+        }
     }
 }

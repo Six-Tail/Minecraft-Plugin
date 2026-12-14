@@ -4,6 +4,7 @@
 """
 from PIL import Image, ImageDraw
 
+import skills
 from common import (DEEP, EDGE, GOLD, KKORI, LINE, RESOURCES, VANILLA, bitmap, main_font, mix, rgba, save_font,
                     save_image)
 
@@ -16,9 +17,18 @@ BADGE_ARROW = ('..1..', '.111.', '11111', '..1..', '..1..')
 UNITS = 4  # 글자 그림은 1픽셀을 4칸으로 나눠 그린다
 TEXT_SIZE, CELL, BASELINE, COLUMNS = 9, 12, 8, 16
 COIN_SIZE, COIN_CELL = 9, 10
+SKILL_TOP = 47  # 패널 아래의 스킬 아이콘
 INFO_TOP = 4  # 강화 창의 안내 글자. 창 위쪽에서의 위치
 # 원과 억은 소지금, 나머지 한글은 강화 창의 안내에 쓴다
 TEXT = [chr(code) for code in range(0x20, 0x7F)] + list('원억→강화할장비를클릭하세요성공최대')
+
+
+SKILL_ORDER = ('blade_wave', 'whirlwind', 'battle_stance', 'dash_slash', 'blade_storm',
+               'heavy_blow', 'smash', 'iron_stance', 'earth_splitter', 'endure',
+               'twin_stab', 'shadow_step', 'venom', 'shadow_dance', 'smoke_veil',
+               'flurry', 'pierce', 'long_reach', 'dragon_charge', 'spear_rain',
+               'leap_back', 'volley', 'hawk_eye', 'blast_arrow', 'arrow_rain',
+               'magic_bolt', 'fireball', 'arcane_focus', 'meteor', 'frost')
 
 
 def ascent(top):
@@ -125,6 +135,14 @@ def text_sheet():
     return sheet, widths, rows
 
 
+def skill_glyphs():
+    """스킬 아이콘(E040~, Skill의 순서), 켜짐(E03E), 잠김(E03F), 대기시간 덮개(E060 + 단계). 그림은 skills.py가 만든다."""
+    names = [f'skill_{name}' for name in SKILL_ORDER]
+    files = {0xE040 + i: name for i, name in enumerate(names)} | {0xE03E: 'skill_active', 0xE03F: 'skill_locked'}
+    files |= {0xE060 + step: f'skill_shade_{step}' for step in range(1, skills.SHADE_STEPS + 1)}
+    return [bitmap(f'hud/{file}', ascent(SKILL_TOP), skills.SIZE, [chr(code)]) for code, file in files.items()]
+
+
 def build():
     save_image(panel(), KKORI / 'textures/hud/panel.png')
     for width in BAR_PIECES:
@@ -144,9 +162,11 @@ def build():
                       *(bitmap(f'hud/bar_{width}', ascent(BAR_TOP), 4, [chr(0xE020 + i)])
                         for i, width in enumerate(BAR_PIECES)),
                       bitmap('hud/badge', ascent(BADGE_TOP), 11, [chr(0xE030)]),
-                      bitmap('hud/coin', ascent(COIN_TOP), COIN_CELL, [chr(0xE031)])])
+                      bitmap('hud/coin', ascent(COIN_TOP), COIN_CELL, [chr(0xE031)]),
+                      *skill_glyphs()])
     for name, top in (('hud_name', NAME_TOP), ('hud_money', MONEY_TOP)):
         save_font(name, [space, bitmap('hud/text', ascent(top), CELL, rows)])
+    save_font('hud_skill', [space, bitmap('hud/text', ascent(SKILL_TOP + 4), CELL, rows)])
     save_font('menu_info', [space, bitmap('hud/text', 13 - INFO_TOP, CELL, rows)])
 
     header = ('# 유니코드 = 게임이 나아가는 너비, 글꼴의 원래 너비 (1/4픽셀 단위). '

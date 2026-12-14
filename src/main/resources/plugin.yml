@@ -3,7 +3,7 @@ version: '${version}'
 main: kr.kkori.rpg.RpgPlugin
 api-version: '26.3'
 author: 꼬리
-description: 종합 레벨과 스탯, 분야별 레벨과 특성, 장비와 강화, 몬스터 보상, HUD
+description: 종합 레벨과 스탯, 분야별 레벨과 특성, 장비와 강화, 무기 스킬, 몬스터 보상, HUD
 depend: [Economy]
 
 commands:
@@ -27,14 +27,19 @@ commands:
     usage: /강화
     permission: rpg.use
     aliases: [enhance]
+  스킬:
+    description: 무기 스킬 보기
+    usage: /스킬
+    permission: rpg.use
+    aliases: [skill, skills]
   rpg:
     description: RPG 관리자 명령어
-    usage: /rpg <level|exp|field|fieldexp|gear|reset> <플레이어> [분야|등급] [값]
+    usage: /rpg <level|exp|field|fieldexp|gear|reset> <플레이어> [분야|등급] [값|무기]
     permission: rpg.admin
 
 permissions:
   rpg.use:
-    description: 스탯, 특성, 데미지 스킨, 강화 창 사용 권한
+    description: 스탯, 특성, 데미지 스킨, 강화, 스킬 창 사용 권한
     default: true
   rpg.admin:
     description: 관리자 명령어 사용 권한

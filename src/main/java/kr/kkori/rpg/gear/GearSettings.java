@@ -7,6 +7,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.EntityType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +18,21 @@ import java.util.logging.Logger;
 /** config.yml의 gear 부분 */
 public final class GearSettings {
 
+    /** 드롭되는 장비 하나. 바닐라 장비면 kind는 null */
+    public record Base(Material material, WeaponKind kind) {
+    }
+
+    /**
+     * 새 무기의 성능
+     *
+     * @param damage   같은 재료의 검 대비 공격력 배율
+     * @param speed    1초에 공격할 수 있는 횟수
+     * @param reach    공격 거리에 더하는 값 (블록)
+     * @param critical 기본 치명타 확률 (%)
+     */
+    public record WeaponSettings(double damage, double speed, double reach, double critical) {
+    }
+
     /**
      * @param requiredLevel  능력치가 적용되는 종합 레벨
      * @param costMultiplier 강화 비용 배율
@@ -25,7 +41,7 @@ public final class GearSettings {
      * @param materials      드롭되는 아이템. 비어 있으면 이 등급은 드롭되지 않는다.
      */
     public record RaritySettings(int requiredLevel, double costMultiplier, int options, double power,
-                                 List<Material> materials) {
+                                 List<Base> materials) {
     }
 
     /** 다음 단계로 강화할 때의 성공 확률(%)과 기본 비용 */
@@ -38,6 +54,7 @@ public final class GearSettings {
 
     private static final String BOSS_TABLE = "boss";
 
+    private final Map<WeaponKind, WeaponSettings> weapons = new EnumMap<>(WeaponKind.class);
     private final Map<Rarity, RaritySettings> rarities = new EnumMap<>(Rarity.class);
     private final Map<GearStat, Double> maxOptions = new EnumMap<>(GearStat.class);
     private final List<Step> steps = new ArrayList<>();
@@ -50,9 +67,9 @@ public final class GearSettings {
     public GearSettings(ConfigurationSection config, Logger logger) {
         for (Rarity rarity : Rarity.values()) {
             String path = "gear.rarities." + rarity.key() + ".";
-            List<Material> materials = new ArrayList<>();
+            List<Base> materials = new ArrayList<>();
             for (String name : config.getStringList(path + "materials")) {
-                List<Material> found = items(name);
+                List<Base> found = items(name);
                 if (found.isEmpty()) {
                     logger.warning("config.yml의 " + path + "materials에 알 수 없는 재료나 장비가 있습니다: " + name);
                 }
@@ -61,6 +78,14 @@ public final class GearSettings {
             rarities.put(rarity, new RaritySettings(Math.max(1, config.getInt(path + "level")),
                     Math.max(0, config.getDouble(path + "cost")), Math.max(0, config.getInt(path + "options")),
                     Math.max(0, config.getDouble(path + "power")), List.copyOf(materials)));
+        }
+        for (WeaponKind kind : WeaponKind.values()) {
+            String path = "weapons." + kind.key() + ".";
+            if (kind.isCustom()) {
+                weapons.put(kind, new WeaponSettings(Math.max(0.1, config.getDouble(path + "damage")),
+                        Math.max(0.1, config.getDouble(path + "speed")), config.getDouble(path + "reach"),
+                        Math.max(0, config.getDouble(path + "critical"))));
+            }
         }
         for (GearStat stat : GearStat.values()) {
             maxOptions.put(stat, Math.max(0, config.getDouble("gear.options." + stat.key())));
@@ -91,17 +116,21 @@ public final class GearSettings {
     }
 
     /** "iron"이면 철로 된 무기와 갑옷 전부, "bow"처럼 아이템 이름이면 그 장비 하나 */
-    private static List<Material> items(String name) {
+    private static List<Base> items(String name) {
         Material single = Material.matchMaterial(name);
         if (single != null && GearType.of(single) != null) {
-            return List.of(single);
+            return List.of(new Base(single, null));
         }
-        List<Material> items = new ArrayList<>();
+        List<Base> items = new ArrayList<>();
         for (GearType type : GearType.values()) {
             for (String suffix : type.suffixes()) {
                 Material material = Material.matchMaterial(name + suffix);
                 if (material != null) {
-                    items.add(material);
+                    items.add(new Base(material, null));
+                    if (WeaponKind.bases().contains(material)) {
+                        Arrays.stream(WeaponKind.values()).filter(WeaponKind::isCustom)
+                                .forEach(kind -> items.add(new Base(material, kind)));
+                    }
                 }
             }
         }
@@ -124,6 +153,16 @@ public final class GearSettings {
 
     private static Number number(Object value) {
         return value instanceof Number number ? number : 0;
+    }
+
+    /** 대검, 단검, 지팡이의 성능 */
+    public WeaponSettings weapon(WeaponKind kind) {
+        return weapons.get(kind);
+    }
+
+    /** 대검, 단검, 지팡이의 공격력 */
+    double attack(WeaponKind kind, Material sword) {
+        return WeaponKind.attack(sword) * weapon(kind).damage();
     }
 
     public RaritySettings rarity(Rarity rarity) {
