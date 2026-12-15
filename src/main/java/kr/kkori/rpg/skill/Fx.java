@@ -56,7 +56,23 @@ final class Fx {
         }
     }
 
+    /** 구름 입자는 눈앞에 있으면 화면을 다 덮으므로, 누군가의 눈에 너무 가까우면 띄우지 않는다. */
+    private static boolean blinds(Location at, Particle particle) {
+        if (particle != Particle.CLOUD) {
+            return false;
+        }
+        for (Player player : at.getWorld().getPlayers()) {
+            if (player.getEyeLocation().distanceSquared(at) < 4.8) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static void particle(Location at, Particle particle, int count, double spread, double speed) {
+        if (blinds(at, particle)) {
+            return;
+        }
         at.getWorld().spawnParticle(particle, at, count, spread, spread, spread, speed);
     }
 
@@ -73,6 +89,9 @@ final class Fx {
 
     /** 정해진 방향으로 날아가는 입자 하나 */
     static void drift(Location at, Particle particle, Vector speed) {
+        if (blinds(at, particle)) {
+            return;
+        }
         at.getWorld().spawnParticle(particle, at, 0, speed.getX(), speed.getY(), speed.getZ(), 1);
     }
 
@@ -109,6 +128,20 @@ final class Fx {
     static Vector side(Vector forward) {
         Vector side = new Vector(-forward.getZ(), 0, forward.getX());
         return side.lengthSquared() < 1e-6 ? new Vector(1, 0, 0) : side.normalize();
+    }
+
+    /** from에서 via 쪽으로 휘었다가 to에 닿는 길. along은 0에서 1까지 */
+    static Location curve(Location from, Location via, Location to, double along) {
+        double t = Math.clamp(along, 0, 1);
+        double rest = 1 - t;
+        return from.toVector().multiply(rest * rest).add(via.toVector().multiply(2 * rest * t)).add(to.toVector().multiply(t * t))
+                .toLocation(from.getWorld());
+    }
+
+    /** 천천히 시작해 천천히 끝나는 진행 */
+    static double smooth(double along) {
+        double t = Math.clamp(along, 0, 1);
+        return t * t * (3 - 2 * t);
     }
 
     static double random(double from, double to) {

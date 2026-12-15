@@ -224,25 +224,25 @@ skills:
   tiger_claw: {cooldown: 3, power: 30}         # 3번
   tiger_roar: {cooldown: 9, power: 110}
   predator: {attack: 10, wounded: 30, taken: 10}
-  tiger_descent: {cooldown: 40, power: 620}
+  tiger_descent: {cooldown: 40, power: 380}     # 발톱 12%씩 6번, 물어뜯기 50%가 이어짐
   hunting_hour: {cooldown: 60}
   # 주작의 단검
   flame_feather: {cooldown: 3, power: 60}      # 깃털 3개
   fire_glide: {cooldown: 8, power: 170}
   burning_plume: {attack: 10, taken: 10}
-  phoenix: {cooldown: 45, power: 650}          # 마지막에 50% 위력으로 한 번 더
+  phoenix: {cooldown: 45, power: 550}          # 불의 깃 10%씩 6번, 내리꽂히며 50%가 이어짐
   rebirth: {cooldown: 180, power: 700}
   # 청룡의 검
   chain_lightning: {cooldown: 3, power: 60}    # 최대 4마리
   waterspout: {cooldown: 9, power: 150}
   dragon_scale: {speed: 15, reflect: 30}
-  ascension: {cooldown: 45, power: 90}         # 6번, 마지막에 3배로 한 번 더
-  judgment: {cooldown: 60, power: 130}         # 10번, 마지막에 2.5배로 한 번 더
+  ascension: {cooldown: 45, power: 90}         # 6번, 숨결 40%씩 6번, 마지막에 2.5배로 한 번 더
+  judgment: {cooldown: 60, power: 130}         # 10번, 마지막에 뇌검이 3배로 한 번 더
   # 현무의 창
   frost_thrust: {cooldown: 3, power: 70}
   turtle_shell: {cooldown: 15}
   tortoise_armor: {taken: -25, speed: -10, reflect: 20}
-  tidal_wave: {cooldown: 45, power: 420}       # 부서질 때 50% 위력으로 한 번 더
+  tidal_wave: {cooldown: 45, power: 420}       # 파도 셋이 30·30·50%, 부서지며 30%, 소용돌이 40%
   sanctuary: {cooldown: 75, power: 40}         # 1초마다, 끝날 때 4배로 한 번 더
 
 # 등급 장비와 강화. 아이템에 적힌 설명은 만들거나 강화할 때 정해지고, 실제 능력치는 이 설정을 바로 따릅니다.

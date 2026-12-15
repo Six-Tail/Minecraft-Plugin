@@ -12,10 +12,12 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.IntConsumer;
 
 /** 스킬 효과의 공통 부분. 피해는 모두 {@link CombatListener}를 거치므로 스탯, 특성, 장비, 패시브가 반영된다. */
 abstract class Arts {
@@ -102,20 +104,39 @@ abstract class Arts {
     /**
      * 궁극기를 끝맺는 대폭발. 빛기둥과 벼락이 내리꽂히고 충격파가 두 번 퍼진다.
      *
-     * @param bolts 둘레에 떨어지는 벼락의 수. 첫 번째만 천둥소리를 낸다.
+     * @param bolts 둘레에 떨어지는 벼락의 수
      */
     protected final void climax(Cast cast, Location ground, double radius, int bolts) {
+        visuals.light(ground, 28, radius * 0.5, 7, cast.color());
+        visuals.debris(ground, 16, radius * 0.45, 1.4);
+        explode(cast, ground, radius, bolts);
+    }
+
+    /** 대상을 center 쪽으로 끌어당긴다. */
+    protected static void drag(LivingEntity target, Location center, double strength) {
+        Vector pull = center.toVector().subtract(target.getLocation().toVector()).setY(0);
+        if (pull.lengthSquared() > 0.5) {
+            target.setVelocity(pull.normalize().multiply(strength).setY(target.getVelocity().getY()));
+        }
+    }
+
+    /** {@link #climax}와 같지만 빛기둥과 땅의 조각까지 입자로만 그린다. */
+    protected final void pureClimax(Cast cast, Location ground, double radius, int bolts) {
+        strokes.pillar(ground, 24, radius * 0.22, 7, cast.color());
+        strokes.rubble(ground, 12, radius * 0.45);
+        explode(cast, ground, radius, bolts);
+    }
+
+    private void explode(Cast cast, Location ground, double radius, int bolts) {
         Palette color = cast.color();
         Location heart = ground.clone().add(0, 1, 0);
         Fx.flash(heart, color.main());
-        visuals.light(ground, 28, radius * 0.5, 7, color);
         double turn = Math.random() * Math.TAU;
         for (int i = 0; i < bolts; i++) {
             double angle = turn + Math.TAU * i / bolts;
             Location strike = ground.clone().add(Math.cos(angle) * radius * 0.7, 0, Math.sin(angle) * radius * 0.7);
-            boolean loud = i == 0;
             visuals.later(i, () -> {
-                visuals.lightning(strike, loud);
+                visuals.lightning(strike, false);
                 Fx.particle(strike.clone().add(0, 0.6, 0), Particle.EXPLOSION, 2, 0.5, 0);
                 strokes.burst(strike.clone().add(0, 0.4, 0), Particle.CLOUD, 8, 0.3);
             });
@@ -130,9 +151,7 @@ abstract class Arts {
         visuals.later(4, () -> strokes.wave(ground, radius * 1.5, 8, color));
         strokes.burst(heart, Particle.CLOUD, 36, 0.55);
         strokes.burst(heart, Particle.END_ROD, 24, 0.45);
-        visuals.debris(ground, 16, radius * 0.45, 1.4);
-        Fx.sound(ground, Sound.ENTITY_GENERIC_EXPLODE, 1.4, 0.7);
-        Fx.sound(ground, Sound.ITEM_TRIDENT_THUNDER, 1.2, 0.9);
+        Score.impact(ground, color);
     }
 
     /**
@@ -159,6 +178,78 @@ abstract class Arts {
             return true;
         });
         return done;
+    }
+
+    /** 여러 순간을 시간에 맞춰 이어 붙인 긴 연출 */
+    protected final class Scene {
+
+        private record Beat(int from, int until, IntConsumer action) {
+        }
+
+        private final Cast cast;
+        private final List<Beat> beats = new ArrayList<>();
+        private int time;
+
+        Scene(Cast cast) {
+            this.cast = cast;
+        }
+
+        /** tick에 한 번 한다. */
+        Scene at(int tick, Runnable action) {
+            return during(tick, tick + 1, time -> action.run());
+        }
+
+        /** from부터 until 전까지 매 틱 한다. action은 from부터 흐른 시간을 받는다. */
+        Scene during(int from, int until, IntConsumer action) {
+            beats.add(new Beat(from, until, action));
+            return this;
+        }
+
+        /** from부터 interval마다 times번 한다. action은 몇 번째인지를 받는다. */
+        Scene every(int from, int interval, int times, IntConsumer action) {
+            for (int i = 0; i < times; i++) {
+                int turn = i;
+                at(from + i * interval, () -> action.accept(turn));
+            }
+            return this;
+        }
+
+        /** 쓴 사람이 쓰러지거나 나가면 멈춘다. */
+        void play() {
+            int length = beats.stream().mapToInt(Beat::until).max().orElse(0);
+            Fx.repeat(plugin, length, () -> {
+                if (cast.isOver()) {
+                    return false;
+                }
+                int now = time++;
+                for (Beat beat : beats) {
+                    if (now >= beat.from && now < beat.until) {
+                        beat.action.accept(now - beat.from);
+                    }
+                }
+                return true;
+            });
+        }
+    }
+
+    /** 절정 뒤에 바깥으로 번져 나가는 벼락과 충격파의 고리 */
+    protected final void aftershock(Cast cast, Location ground, double radius, int rounds) {
+        for (int round = 0; round < rounds; round++) {
+            double away = radius * (0.55 + 0.45 * (round + 1) / rounds);
+            double turn = Fx.random(0, Math.TAU);
+            double left = 1 - (double) round / rounds;
+            visuals.later(5 + round * 6, () -> {
+                strokes.wave(ground, away * 1.2, 6, cast.color());
+                Fx.ring(ground, away, 4, point -> {
+                    Vector out = point.toVector().subtract(ground.toVector()).rotateAroundY(turn);
+                    Location strike = ground.clone().add(out);
+                    visuals.lightning(strike, false);
+                    strokes.rubble(strike, 3, 0.6);
+                    Fx.puff(strike.clone().add(0, 0.6, 0), 1.2);
+                });
+                Score.echo(ground, cast.color(), left);
+            });
+        }
     }
 
     /** 돌진에 맞은 대상에게 뒤늦게 터지는 일격. 벼락은 네 번까지만 친다. */

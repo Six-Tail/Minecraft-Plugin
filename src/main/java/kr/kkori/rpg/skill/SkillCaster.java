@@ -6,6 +6,9 @@ import kr.kkori.rpg.combat.StatEffects;
 import kr.kkori.rpg.gear.WeaponKind;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.skill.Arts.Cast;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
+import net.kyori.adventure.util.Ticks;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.enchantments.Enchantment;
@@ -31,8 +34,10 @@ public final class SkillCaster {
     private final SwordArts swords;
     private final AgileArts agile;
     private final RangedArts ranged;
-    private final StormArts storm;
-    private final ElementArts element;
+    private final TigerArts tiger;
+    private final PhoenixArts phoenix;
+    private final DragonArts dragon;
+    private final TortoiseArts tortoise;
 
     public SkillCaster(Plugin plugin, SkillBook book, Passives passives, ProfileService profiles, StatEffects effects,
                        CombatListener combat, Visuals visuals) {
@@ -44,8 +49,10 @@ public final class SkillCaster {
         this.swords = new SwordArts(plugin, combat, visuals);
         this.agile = new AgileArts(plugin, combat, visuals, passives);
         this.ranged = new RangedArts(plugin, combat, visuals);
-        this.storm = new StormArts(plugin, combat, visuals, passives);
-        this.element = new ElementArts(plugin, combat, visuals, passives);
+        this.tiger = new TigerArts(plugin, combat, visuals, passives);
+        this.phoenix = new PhoenixArts(plugin, combat, visuals, passives);
+        this.dragon = new DragonArts(plugin, combat, visuals);
+        this.tortoise = new TortoiseArts(plugin, combat, visuals);
     }
 
     /**
@@ -74,6 +81,9 @@ public final class SkillCaster {
         if (skill.input().isUltimate()) {
             announce(player, skill.weapon());
             player.sendActionBar(Text.of("<gradient:#FFD76A:#FF8A3D>★ %s ★", skill.label()));
+            if (skill.weapon().isMythic()) {
+                proclaim(player, skill);
+            }
         }
         if (skill != Skill.MAGIC_BOLT) {
             player.damageItemStack(EquipmentSlot.HAND, 1);
@@ -88,8 +98,19 @@ public final class SkillCaster {
         strokes.helix(player::getLocation, 1.5, 3.2, 3, 8, color);
         strokes.wave(player.getLocation(), 3.6, 5, color);
         Fx.gather(player.getLocation().add(0, 1, 0), 3.5, color.core(), 24);
-        Fx.sound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8, 1.7);
-        Fx.sound(player.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_MIRROR, 0.7, 1.2);
+        if (weapon.isMythic()) {
+            Score.herald(player.getLocation(), color);
+        } else {
+            Fx.sound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8, 1.7);
+            Fx.sound(player.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_MIRROR, 0.7, 1.4);
+        }
+    }
+
+    /** 사방신의 궁극기는 이름을 크게 띄운다. */
+    private static void proclaim(Player player, Skill skill) {
+        Palette color = Palette.of(skill.weapon());
+        player.showTitle(Title.title(Component.empty(), Text.of("<gradient:#%06X:#%06X>━  %s  ━".formatted(color.core(), color.main(), skill.label())),
+                Title.Times.times(Ticks.duration(6), Ticks.duration(34), Ticks.duration(16))));
     }
 
     /** 무기를 든 플레이어의 공격력. 힘 스탯과 날카로움이 들어 있다. */
@@ -129,22 +150,22 @@ public final class SkillCaster {
             case FIREBALL -> ranged.fireball(cast);
             case METEOR -> ranged.meteor(cast);
             case FROST -> ranged.frost(cast);
-            case TIGER_CLAW -> storm.claw(cast);
-            case TIGER_ROAR -> storm.roar(cast);
-            case TIGER_DESCENT -> storm.descent(cast);
-            case HUNTING_HOUR -> storm.hunt(cast);
-            case CHAIN_LIGHTNING -> storm.chainLightning(cast);
-            case WATERSPOUT -> storm.waterspout(cast);
-            case ASCENSION -> storm.ascension(cast);
-            case JUDGMENT -> storm.judgment(cast);
-            case FLAME_FEATHER -> element.feathers(cast);
-            case FIRE_GLIDE -> element.glide(cast);
-            case PHOENIX -> element.phoenix(cast);
-            case REBIRTH -> element.prepareRebirth(cast);
-            case FROST_THRUST -> element.frostThrust(cast);
-            case TURTLE_SHELL -> element.shell(cast);
-            case TIDAL_WAVE -> element.tidalWave(cast);
-            case SANCTUARY -> element.sanctuary(cast);
+            case TIGER_CLAW -> tiger.claw(cast);
+            case TIGER_ROAR -> tiger.roar(cast);
+            case TIGER_DESCENT -> tiger.descent(cast);
+            case HUNTING_HOUR -> tiger.hunt(cast);
+            case CHAIN_LIGHTNING -> dragon.chainLightning(cast);
+            case WATERSPOUT -> dragon.waterspout(cast);
+            case ASCENSION -> dragon.ascension(cast);
+            case JUDGMENT -> dragon.judgment(cast);
+            case FLAME_FEATHER -> phoenix.feathers(cast);
+            case FIRE_GLIDE -> phoenix.glide(cast);
+            case PHOENIX -> phoenix.phoenix(cast);
+            case REBIRTH -> phoenix.prepareRebirth(cast);
+            case FROST_THRUST -> tortoise.frostThrust(cast);
+            case TURTLE_SHELL -> tortoise.shell(cast);
+            case TIDAL_WAVE -> tortoise.tidalWave(cast);
+            case SANCTUARY -> tortoise.sanctuary(cast);
             case BATTLE_STANCE, IRON_STANCE, VENOM, LONG_REACH, HAWK_EYE, ARCANE_FOCUS,
                  PREDATOR, BURNING_PLUME, DRAGON_SCALE, TORTOISE_ARMOR ->
                     throw new IllegalArgumentException(skill + "은(는) 패시브입니다");
@@ -170,12 +191,14 @@ public final class SkillCaster {
         player.playSound(player.getLocation(), on ? Sound.BLOCK_BEACON_ACTIVATE : Sound.BLOCK_BEACON_DEACTIVATE, 0.5f, 1.6f);
     }
 
-    /** 켜 둔 패시브에 따라 맞은 대상을 중독시키거나 불태운다. */
+    /** 켜 둔 패시브에 따라 맞은 대상을 중독시키거나 불태우고, 사냥의 시간에는 발톱 자국을 남긴다. */
     void afflict(Player player, WeaponKind weapon, LivingEntity target) {
         if (weapon == WeaponKind.DAGGER && passives.isOn(player, weapon)) {
             poison(target);
         } else if (weapon == WeaponKind.VERMILION_BIRD && passives.isOn(player, weapon)) {
-            ElementArts.ignite(target);
+            PhoenixArts.ignite(target);
+        } else if (weapon == WeaponKind.WHITE_TIGER && passives.has(player, Passives.Buff.HUNT)) {
+            tiger.huntStrike(player, target);
         }
     }
 
@@ -191,7 +214,7 @@ public final class SkillCaster {
     boolean rebirth(Player player) {
         boolean ready = passives.has(player, Passives.Buff.REBIRTH);
         if (ready) {
-            element.rebirth(player);
+            phoenix.rebirth(player);
         }
         return ready;
     }

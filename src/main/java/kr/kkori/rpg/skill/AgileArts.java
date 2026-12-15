@@ -1,7 +1,6 @@
 package kr.kkori.rpg.skill;
 
 import kr.kkori.rpg.combat.CombatListener;
-import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -43,7 +42,8 @@ final class AgileArts extends Arts {
                 Vector forward = Fx.forward(cast.player());
                 strokes.slash(Fx.middle(target).subtract(forward.clone().multiply(1.4)), forward, tilt, 1.8, 150, 2, cast.color());
                 strokes.line(hand(cast.player()), Fx.middle(target), cast.color(), 0.8);
-                Fx.sound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_WEAK, 0.8, 1.7);
+                Fx.sound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 0.8, 1.6);
+                Fx.sound(target.getLocation(), Sound.ITEM_TRIDENT_HIT, 0.4, 1.8);
             });
         }
     }
@@ -80,8 +80,7 @@ final class AgileArts extends Arts {
         // 도착한 곳의 연기는 시야를 덮으므로 떠난 자리에만 남긴다
         Fx.particle(start, Particle.LARGE_SMOKE, 6, 0.35, 0.02);
         Fx.glow(start, color.main(), color.deep(), 1.5, 10, 0.4);
-        Fx.sound(start, Sound.ENTITY_ENDERMAN_TELEPORT, 0.4, 1.7);
-        Fx.sound(destination, Sound.ENTITY_ENDERMAN_TELEPORT, 0.4, 1.7);
+        Fx.sound(destination, Sound.ENTITY_ENDERMAN_TELEPORT, 0.5, Fx.random(1.5, 1.9));
         Fx.particle(Fx.middle(target), Particle.CRIT, 20, 0.3, 0.3);
         Fx.sound(destination, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1, 1.3);
         return true;
@@ -200,7 +199,8 @@ final class AgileArts extends Arts {
                     strokes.line(hand(cast.player()), tip, cast.color(), 0.9);
                     strokes.burst(tip, Particle.CLOUD, 3, 0.1);
                 }
-                Fx.sound(cast.player().getLocation(), Sound.ENTITY_PLAYER_ATTACK_WEAK, 0.8, 1.4);
+                Fx.sound(cast.player().getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 0.8, 1.3);
+                Fx.sound(cast.player().getLocation(), Sound.ITEM_TRIDENT_THROW, 0.5, 1.7);
             });
         }
     }
@@ -226,16 +226,16 @@ final class AgileArts extends Arts {
         Player player = cast.player();
         Location start = player.getLocation();
         Vector forward = Fx.forward(player);
-        Fx.sound(start, Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6, 1.5);
+        Fx.sound(start, Sound.ENTITY_ENDER_DRAGON_GROWL, 1, 1.3);
         Fx.sound(start, Sound.ITEM_TRIDENT_RIPTIDE_3, 0.8, 0.8);
         strokes.burst(start.clone().add(0, 1, 0), Particle.CLOUD, 30, 0.45);
-        Visuals.DragonHead dragon = visuals.new DragonHead(start.clone().add(0, 3, 0), forward, 2.4, Color.fromRGB(cast.color().main()));
-        visuals.later(18, dragon::end);
+        BeastHead dragon = new BeastHead(BeastHead.DRAGON, cast.color());
         int[] tick = {0};
-        Location[] last = {start.clone().add(0, 3, 0)};
+        Location[] last = {start.clone().add(0, 3.9, 0)};
         Set<LivingEntity> struck = charge(cast, 2.5, 0.3, 14, 2.6, point -> {
-            Location head = point.clone().add(forward.clone().multiply(2.5)).add(0, 2, 0); // 시야를 가리지 않게 머리 위로 난다
-            dragon.moveTo(head, forward);
+            Location head = point.clone().add(forward.clone().multiply(2.5)).add(0, 2.9, 0); // 시야를 가리지 않게 머리 위로 난다
+            Vector speed = head.toVector().subtract(last[0].toVector());
+            dragon.draw(head, Frame.of(forward), speed, 1.3, 0.5 + Math.sin(tick[0] * 0.8) * 0.25);
             // 용의 몸이 물결치며 머리를 따라온다
             Location from = last[0];
             Vector moved = head.toVector().subtract(from.toVector());
@@ -279,7 +279,9 @@ final class AgileArts extends Arts {
                 if (Math.random() < 0.4) {
                     Fx.particle(point.clone().add(0, 0.4, 0), Particle.EXPLOSION, 1, 0.1, 0);
                 }
-                Fx.sound(point, Sound.ITEM_TRIDENT_HIT_GROUND, 0.5, 1.1);
+                if (Math.random() < 0.2) { // 모두 울리면 한 덩어리로 뭉개진다
+                    Fx.sound(point, Sound.ITEM_TRIDENT_HIT_GROUND, 0.8, Fx.random(0.9, 1.3));
+                }
             });
         });
         later(37, cast, () -> { // 마지막에 거대한 창 하나가 한가운데에 내리꽂힌다

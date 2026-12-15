@@ -37,9 +37,12 @@ public final class Visuals {
 
     private final Plugin plugin;
     private final Set<Display> shown = new HashSet<>();
+    private final Sky sky;
 
     public Visuals(Plugin plugin) {
         this.plugin = plugin;
+        this.sky = new Sky(plugin);
+        sky.start();
     }
 
     <T extends Display> T spawn(Location at, Class<T> type, Consumer<T> setup) {
@@ -63,6 +66,11 @@ public final class Visuals {
     public void removeAll() {
         shown.forEach(Display::remove);
         shown.clear();
+        sky.restoreAll();
+    }
+
+    Sky sky() {
+        return sky;
     }
 
     // 빛과 벼락
@@ -170,46 +178,6 @@ public final class Visuals {
         void end() {
             blades.forEach(Visuals.this::remove);
             blades.clear();
-        }
-    }
-
-    /** 용의 머리. 바닐라 드래곤 머리를 크게 띄운다. */
-    final class DragonHead {
-
-        private final BlockDisplay head;
-        private final float size;
-
-        DragonHead(Location at, Vector direction, double size, Color glow) {
-            this.size = (float) size;
-            this.head = spawn(level(at), BlockDisplay.class, display -> {
-                display.setBlock(Material.DRAGON_HEAD.createBlockData());
-                display.setBrightness(BRIGHT);
-                display.setViewRange(2);
-                display.setGlowing(true);
-                display.setGlowColorOverride(glow);
-                display.setTeleportDuration(2);
-                display.setTransformation(facing(direction));
-            });
-        }
-
-        /** 머리 블록은 북쪽(-z)을 본다. */
-        private Transformation facing(Vector direction) {
-            Vector ahead = direction.clone().normalize();
-            Quaternionf rotation = new Quaternionf().rotateY((float) Math.atan2(-ahead.getX(), -ahead.getZ()))
-                    .rotateX((float) Math.asin(Math.clamp(ahead.getY(), -1, 1)));
-            Vector3f corner = rotation.transform(new Vector3f(-0.5f, -0.25f, -0.5f).mul(size));
-            return new Transformation(corner, rotation, new Vector3f(size), new Quaternionf());
-        }
-
-        void moveTo(Location at, Vector direction) {
-            if (head.isValid()) {
-                head.teleport(level(at));
-                move(head, 2, facing(direction));
-            }
-        }
-
-        void end() {
-            remove(head);
         }
     }
 

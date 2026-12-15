@@ -29,7 +29,8 @@ final class SwordArts extends Arts {
         Location at = player.getEyeLocation().subtract(0, 0.6, 0).add(direction);
         double tilt = Math.random() < 0.5 ? 25 : -25;
         strokes.slash(at.clone().subtract(direction), direction, tilt, 2.6, 150, 3, cast.color());
-        Fx.sound(at, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8, 1.5);
+        Fx.sound(at, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8, 1.4);
+        Fx.sound(at, Sound.ENTITY_BREEZE_SHOOT, 0.4, 1.8);
         Set<LivingEntity> done = new HashSet<>();
         Fx.repeat(plugin, 8, () -> {
             if (cast.isOver() || !at.getBlock().isPassable()) {
@@ -92,6 +93,7 @@ final class SwordArts extends Arts {
             strokes.line(start, end, cast.color(), 1.6);
             Fx.flash(end.clone().subtract(forward.clone().multiply(3)), cast.color().main());
             Fx.sound(end, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.2, 0.6);
+            Fx.sound(end, Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1.4, 0.7); // 칼을 거두는 소리
         });
         later(19, cast, () -> burstMarked(cast.times(0.4), struck));
     }
@@ -128,8 +130,8 @@ final class SwordArts extends Arts {
             if (time % 6 == 0 && time < 60) {
                 Fx.ring(player.getLocation().add(0, 0.2, 0), 2.2, 10, point ->
                         Fx.drift(point, Particle.CLOUD, point.toVector().subtract(player.getLocation().toVector()).setY(0.15).multiply(0.14)));
-                Fx.sound(center, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.8);
-                Fx.sound(center, Sound.ENTITY_BREEZE_SLIDE, 0.6, 1.4);
+                Fx.sound(center, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.8 + time * 0.008); // 점점 빨라지듯 높아진다
+                Fx.sound(center, Sound.ENTITY_BREEZE_SHOOT, 0.5, 0.9 + time * 0.01);
                 hitAround(cast, center, 4.5);
             }
             return true;
@@ -149,6 +151,7 @@ final class SwordArts extends Arts {
             strokes.wave(target.getLocation(), 2, 4, cast.color());
             visuals.debris(target.getLocation(), 4, 0.6, 0.8);
             Fx.sound(target.getLocation(), Sound.ITEM_MACE_SMASH_AIR, 0.9, 0.8);
+            Fx.sound(target.getLocation(), Sound.BLOCK_HEAVY_CORE_BREAK, 1, 0.7);
         }
     }
 
@@ -165,7 +168,8 @@ final class SwordArts extends Arts {
         });
         visuals.debris(center, 14, 2, 1);
         Fx.ring(center.clone().add(0, 0.2, 0), 2.4, 24, dust(center));
-        Fx.sound(center, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1, 0.9);
+        Fx.sound(center, Sound.ITEM_MACE_SMASH_GROUND, 1.2, 0.8);
+        Fx.sound(center, Sound.BLOCK_DEEPSLATE_BREAK, 1.2, 0.5);
         for (LivingEntity target : hitAround(cast, center, 3.2)) {
             Fx.push(target, player.getLocation(), 0.3, 0.65);
         }
@@ -241,8 +245,12 @@ final class SwordArts extends Arts {
             dust(at).at(at.clone().add(0, 0.5, 0));
             Fx.particle(at.clone().add(0, 0.4, 0), Particle.LAVA, 4, 0.4, 0);
             Fx.particle(at.clone().add(0, 0.8, 0), Particle.EXPLOSION, 1, 0.5, 0);
-            Fx.sound(at, Sound.BLOCK_DEEPSLATE_BREAK, 1, 0.6);
-            Fx.sound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.4, 1.3);
+            if (step[0] % 2 == 0) {
+                Fx.sound(at, Sound.BLOCK_DEEPSLATE_BREAK, 1.2, 0.5 + step[0] * 0.02);
+            }
+            if (step[0] % 4 == 1) {
+                Fx.sound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.5, 0.8 + step[0] * 0.03);
+            }
             for (LivingEntity target : Targets.around(player, at.clone().add(0, 0.8, 0), 2.2)) {
                 if (done.add(target)) {
                     hit(cast, target);
@@ -280,6 +288,7 @@ final class SwordArts extends Arts {
             visuals.lightning(ground.clone().add(Fx.forward(player).multiply(4)), true);
             visuals.debris(ground, 12, 3, 1);
             Fx.sound(ground, Sound.BLOCK_ANVIL_LAND, 0.8, 0.5);
+            Fx.sound(ground, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1, 0.7);
         });
         strokes.circle(player::getLocation, 3.4, 150, cast.color());
         int[] tick = {0};

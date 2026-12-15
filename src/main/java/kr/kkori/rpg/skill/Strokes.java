@@ -2,6 +2,7 @@ package kr.kkori.rpg.skill;
 
 import org.bukkit.Location;
 import org.bukkit.Particle;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
@@ -150,10 +151,12 @@ final class Strokes {
         }
     }
 
-    /** 사방으로 흩어지는 조각 */
+    /** 사방으로 흩어지는 조각. 세게 터질수록 바깥에서 시작해, 한가운데에 선 사람의 시야를 덮지 않는다. */
     void burst(Location at, Particle particle, int count, double speed) {
+        double gap = Math.min(1.6, speed * 3.2);
         for (int i = 0; i < count; i++) {
-            Fx.drift(at, particle, ball(i, count, Math.random() * Math.TAU).multiply(speed * Fx.random(0.6, 1.1)));
+            Vector out = ball(i, count, Math.random() * Math.TAU);
+            Fx.drift(at.clone().add(out.clone().multiply(gap)), particle, out.multiply(speed * Fx.random(0.6, 1.1)));
         }
     }
 
@@ -188,10 +191,108 @@ final class Strokes {
         int[] tick = {0};
         Fx.repeat(plugin, ticks, () -> {
             double away = radius * ++tick[0] / ticks;
-            Fx.ring(low, away, points(Math.TAU * away, 0.32), point -> dot(point, color.core(), color.main(), 1.2));
-            Fx.ring(low, away * 0.88, points(Math.TAU * away, 0.5), point -> dot(point, color.main(), color.deep(), 1.5));
+            double gap = Math.max(0.32, away * 0.085); // 큰 충격파는 알갱이를 키우고 수를 줄인다
+            Fx.ring(low, away, points(Math.TAU * away, gap), point -> dot(point, color.core(), color.main(), 1 + gap * 0.7));
+            Fx.ring(low, away * 0.88, points(Math.TAU * away, gap * 1.6), point -> dot(point, color.main(), color.deep(), 1.3 + gap * 0.7));
             return true;
         });
+    }
+
+    /** 땅에서 하늘까지 치솟는 빛줄기 */
+    void pillar(Location ground, double height, double radius, int ticks, Palette color) {
+        int[] tick = {0};
+        Fx.repeat(plugin, ticks, () -> {
+            double wide = radius * (1 - (double) tick[0]++ / ticks * 0.6);
+            for (double up = 0; up < height; up += 0.45) {
+                double angle = Fx.random(0, Math.TAU);
+                dot(spoke(ground, angle, wide).add(0, up + Fx.random(0, 0.4), 0), color.core(), color.main(), 2.4);
+                dot(spoke(ground, angle + 2, wide * 0.4).add(0, up + Fx.random(0, 0.4), 0), 0xFFFFFF, color.core(), 2.8);
+            }
+            return true;
+        });
+    }
+
+    /** 땅을 이루는 블록의 부스러기가 솟구친다. */
+    void rubble(Location ground, int count, double radius) {
+        BlockData block = Visuals.ground(ground);
+        Fx.ring(ground.clone().add(0, 0.2, 0), radius, count, point -> {
+            point.getWorld().spawnParticle(Particle.BLOCK, point, 6, 0.4, 0.3, 0.4, 0.2, block);
+            point.getWorld().spawnParticle(Particle.DUST_PILLAR, point, 4, 0.3, 0, 0.3, 0.4, block);
+        });
+    }
+
+    // 모이고 뿜는 빛
+
+    /** 빛 구슬의 한순간 */
+    void orb(Location center, double radius, int points, Palette color) {
+        double turn = Math.random() * Math.TAU;
+        for (int i = 0; i < points; i++) {
+            dot(center.clone().add(ball(i, points, turn).multiply(radius)), i % 3 == 0 ? 0xFFFFFF : color.core(), color.main(),
+                    0.9 + radius * 0.5);
+        }
+        Fx.glow(center, 0xFFFFFF, color.core(), Math.min(4, 1 + radius), 2, radius * 0.3);
+    }
+
+    /** 둘레의 조각이 center로 빨려 든다. */
+    void inhale(Location center, double radius, Particle particle, int count) {
+        for (int i = 0; i < count; i++) {
+            Vector away = ball(i, count, Math.random() * Math.TAU).multiply(radius * Fx.random(0.7, 1.1));
+            Fx.drift(center.clone().add(away), particle, away.clone().multiply(-0.065));
+        }
+    }
+
+    /** 곧게 뿜어져 나가는 굵은 빛의 한순간. 매 틱 부르면 세 줄기가 감기며 뻗는다. */
+    void beam(Location from, Location to, double radius, int time, Palette color) {
+        Vector line = to.toVector().subtract(from.toVector());
+        double length = line.length();
+        Frame frame = Frame.of(line);
+        for (double along = 0; along < length; along += 0.4) {
+            double wide = radius * Math.min(1, 0.35 + along / length);
+            Fx.glow(frame.at(from, 0, 0, along), 0xFFFFFF, color.core(), 1.6 + radius, 1, wide * 0.25);
+            for (int strand = 0; strand < 3; strand++) {
+                double angle = along * 0.9 - time * 0.8 + Math.TAU * strand / 3;
+                dot(frame.at(from, Math.cos(angle) * wide, Math.sin(angle) * wide, along), color.main(), color.deep(), 1.7);
+            }
+            if (Math.random() < 0.3) {
+                Fx.drift(frame.at(from, Fx.random(-wide, wide), Fx.random(-wide, wide), along), Particle.ELECTRIC_SPARK,
+                        frame.direction(0, 0, 4));
+            }
+        }
+    }
+
+    /** 하늘에서 소용돌이치는 먹구름의 한순간 */
+    void clouds(Location center, double radius, int time, int color) {
+        for (int i = 0; i < 12; i++) {
+            double away = radius * Math.sqrt((i + Math.random()) / 12);
+            double angle = time * 0.06 + away * 0.55 + Math.TAU * (i % 3) / 3;
+            Fx.glow(spoke(center, angle, away).add(0, Fx.random(-0.5, 0.5), 0), color, 0x0A0E18, 4, 1, 0.5);
+            if (i % 4 == 0) {
+                Fx.particle(spoke(center, angle + 0.5, away), Particle.CLOUD, 1, 0.4, 0.02);
+            }
+        }
+    }
+
+    /** 아래를 겨눈 거대한 빛의 검. tip이 칼끝이다. */
+    void sword(Location tip, double length, double turn, Palette color) {
+        Frame frame = new Frame(new Vector(Math.cos(turn), 0, Math.sin(turn)), new Vector(-Math.sin(turn), 0, Math.cos(turn)), new Vector(0, 1, 0));
+        double blade = length * 0.72;
+        for (double up = 0; up < blade; up += 0.3) {
+            double wide = length * 0.075 * Math.min(1, up / (length * 0.16));
+            for (int way : new int[] {-1, 1}) {
+                Fx.drift(frame.at(tip, way * wide, up, 0), Particle.ELECTRIC_SPARK, new Vector());
+                dot(frame.at(tip, way * wide * 0.6, up, 0), color.main(), color.deep(), 1.6);
+            }
+            dot(frame.at(tip, 0, up, 0), 0xFFFFFF, color.core(), 1.6);
+        }
+        for (double side = -1; side <= 1; side += 0.08) { // 양 끝이 치켜 올라간 코등이
+            Location guard = frame.at(tip, side * length * 0.17, blade + side * side * length * 0.05, 0);
+            dot(guard, color.core(), color.main(), 1.8);
+            Fx.drift(guard, Particle.ELECTRIC_SPARK, new Vector());
+        }
+        for (double up = blade; up < length; up += 0.25) {
+            dot(frame.at(tip, 0, up, 0), color.main(), color.deep(), 1.8);
+        }
+        orb(frame.at(tip, 0, length, 0), length * 0.03, 6, color);
     }
 
     // 진과 소용돌이
@@ -280,7 +381,7 @@ final class Strokes {
                 for (int corner = 0; corner < 6; corner++) {
                     double a = Math.PI / 6 + Math.PI / 3 * corner;
                     double b = a + Math.PI / 3;
-                    trace(6, turn[0], 3, along -> {
+                    trace(6, turn[0], 4, along -> {
                         double x = cell[0] + (Math.cos(a) * (1 - along) + Math.cos(b) * along) * 0.92;
                         double z = cell[1] + (Math.sin(a) * (1 - along) + Math.sin(b) * along) * 0.92;
                         double down = Math.min(1, Math.hypot(x, z) / far) * Math.PI / 2;
@@ -333,12 +434,14 @@ final class Strokes {
      * path를 따라 나는 용의 몸. 지나간 자리의 비늘이 천천히 흩어져 긴 몸통으로 보인다.
      *
      * @param path 시간(틱)에 따른 머리의 위치
-     * @param head 매 틱 머리의 위치와 나아가는 방향을 받는다
+     * @param head 매 틱 몸의 맨 앞과 나아가는 속도를 받는다
      */
     void dragon(DoubleFunction<Location> path, int ticks, double size, Palette color, HeadAction head) {
-        int[] tick = {0};
+        int[] tick = {0, 0};
         Fx.repeat(plugin, ticks, () -> {
-            for (double step = 0; step < 1; step += 0.25) {
+            double far = path.apply(tick[0] + 1).distance(path.apply(tick[0]));
+            int rings = Math.clamp((int) Math.ceil(far / (size * 0.35)), 1, 4);
+            for (double step = 0; step < 1; step += 1.0 / rings) {
                 double time = tick[0] + step;
                 Location at = path.apply(time);
                 Vector ahead = path.apply(time + 0.3).toVector().subtract(at.toVector());
@@ -346,10 +449,12 @@ final class Strokes {
                     continue;
                 }
                 Frame frame = Frame.of(ahead);
-                scales(at, frame, size, (tick[0] * 4 + (int) (step * 4)) % 2 == 0, color);
-                if (step == 0) {
-                    head.at(at, frame.front());
-                }
+                scales(at, frame, size, tick[1]++ % 2 == 0, color);
+            }
+            Location at = path.apply(tick[0] + 1);
+            Vector speed = path.apply(tick[0] + 2).toVector().subtract(at.toVector());
+            if (speed.lengthSquared() > 1e-6) {
+                head.at(at, speed);
             }
             tick[0]++;
             return true;
@@ -358,7 +463,8 @@ final class Strokes {
 
     interface HeadAction {
 
-        void at(Location head, Vector direction);
+        /** @param speed 한 틱에 나아가는 거리와 방향 */
+        void at(Location head, Vector speed);
     }
 
     private static void scales(Location at, Frame frame, double size, boolean dark, Palette color) {
@@ -383,7 +489,30 @@ final class Strokes {
      * @param flap 날개 끝의 높이. 양수면 위로 든다.
      */
     void bird(Location at, Vector forward, double flap, double size, Palette color) {
+        bird(at, forward, new Vector(), flap, size, color);
+    }
+
+    /** @param speed 한 틱에 나아가는 거리와 방향. 흰 불꽃의 테두리가 함께 움직인다. */
+    void bird(Location at, Vector forward, Vector speed, double flap, double size, Palette color) {
         Frame frame = Frame.of(forward);
+        Vector drift = speed.clone().multiply(4);
+        for (int way : new int[] {-1, 1}) { // 날개 앞자락과 깃 끝의 흰 불꽃
+            for (double along = 0; along <= 1; along += 0.06 / Math.max(1, size * 0.7)) {
+                double out = along * 3.3 * size;
+                double up = (Math.sin(along * 2.1) * 0.7 + flap * along * along) * size;
+                double back = -along * along * 1.1 * size;
+                Fx.drift(frame.at(at, way * out, up + 0.08 * size, back + 0.08 * size), Particle.ELECTRIC_SPARK, drift);
+                if ((int) (along * 100) % 3 == 0) {
+                    double feather = (0.5 + Math.sin(along * Math.PI * 0.85) * 1.3) * size;
+                    Fx.drift(frame.at(at, way * (out + feather * 0.15), up - feather * 0.45, back - feather * 0.75), Particle.FLAME,
+                            frame.direction(way * 0.02, 0.01, -0.06));
+                }
+            }
+            Fx.drift(frame.at(at, way * 0.13 * size, 0.92 * size, 1.45 * size), Particle.SOUL_FIRE_FLAME, frame.direction(0, 0.03, -0.05));
+        }
+        for (double beak = 0; beak < 0.5; beak += 0.08) {
+            Fx.drift(frame.at(at, 0, (0.82 - beak * 0.35) * size, (1.5 + beak) * size), Particle.ELECTRIC_SPARK, drift);
+        }
         for (int way : new int[] {-1, 1}) {
             for (double along = 0.06; along <= 1; along += 0.07) {
                 double out = along * 3.3 * size;

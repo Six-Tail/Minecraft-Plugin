@@ -140,7 +140,8 @@ final class RangedArts extends Arts {
             strokes.wave(ground, radius * 1.2, 5, Palette.FLAME);
             visuals.debris(ground, (int) (radius * 2.5), radius / 2.5, 0.8);
         }
-        Fx.sound(center, Sound.ENTITY_GENERIC_EXPLODE, 1, 1);
+        Fx.sound(center, Sound.ENTITY_GENERIC_EXPLODE, 0.9, 1.1);
+        Fx.sound(center, Sound.ITEM_FIRECHARGE_USE, 0.8, 0.6);
     }
 
     void arrowRain(Cast cast) {
@@ -162,7 +163,9 @@ final class RangedArts extends Arts {
             visuals.later(6, () -> {
                 Fx.glow(point.clone().add(0, 0.2, 0), cast.color().main(), cast.color().deep(), 1.2, 4, 0.25);
                 strokes.burst(point.clone().add(0, 0.2, 0), Particle.CLOUD, 3, 0.15);
-                Fx.sound(point, Sound.ENTITY_ARROW_HIT, 0.4, 1.2);
+                if (Math.random() < 0.2) { // 모두 울리면 한 덩어리로 뭉개진다
+                    Fx.sound(point, Sound.ENTITY_ARROW_HIT, 0.7, Fx.random(1, 1.4));
+                }
             });
         });
         later(50, cast, () -> { // 하늘의 진이 거대한 화살이 되어 떨어진다
@@ -178,7 +181,9 @@ final class RangedArts extends Arts {
     }
 
     void magicBolt(Cast cast) {
-        Fx.sound(cast.player().getLocation(), Sound.ENTITY_ILLUSIONER_CAST_SPELL, 0.5, 1.8);
+        // 평타처럼 자주 쓰므로 여운이 짧은 소리만 쓴다
+        Fx.sound(cast.player().getLocation(), Sound.ENTITY_BREEZE_SHOOT, 0.45, 1.9);
+        Fx.sound(cast.player().getLocation(), Sound.BLOCK_AMETHYST_BLOCK_PLACE, 0.8, 1.3);
         Location eye = cast.player().getEyeLocation();
         Frame frame = Frame.of(eye.getDirection());
         strokes.hoop(eye.clone().add(eye.getDirection().multiply(1.6)), eye.getDirection(), 0.7, cast.color());
@@ -193,6 +198,7 @@ final class RangedArts extends Arts {
         }, (end, target) -> {
             strokes.hoop(end, frame.front(), 0.9, cast.color());
             strokes.burst(end, Particle.END_ROD, 8, 0.18);
+            Fx.sound(end, Sound.BLOCK_AMETHYST_BLOCK_BREAK, 0.6, 1.5);
             Fx.particle(end, Particle.ENCHANTED_HIT, 14, 0.15, 0.4);
             if (target != null) {
                 hit(cast, target);
@@ -262,7 +268,7 @@ final class RangedArts extends Arts {
                 double near = 6.5 * (1 - (double) tick[0] / fall);
                 Fx.ring(ground.clone().add(0, 0.2, 0), near + 0.5, 36, point ->
                         Fx.glow(point, cast.color().core(), cast.color().main(), 1.5, 1, 0));
-                Fx.sound(ground, Sound.BLOCK_NOTE_BLOCK_BASEDRUM, 1, 0.6 + tick[0] * 0.03);
+                Score.pulse(ground, cast.color(), (double) tick[0] / fall);
             }
             at.add(step);
             rock.moveTo(at);
@@ -272,7 +278,6 @@ final class RangedArts extends Arts {
 
     private void land(Cast cast, Location ground) {
         climax(cast, ground, 8, 5);
-        Fx.sound(ground, Sound.ENTITY_DRAGON_FIREBALL_EXPLODE, 1.4, 0.6);
         Fx.ring(ground, 3.2, 12, point -> { // 튀어나온 바위가 구덩이의 테두리처럼 선다
             Vector lean = point.toVector().subtract(ground.toVector()).normalize().multiply(0.8);
             Material rock = Math.random() < 0.5 ? Material.MAGMA_BLOCK : Material.BLACKSTONE;
@@ -328,7 +333,6 @@ final class RangedArts extends Arts {
             Fx.ring(center, 4, 12, point -> point.getWorld().spawnParticle(Particle.BLOCK, point, 14, 0.6, 0.6, 0.6, 0.2,
                     Material.BLUE_ICE.createBlockData()));
             strokes.burst(center, Particle.SNOWFLAKE, 60, 0.5);
-            Fx.sound(center, Sound.BLOCK_GLASS_BREAK, 1.4, 0.5);
             for (LivingEntity target : hitAround(cast.times(0.6), center, 7.5)) {
                 freeze(target);
             }
