@@ -30,6 +30,7 @@ import kr.kkori.rpg.skill.SkillListener;
 import kr.kkori.rpg.skill.SkillSettings;
 import kr.kkori.rpg.skill.Visuals;
 import kr.kkori.rpg.skill.WeaponAura;
+import kr.kkori.rpg.training.TrainingBots;
 import kr.kkori.rpg.ui.ExpBar;
 import kr.kkori.rpg.ui.Glyphs;
 import kr.kkori.rpg.ui.Hud;
@@ -64,6 +65,7 @@ public class RpgPlugin extends JavaPlugin {
     private DamageNumbers damageNumbers;
     private HealthBars healthBars;
     private Visuals visuals;
+    private TrainingBots bots;
 
     @Override
     public void onEnable() {
@@ -133,7 +135,10 @@ public class RpgPlugin extends JavaPlugin {
         register("데미지스킨", menus);
         register("강화", menus);
         register("스킬", menus);
-        register("rpg", new AdminCommand(growth, gearDrops, skillBook));
+        bots = new TrainingBots(this);
+        bots.start();
+        listen(bots);
+        register("rpg", new AdminCommand(growth, gearDrops, skillBook, bots));
     }
 
     @Override
@@ -154,6 +159,9 @@ public class RpgPlugin extends JavaPlugin {
         }
         if (visuals != null) {
             visuals.removeAll();
+        }
+        if (bots != null) {
+            bots.removeAll();
         }
         if (resourcePack != null) {
             resourcePack.close();

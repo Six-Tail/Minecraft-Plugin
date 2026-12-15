@@ -7,6 +7,7 @@ import kr.kkori.rpg.gear.Rarity;
 import kr.kkori.rpg.gear.WeaponKind;
 import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.skill.SkillBook;
+import kr.kkori.rpg.training.TrainingBots;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -23,14 +24,18 @@ import java.util.stream.Stream;
 /** /rpg - 관리자 명령어. 권한은 plugin.yml에서 검사하며 접속 중인 플레이어만 대상이다. */
 public final class AdminCommand implements TabExecutor {
 
+    private static final String REMOVE = "제거";
+
     private final Growth growth;
     private final GearDrops gear;
     private final SkillBook skills;
+    private final TrainingBots bots;
 
-    public AdminCommand(Growth growth, GearDrops gear, SkillBook skills) {
+    public AdminCommand(Growth growth, GearDrops gear, SkillBook skills, TrainingBots bots) {
         this.growth = growth;
         this.gear = gear;
         this.skills = skills;
+        this.bots = bots;
     }
 
     @Override
@@ -38,6 +43,10 @@ public final class AdminCommand implements TabExecutor {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("cooldown") && args.length == 1 && sender instanceof Player player) {
             clearCooldowns(sender, player);
+            return true;
+        }
+        if (sub.equals("bot") && args.length <= 2) {
+            bot(sender, args.length == 2 ? args[1] : "1");
             return true;
         }
         int expected = switch (sub) {
@@ -70,6 +79,26 @@ public final class AdminCommand implements TabExecutor {
     private void clearCooldowns(CommandSender sender, Player target) {
         skills.clearCooldowns(target);
         Text.send(sender, Text.OK + "%s님의 스킬 대기시간을 초기화했습니다.", target.getName());
+    }
+
+    private void bot(CommandSender sender, String text) {
+        if (text.equals(REMOVE)) {
+            Text.send(sender, Text.OK + "훈련용 봇 %s명을 없앴습니다.", bots.removeAll());
+            return;
+        }
+        int count = positive(text);
+        if (count == 0 || count > TrainingBots.MAX_AT_ONCE) {
+            Text.send(sender, Text.FAIL + "1~%s 사이의 숫자나 '%s'를 입력하세요.", TrainingBots.MAX_AT_ONCE, REMOVE);
+        } else if (!(sender instanceof Player player)) {
+            Text.send(sender, Text.FAIL + "게임 안에서만 소환할 수 있습니다.");
+        } else {
+            int summoned = bots.summon(player, count);
+            if (summoned == 0) {
+                Text.send(sender, Text.FAIL + "봇이 너무 많습니다. /rpg bot %s로 먼저 없애 주세요.", REMOVE);
+            } else {
+                Text.send(sender, Text.OK + "훈련용 봇 %s명을 소환했습니다.", summoned);
+            }
+        }
     }
 
     private void giveGear(CommandSender sender, Player target, String name, String weapon) {
@@ -157,6 +186,7 @@ public final class AdminCommand implements TabExecutor {
                         "fieldexp <플레이어> <분야> <경험치> - 분야 경험치 지급",
                         "gear <플레이어> <등급> [무기] - 장비 지급",
                         "cooldown [플레이어] - 스킬 대기시간 초기화",
+                        "bot [마릿수|제거] - 훈련용 봇 소환과 제거",
                         "reset <플레이어> - 스탯과 특성 초기화")
                 .forEach(line -> Text.send(sender, "  <#FFD76A>/%s <white>%s", label, line));
     }
@@ -164,8 +194,8 @@ public final class AdminCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         Stream<String> candidates = switch (args.length) {
-            case 1 -> Stream.of("level", "exp", "field", "fieldexp", "gear", "cooldown", "reset");
-            case 2 -> Bukkit.getOnlinePlayers().stream().map(Player::getName);
+            case 1 -> Stream.of("level", "exp", "field", "fieldexp", "gear", "cooldown", "bot", "reset");
+            case 2 -> args[0].equals("bot") ? Stream.of(REMOVE, "1", "3", "5") : Bukkit.getOnlinePlayers().stream().map(Player::getName);
             case 3 -> args[0].startsWith("field") ? MenuCommands.labels().stream()
                     : args[0].equals("gear") ? rarities().stream() : Stream.empty();
             case 4 -> args[0].equals("gear") ? weapons().stream() : Stream.empty();

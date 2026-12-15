@@ -10,6 +10,7 @@ import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.Stat;
 import kr.kkori.rpg.profile.Talent;
 import kr.kkori.rpg.skill.Passives;
+import kr.kkori.rpg.training.TrainingBots;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -90,7 +91,7 @@ public final class CombatListener implements Listener {
         Profile profile = profiles.get(attacker.getUniqueId());
         double percent = settings.effect(profile, melee ? Talent.FURY : Talent.MARKSMAN)
                 + gear.of(attacker, weapon, GearStat.ATTACK) + passives.attack(attacker, weapon, event.getEntity());
-        if (event.getEntity() instanceof Enemy) {
+        if (event.getEntity() instanceof Enemy || TrainingBots.isBot(event.getEntity())) {
             percent += settings.bonus(profile, Field.COMBAT);
         }
         if (!melee) {

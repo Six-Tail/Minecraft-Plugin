@@ -1,5 +1,6 @@
 package kr.kkori.rpg.skill;
 
+import kr.kkori.rpg.training.TrainingBots;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.entity.ArmorStand;
@@ -31,9 +32,10 @@ final class Targets {
         return !(entity instanceof Tameable pet && pet.isTamed() && player.getUniqueId().equals(pet.getOwnerUniqueId()));
     }
 
-    /** 몬스터이거나 나를 공격 중인 대상 */
+    /** 몬스터이거나 나를 공격 중인 대상. 훈련용 봇도 몬스터로 본다. */
     static boolean isHostile(Player player, Entity entity) {
-        return canHit(player, entity) && (entity instanceof Enemy || entity instanceof Mob mob && player.equals(mob.getTarget()));
+        return canHit(player, entity) && (entity instanceof Enemy || TrainingBots.isBot(entity)
+                || entity instanceof Mob mob && player.equals(mob.getTarget()));
     }
 
     static List<LivingEntity> around(Player player, Location center, double radius) {

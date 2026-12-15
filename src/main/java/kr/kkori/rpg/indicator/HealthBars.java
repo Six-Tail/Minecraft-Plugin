@@ -1,6 +1,7 @@
 package kr.kkori.rpg.indicator;
 
 import kr.kkori.rpg.Text;
+import kr.kkori.rpg.training.TrainingBots;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -120,10 +121,10 @@ public final class HealthBars implements Listener {
         bar.ticksLeft = Math.max(bar.ticksLeft, ticks);
     }
 
-    /** 보스는 전용 보스바가 있고, 투명한 대상은 위치가 드러나면 안 되므로 제외한다. */
+    /** 보스는 전용 보스바가 있고, 훈련용 봇은 피해 기록이 떠 있고, 투명한 대상은 위치가 드러나면 안 되므로 제외한다. */
     private static boolean canShow(LivingEntity entity) {
         return entity.isValid() && !entity.isDead() && !entity.isInvisible() && !(entity instanceof Player)
-                && !(entity instanceof ArmorStand) && !(entity instanceof Boss);
+                && !(entity instanceof ArmorStand) && !(entity instanceof Boss) && !TrainingBots.isBot(entity);
     }
 
     private static Location above(LivingEntity entity) {
