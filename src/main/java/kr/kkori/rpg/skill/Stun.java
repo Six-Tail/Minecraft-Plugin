@@ -1,7 +1,7 @@
 package kr.kkori.rpg.skill;
 
+import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
-import kr.kkori.rpg.training.TrainingBots;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -30,17 +30,24 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.entity.EntityTeleportEvent;
+import org.bukkit.event.entity.EntityToggleGlideEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 궁극기 범위 안의 적이 빠져나가지 못하게 하는 기절. 몬스터는 그 자리에 멈추고, 플레이어는 걷거나 뛰거나 공격할 수 없다.
@@ -50,18 +57,26 @@ public final class Stun implements Listener {
 
     /** 멈춰 둔 몬스터의 표시. 서버가 갑자기 꺼져도 다시 불러올 때 풀어 준다. */
     private static final String TAG = "kkori_stunned";
+    private static final Set<TeleportCause> ESCAPES = EnumSet.of(TeleportCause.ENDER_PEARL, TeleportCause.CONSUMABLE_EFFECT,
+            TeleportCause.NETHER_PORTAL, TeleportCause.END_PORTAL, TeleportCause.END_GATEWAY);
     private static final int STAR_COLOR = 0xFFE27A;
     /** 멈춘 몬스터가 한 틱에 내려앉는 높이 */
     private static final double[] SINKS = {0.4, 0.1};
+    /** 힘으로 움직이는 대상이 밀려나도 되돌리지 않는 거리. 플레이어는 자주 되돌리면 화면이 튀므로 조금 넉넉하다. */
+    private static final double SLACK = 0.3;
+    private static final double PLAYER_SLACK = 1;
 
     private static final class Daze {
 
         private int end;
         /** 이 기절 때문에 멈춘 몬스터인지. 원래 움직이지 않던 몬스터는 풀 때도 그대로 둔다. */
         private final boolean halted;
+        /** 벗어나면 되돌아오는 자리 */
+        private Location anchor;
 
-        private Daze(boolean halted) {
+        private Daze(boolean halted, Location anchor) {
             this.halted = halted;
+            this.anchor = anchor;
         }
     }
 
@@ -69,6 +84,8 @@ public final class Stun implements Listener {
     private final NamespacedKey key;
     private final boolean players;
     private final Map<LivingEntity, Daze> dazes = new HashMap<>();
+    /** 직접 옮기고 있는지 */
+    private boolean moving;
 
     Stun(Plugin plugin) {
         this.plugin = plugin;
@@ -90,7 +107,9 @@ public final class Stun implements Listener {
         }
         Daze daze = dazes.get(target);
         if (daze == null) {
-            daze = new Daze(target instanceof Mob mob && mob.hasAI());
+            target.leaveVehicle();
+            target.getPassengers().stream().filter(Player.class::isInstance).forEach(target::removePassenger);
+            daze = new Daze(target instanceof Mob mob && mob.hasAI(), target.getLocation());
             dazes.put(target, daze);
             if (daze.halted) {
                 target.addScoreboardTag(TAG);
@@ -120,15 +139,24 @@ public final class Stun implements Listener {
         Daze daze = dazes.get(target);
         if (daze == null || !daze.halted) {
             target.setVelocity(way);
+            if (daze != null) {
+                daze.anchor = target.getLocation().add(way);
+            }
             return;
         }
         for (double step : new double[] {0, 1.05}) { // 한 칸짜리 턱은 넘는다
             Location to = target.getLocation().add(way.getX(), step, way.getZ());
             if (!target.collidesAt(to)) {
-                target.teleport(to);
+                move(target, to);
                 return;
             }
         }
+    }
+
+    private void move(LivingEntity target, Location to) {
+        moving = true;
+        target.teleport(to);
+        moving = false;
     }
 
     private void tick() {
@@ -144,15 +172,30 @@ public final class Stun implements Listener {
                 if (target instanceof Creeper creeper) {
                     creeper.setFuseTicks(0); // 멈춰 있어도 심지는 계속 탄다
                 }
+            } else {
+                bind(target, entry.getValue().anchor);
             }
-            if (now % 2 == 0 && !TrainingBots.isBot(target)) {
+            if (now % 2 == 0) {
                 stars(target, now);
             }
         }
     }
 
+    /** 미끄러지거나 밀려나 벗어난 플레이어와 훈련용 봇을 되돌린다. 떨어지는 것은 막지 않는다. */
+    private void bind(LivingEntity target, Location anchor) {
+        Location at = target.getLocation();
+        double x = at.getX() - anchor.getX();
+        double z = at.getZ() - anchor.getZ();
+        double slack = target instanceof Player ? PLAYER_SLACK : SLACK;
+        if (at.getWorld() == anchor.getWorld() && x * x + z * z > slack * slack) {
+            at.setX(anchor.getX());
+            at.setZ(anchor.getZ());
+            move(target, at);
+        }
+    }
+
     /** 공중에서 멈추면 떠 있게 되므로 천천히 내려앉힌다. */
-    private static void sink(LivingEntity target) {
+    private void sink(LivingEntity target) {
         if (target instanceof Flying || target instanceof Blaze || target instanceof Vex || target instanceof Bee || target instanceof Bat
                 || target instanceof Allay || target instanceof Parrot || target instanceof Breeze || target instanceof Wither
                 || target instanceof EnderDragon || !target.hasGravity() || target.isInWater() || target.isInsideVehicle()) {
@@ -161,7 +204,7 @@ public final class Stun implements Listener {
         for (double depth : SINKS) {
             Location below = target.getLocation().subtract(0, depth, 0);
             if (!target.collidesAt(below)) {
-                target.teleport(below);
+                move(target, below);
                 return;
             }
         }
@@ -216,6 +259,50 @@ public final class Stun implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         release(event.getPlayer());
+    }
+
+    /** 여러 번 맞는 동안 조금씩 밀려나지 않게 한다. 마지막 일격이 날리는 힘은 따로 주므로 그대로다. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onKnockback(EntityKnockbackEvent event) {
+        if (isStunned(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** 엔더맨이나 셜커처럼 스스로 순간이동하는 것을 막는다. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onTeleport(EntityTeleportEvent event) {
+        if (!moving && isStunned(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** 미리 던져 둔 엔더 진주 등으로 빠져나가지 못하게 한다. 명령어로 옮기는 것은 막지 않는다. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onTeleport(PlayerTeleportEvent event) {
+        Daze daze = moving ? null : dazes.get(event.getPlayer());
+        if (daze == null) {
+            return;
+        }
+        if (ESCAPES.contains(event.getCause())) {
+            event.setCancelled(true);
+        } else {
+            daze.anchor = event.getTo();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onMount(EntityMountEvent event) {
+        if (isStunned(event.getEntity()) || isStunned(event.getMount())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onGlide(EntityToggleGlideEvent event) {
+        if (event.isGliding() && isStunned(event.getEntity())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

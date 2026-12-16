@@ -11,6 +11,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -26,8 +27,10 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntConsumer;
 
@@ -54,6 +57,8 @@ public final class Cinema implements Listener {
     private static final int LEAD = 5;
     /** 벽에 막혀 당겨졌던 카메라가 한 번에 물러나는 정도 */
     private static final double RELEASE = 0.05;
+    /** 시선에서 이만큼 안에 있으면 화면을 막는다 */
+    private static final double BLOCKING = 0.9;
 
     private record Act(int from, int until, IntConsumer action) {
     }
@@ -68,6 +73,7 @@ public final class Cinema implements Listener {
         private final ItemDisplay camera;
         private final List<Shot> shots = new ArrayList<>();
         private final List<Act> acts = new ArrayList<>();
+        private final Set<Entity> hidden = new HashSet<>();
         private Exit exit;
         private int time;
         /** 궁극기를 쓸 때 누른 Shift를 뗐는지 */
@@ -177,6 +183,35 @@ public final class Cinema implements Listener {
             return index;
         }
 
+        /** 카메라 바로 앞에서 화면을 막는 대상은 보는 사람에게만 잠시 감춘다. */
+        private void clear(Location eye, Vector focus) {
+            Vector way = focus.clone().subtract(eye.toVector());
+            double depth = Math.min(6, way.length() * 0.6);
+            Vector step = way.normalize();
+            Set<Entity> blocking = new HashSet<>();
+            for (double at = 0; at <= depth; at += 1.5) {
+                Location point = eye.clone().add(step.clone().multiply(at));
+                for (LivingEntity entity : point.getNearbyLivingEntities(BLOCKING)) {
+                    if (!Stunt.isStunt(entity) && !entity.equals(player)) {
+                        blocking.add(entity);
+                    }
+                }
+            }
+            hidden.removeIf(entity -> {
+                boolean over = !blocking.contains(entity);
+                if (over) {
+                    player.showEntity(plugin, entity);
+                }
+                return over;
+            });
+            for (Entity entity : blocking) {
+                if (player.canSee(entity)) {
+                    player.hideEntity(plugin, entity);
+                    hidden.add(entity);
+                }
+            }
+        }
+
         private Location place(View view, boolean cut, boolean shaking) {
             World world = home.getWorld();
             Vector back = view.eye().clone().subtract(view.focus());
@@ -189,6 +224,7 @@ public final class Cinema implements Listener {
                 eye.add(Fx.random(-power, power), Fx.random(-power, power), Fx.random(-power, power));
                 direction.add(new Vector(Fx.random(-power, power), Fx.random(-power, power), Fx.random(-power, power)).multiply(0.12));
             }
+            clear(eye, view.focus());
             return eye.setDirection(direction);
         }
 
@@ -198,6 +234,8 @@ public final class Cinema implements Listener {
         }
 
         private void close() {
+            hidden.forEach(entity -> player.showEntity(plugin, entity));
+            hidden.clear();
             if (exit != null) {
                 exit.apply(player);
                 player.getPersistentDataContainer().remove(exitKey);

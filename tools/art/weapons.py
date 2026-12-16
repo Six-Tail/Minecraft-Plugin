@@ -223,8 +223,6 @@ DISPLAYS = {'sword': sword_display(), 'greatsword': sword_display(1.45, 1.1, 7),
 # 강화 빛이 바뀌는 단계. 사방신 무기는 처음부터 빛난다.
 AURA_LEVELS = ((7, 'aura'), (10, 'flame'))
 MYTHIC_AURA_LEVELS = ((0, 'aura'), (7, 'flame'))
-# 시네마틱에서 하늘로 치켜드는 무기. 아이템을 쓰는 동안 이 자세로 보인다.
-RAISED = ('azure_dragon',)
 
 
 def model(name):
@@ -290,12 +288,12 @@ def build():
         save_textured(f'{kind}_icon', source, ICON, 'minecraft:item/generated')
         save_textured(kind, in_hand, HAND, f'kkori:item/weapon/{kind}_pose')
         hand = with_aura(model(kind), kind, glow, MYTHIC_AURA_LEVELS)
-        if kind in RAISED:
-            for name in (kind, *(f'{kind}_{aura_name}' for _, aura_name in MYTHIC_AURA_LEVELS)):
-                save_json({'parent': f'kkori:item/weapon/{name}', 'display': raised_display(DISPLAYS[pose_of])},
-                          KKORI / f'models/item/weapon/{name}_raised.json')
-            hand = {'type': 'minecraft:condition', 'property': 'minecraft:using_item', 'on_false': hand,
-                    'on_true': with_aura(model(f'{kind}_raised'), kind, glow, MYTHIC_AURA_LEVELS, '_raised')}
+        # 시네마틱에서 하늘로 치켜드는 자세. 아이템을 쓰는 동안 보인다
+        for name in (kind, *(f'{kind}_{aura_name}' for _, aura_name in MYTHIC_AURA_LEVELS)):
+            save_json({'parent': f'kkori:item/weapon/{name}', 'display': raised_display(DISPLAYS[pose_of], 180 if pose_of == 'spear' else 74)},
+                      KKORI / f'models/item/weapon/{name}_raised.json')
+        hand = {'type': 'minecraft:condition', 'property': 'minecraft:using_item', 'on_false': hand,
+                'on_true': with_aura(model(f'{kind}_raised'), kind, glow, MYTHIC_AURA_LEVELS, '_raised')}
         save_item_model(KKORI / f'items/weapon/{kind}.json', model(f'{kind}_icon'), hand)
 
     limbs = load('bow')

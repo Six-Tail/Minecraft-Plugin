@@ -293,7 +293,7 @@ final class SwordArts extends Arts {
             Fx.sound(ground, Sound.BLOCK_ANVIL_LAND, 0.8, 0.5);
             Fx.sound(ground, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1, 0.7);
         });
-        strokes.circle(player::getLocation, 3.4, 150, cast.color());
+        strokes.circle(() -> feet(player), 3.4, 150, cast.color());
         int[] tick = {0};
         Fx.repeat(plugin, 160, () -> { // 버티는 동안 몸 둘레를 도는 금빛 고리
             if (cast.isOver()) {
@@ -302,7 +302,7 @@ final class SwordArts extends Arts {
             double angle = tick[0]++ * 0.3;
             for (int i = 0; i < 3; i++) {
                 double turn = angle + Math.TAU * i / 3;
-                Fx.glow(player.getLocation().add(Math.cos(turn) * 1.2, 0.5 + 0.45 * i, Math.sin(turn) * 1.2), cast.color().core(),
+                Fx.glow(feet(player).add(Math.cos(turn) * 1.2, 0.5 + 0.45 * i, Math.sin(turn) * 1.2), cast.color().core(),
                         cast.color().main(), 1.2, 1, 0.02);
             }
             return true;

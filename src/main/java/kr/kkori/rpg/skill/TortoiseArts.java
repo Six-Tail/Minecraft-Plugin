@@ -13,7 +13,6 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 /** 현무의 창의 스킬 */
@@ -84,7 +83,7 @@ final class TortoiseArts extends Arts {
                 for (int i = 0; i < 3; i++) {
                     double turn = tick[0] * 0.12 + Math.TAU * i / 3;
                     Vector out = new Vector(Math.cos(turn), 0, Math.sin(turn));
-                    plate(player.getLocation().add(0, 1, 0).add(out.clone().multiply(1.3)), out, cast.color());
+                    plate(feet(player).add(0, 1, 0).add(out.clone().multiply(1.3)), out, cast.color());
                 }
             }
             return true;
@@ -124,10 +123,13 @@ final class TortoiseArts extends Arts {
         BeastHead head = new BeastHead(BeastHead.TORTOISE, color);
         Frame facing = Frame.of(frame.direction(0, -0.15, -1));
 
-        visuals.sky().storm(start, slam + 30);
+        Location far = frame.at(start, 0, 0, 2.5 + WAVE_TICKS * WAVE_SPEED);
+        Location shore = Visuals.floor(far.clone().add(0, 1.5, 0), 8);
+        GuardianFilms.tidalWave(visuals.cinema(), player, direction, shore == null ? far : shore, first, crash, emerge, slam);
+        visuals.sky().storm(start, slam + 46);
         Fx.sound(start, Sound.BLOCK_BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 1.8, 0.5);
         Fx.sound(start, Sound.AMBIENT_UNDERWATER_EXIT, 1.4, 0.5);
-        strokes.circle(player::getLocation, 5, first, color);
+        strokes.circle(start::clone, 5, first, color);
         snareLine(cast, start, direction, 2.5 + WAVE_TICKS * WAVE_SPEED + 2, 5, slam + 1);
         Scene scene = new Scene(cast)
                 .during(0, first, time -> { // 등 뒤에서 벽처럼 일어서는 바다
@@ -262,6 +264,7 @@ final class TortoiseArts extends Arts {
         BeastHead serpent = new BeastHead(BeastHead.SERPENT, color);
         int close = SANCTUARY_TICKS - 26;
 
+        GuardianFilms.sanctuary(visuals.cinema(), player, frame.front(), SANCTUARY_RADIUS, 24);
         visuals.sky().storm(center, SANCTUARY_TICKS + 30);
         Fx.sound(center, Sound.BLOCK_CONDUIT_ACTIVATE, 1.4, 0.7);
         Fx.sound(center, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 0.9, 0.6);
@@ -295,7 +298,7 @@ final class TortoiseArts extends Arts {
                     for (LivingEntity target : hitAround(cast, middle, SANCTUARY_RADIUS)) {
                         chill(target, 30, 2);
                     }
-                    heal(center);
+                    heal(player, center);
                 })
                 .during(0, SANCTUARY_TICKS, time -> shimmer(center, time, color))
                 .at(close, () -> {
@@ -342,14 +345,17 @@ final class TortoiseArts extends Arts {
         }
     }
 
-    /** 진 안의 플레이어를 모두 회복시킨다. */
-    private static void heal(Location center) {
-        List<Player> players = List.copyOf(center.getNearbyPlayers(SANCTUARY_RADIUS));
+    /** 진 안의 플레이어를 모두 회복시킨다. 쓴 사람이 시네마틱을 보느라 카메라로 나가 있어도 진 안에 있는 것으로 본다. */
+    private void heal(Player caster, Location center) {
+        Set<Player> players = new HashSet<>(center.getNearbyPlayers(SANCTUARY_RADIUS));
+        if (feet(caster).distanceSquared(center) < SANCTUARY_RADIUS * SANCTUARY_RADIUS) {
+            players.add(caster);
+        }
         for (Player player : players) {
             if (!player.isDead()) {
                 double max = StatEffects.maxHealth(player);
                 player.setHealth(Math.min(max, player.getHealth() + max * 0.05));
-                Fx.particle(player.getLocation().add(0, 1.2, 0), Particle.HEART, 2, 0.4, 0);
+                Fx.particle(feet(player).add(0, 1.2, 0), Particle.HEART, 2, 0.4, 0);
             }
         }
     }

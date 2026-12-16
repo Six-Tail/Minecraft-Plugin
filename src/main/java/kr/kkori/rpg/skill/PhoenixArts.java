@@ -113,8 +113,12 @@ final class PhoenixArts extends Arts {
         int impact = dive + 8;
         Set<LivingEntity> swept = new HashSet<>();
 
-        visuals.sky().night(center, impact + 20);
-        strokes.circle(player::getLocation, 3.5, hatch, color);
+        GuardianFilms.phoenix(visuals.cinema(), player, forward, center, egg, sky, time -> time < swoop ? egg.clone()
+                : time < rise ? swoopPath(egg, center, beyond, (time - swoop) / (rise - swoop))
+                : Fx.curve(beyond, beyond.clone().add(forward.clone().multiply(5)).add(0, 8, 0), sky, (time - rise) / (rain - rise)),
+                hatch, swoop, rain, dive, impact);
+        visuals.sky().night(center, impact + 36);
+        strokes.circle(start::clone, 3.5, hatch, color);
         strokes.circle(center::clone, 7, impact, color);
         snare(cast, center::clone, 8.5, impact + 1);
         snareLine(cast, center, forward, 9, 4, rise); // 주작이 스쳐 가는 길
@@ -291,18 +295,20 @@ final class PhoenixArts extends Arts {
     void prepareRebirth(Cast cast) {
         Player player = cast.player();
         Palette color = cast.color();
-        passives.give(player, Passives.Buff.REBIRTH, REBIRTH_TICKS);
-        rebirths.put(player.getUniqueId(), cast);
         Vector forward = Fx.forward(player);
         int crack = 40;
-        Fx.sound(player.getLocation(), Sound.ENTITY_BLAZE_BURN, 1.2, 0.7);
-        Fx.sound(player.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1, 0.8);
-        strokes.circle(player::getLocation, 3.6, crack + 10, color);
-        strokes.circle(player::getLocation, 1.8, REBIRTH_TICKS, color);
-        snare(cast, player::getLocation, 6, crack + 1);
+        Film film = GuardianFilms.rebirth(visuals.cinema(), player, forward, crack);
+        int ready = REBIRTH_TICKS + (film == null ? 0 : film.length()); // 시네마틱을 본 만큼 더 이어진다
+        passives.give(player, Passives.Buff.REBIRTH, ready);
+        rebirths.put(player.getUniqueId(), cast);
+        Fx.sound(feet(player), Sound.ENTITY_BLAZE_BURN, 1.2, 0.7);
+        Fx.sound(feet(player), Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1, 0.8);
+        strokes.circle(() -> feet(player), 3.6, crack + 10, color);
+        strokes.circle(() -> feet(player), 1.8, ready, color);
+        snare(cast, () -> feet(player), 6, crack + 1);
         new Scene(cast)
                 .during(0, crack, time -> { // 알 껍데기가 위아래에서 닫혀 온다
-                    Location chest = player.getLocation().add(0, 1.1, 0);
+                    Location chest = feet(player).add(0, 1.1, 0);
                     double closed = Fx.smooth(time / 24.0);
                     for (int i = 0; i < 26; i++) {
                         double height = Fx.random(-1, 1) * closed;
@@ -316,11 +322,11 @@ final class PhoenixArts extends Arts {
                     }
                     if (time % 10 == 0) {
                         Score.pulse(chest, color, (double) time / crack);
-                        strokes.wave(player.getLocation(), 3 + time * 0.05, 5, color);
+                        strokes.wave(feet(player), 3 + time * 0.05, 5, color);
                     }
                 })
                 .at(crack, () -> {
-                    Location body = player.getLocation();
+                    Location body = feet(player);
                     Location chest = body.clone().add(0, 1.1, 0);
                     strokes.pillar(body, 20, 1.1, 8, color);
                     strokes.nova(chest, 5, 5, color);
@@ -337,27 +343,27 @@ final class PhoenixArts extends Arts {
                 })
                 .during(crack, crack + 34, time -> { // 등 뒤에 돋아 크게 펄럭이는 불의 날개
                     if (time % 2 == 0) {
-                        strokes.bird(player.getLocation().add(0, 1.5 + time * 0.05, 0).subtract(forward.clone().multiply(1.3)), forward,
+                        strokes.bird(feet(player).add(0, 1.5 + time * 0.05, 0).subtract(forward.clone().multiply(1.3)), forward,
                                 Math.sin(time * 0.35) * 1.2, 1.1 + Fx.smooth(time / 12.0) * 0.5, color);
                     }
                     if (time % 9 == 0) {
-                        Fx.sound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.9, 1);
+                        Fx.sound(feet(player), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.9, 1);
                     }
                 })
                 .play();
         int[] tick = {0};
-        Fx.repeat(plugin, REBIRTH_TICKS, () -> {
+        Fx.repeat(plugin, ready, () -> {
             if (cast.isOver() || !passives.has(player, Passives.Buff.REBIRTH)) {
                 return false;
             }
             int time = tick[0]++;
-            Location center = player.getLocation().add(0, 0.2 + time % 40 * 0.05, 0);
+            Location center = feet(player).add(0, 0.2 + time % 40 * 0.05, 0);
             for (int i = 0; i < 3; i++) {
                 double turn = time * 0.35 + Math.TAU * i / 3;
                 Fx.glow(center.clone().add(Math.cos(turn) * 0.9, 0, Math.sin(turn) * 0.9), color.core(), color.main(), 1.2, 1, 0.02);
             }
             if (time % 3 == 0) {
-                Fx.particle(player.getLocation().add(0, 0.2, 0), Particle.FLAME, 1, 0.4, 0.02);
+                Fx.particle(feet(player).add(0, 0.2, 0), Particle.FLAME, 1, 0.4, 0.02);
             }
             return true;
         });
@@ -375,6 +381,7 @@ final class PhoenixArts extends Arts {
         Vector forward = Fx.forward(player);
         Cast cast = rebirths.remove(player.getUniqueId());
         int burst = 26;
+        GuardianFilms.revival(visuals.cinema(), player, forward, burst);
         visuals.sky().night(ground, 80);
         Fx.sound(ground, Sound.BLOCK_BEACON_DEACTIVATE, 1.2, 0.6);
         Fx.sound(ground, Sound.BLOCK_FIRE_EXTINGUISH, 1, 0.6);

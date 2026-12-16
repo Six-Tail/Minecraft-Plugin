@@ -25,6 +25,8 @@ final class TigerArts extends Arts {
     /** 백호 강림에서 뛰어오르는 시간과 하늘에 머무는 시간 */
     private static final int LEAP = 14;
     private static final int HOVER = 30;
+    /** 내려앉은 뒤 물어뜯을 때까지의 시간 */
+    private static final int BITE = 49;
 
     private final Passives passives;
     /** 마지막으로 발톱 자국을 남긴 틱 */
@@ -103,6 +105,9 @@ final class TigerArts extends Arts {
         BeastHead spirit = new BeastHead(BeastHead.TIGER, color);
         Location[] mark = {null};
         LivingEntity prey = prey(player, forward);
+        if (pounce(cast, prey, forward)) {
+            return;
+        }
         player.setVelocity(forward.clone().multiply(0.2).setY(1.25));
         visuals.sky().night(player.getLocation(), 190);
         Fx.sound(player.getLocation(), Sound.ENTITY_BREEZE_JUMP, 1, 0.6);
@@ -163,6 +168,72 @@ final class TigerArts extends Arts {
         });
     }
 
+    /**
+     * 시네마틱으로 볼 때의 백호 강림. 쓴 사람은 땅에서 도끼를 치켜들고, 밤하늘에 나타난 백호가 대신 내리꽂힌다.
+     *
+     * @return 1인칭으로 보여 주어야 하면 false
+     */
+    private boolean pounce(Cast cast, LivingEntity prey, Vector forward) {
+        Player player = cast.player();
+        Palette color = cast.color();
+        Location start = player.getLocation();
+        Location spot = prey == null ? start.clone().add(forward.clone().multiply(7)) : prey.getLocation();
+        Location floor = Visuals.floor(spot.clone().add(0, 0.5, 0), 20);
+        Location goal = floor == null ? spot : floor;
+        Vector flat = goal.toVector().subtract(start.toVector()).setY(0);
+        Vector front = flat.lengthSquared() < 1 ? forward : flat.normalize();
+        Frame frame = Frame.of(front);
+        Location neck = goal.clone().add(front.clone().multiply(3)).add(0, 8, 0);
+        Frame gaze = Frame.of(frame.direction(0, -0.75, -1));
+        double reach = Math.min(3, start.distance(goal) * 0.4); // 가까운 적이면 폭발이 쓴 사람을 덮지 않게 한다
+        int slam = 46;
+        int landing = slam + 8;
+        if (GuardianFilms.descent(visuals.cinema(), player, front, goal, neck, slam, landing, landing + BITE) == null) {
+            return false;
+        }
+        BeastHead spirit = new BeastHead(BeastHead.TIGER, color);
+        Location mouth = gaze.at(neck, 0, 0, 2.5);
+        Vector drop = goal.toVector().subtract(neck.toVector());
+        visuals.sky().night(start, landing + 90);
+        snare(cast, goal::clone, 9, landing + 1);
+        strokes.circle(goal::clone, 7, landing, color);
+        Fx.sound(start, Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1.2, 0.7);
+        Fx.sound(start, Sound.ENTITY_POLAR_BEAR_WARNING, 1.2, 0.8);
+        strokes.wave(start, 5, 5, color);
+        new Scene(cast)
+                .during(LEAP, slam, time -> { // 달빛이 뭉쳐 백호의 머리가 된다
+                    double grown = Fx.smooth(time / 14.0);
+                    spirit.draw(neck, gaze, new Vector(), 1.6 + grown * 2, time < 14 ? 0.1 : Math.min(1, (time - 13) / 4.0));
+                    strokes.inhale(mouth, 6, Particle.END_ROD, 5);
+                    if (time % 8 == 0) {
+                        Score.pulse(goal, color, (double) time / (slam - LEAP));
+                        strokes.wave(goal, 7 - time * 0.15, 4, color);
+                    }
+                    if (time == 14) {
+                        Fx.sound(goal, Sound.ENTITY_RAVAGER_ROAR, 1.7, 0.7);
+                        Fx.sound(goal, Sound.ENTITY_POLAR_BEAR_WARNING, 1.8, 0.5);
+                    }
+                    if (time >= 14 && time % 4 == 2) {
+                        strokes.hoop(gaze.at(neck, 0, 0, 3.5 + (time - 14) * 0.2), gaze.front(), 1.4 + (time - 14) * 0.15, color);
+                    }
+                })
+                .at(slam, () -> {
+                    Fx.sound(goal, Sound.ITEM_TRIDENT_RIPTIDE_3, 1.4, 0.7);
+                    Fx.sound(goal, Sound.ITEM_MACE_SMASH_AIR, 1.2, 0.6);
+                })
+                .during(slam, landing, time -> { // 바람을 두르고 덮친다
+                    double along = Math.pow((time + 1) / 8.0, 1.4);
+                    Location at = neck.clone().add(drop.clone().multiply(along * 0.8));
+                    Frame course = Frame.of(drop);
+                    spirit.draw(at, course, drop.clone().multiply(0.11), 3.6, 1);
+                    strokes.hoop(at, drop, 2.6, color);
+                    Fx.particle(at, Particle.CLOUD, 12, 0.8, 0.05);
+                })
+                .at(landing, () -> land(cast, frame.at(goal, 0, 0, -reach), frame))
+                .play();
+        return true;
+    }
+
     /** 내리꽂힐 대상. 바라보는 적이 없으면 앞쪽에서 가장 가까운 적. 없으면 null */
     private static LivingEntity prey(Player player, Vector forward) {
         LivingEntity aimed = Targets.aimed(player, 16);
@@ -204,7 +275,7 @@ final class TigerArts extends Arts {
         Location prey = frame.at(at, 0, 0, 3);
         BeastHead jaws = new BeastHead(BeastHead.TIGER, color);
         Frame facing = Frame.of(frame.direction(0, -0.12, -1)); // 쓴 사람을 마주 보므로 얼굴이 보인다
-        int bite = 44;
+        int bite = BITE - 5;
         snare(cast, prey::clone, 8, bite + 6);
         new Scene(cast)
                 .at(0, () -> {
@@ -273,19 +344,21 @@ final class TigerArts extends Arts {
     void hunt(Cast cast) {
         Player player = cast.player();
         Palette color = cast.color();
-        passives.give(player, Passives.Buff.HUNT, HUNT_TICKS);
-        player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, HUNT_TICKS, 4, false, true));
-        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, HUNT_TICKS, 1, false, true));
+        int rush = 42;
+        Film film = GuardianFilms.hunt(visuals.cinema(), player, Fx.forward(player), rush, rush + 8);
+        int hunting = HUNT_TICKS + (film == null ? 0 : film.length()); // 시네마틱을 본 만큼 더 이어진다
+        passives.give(player, Passives.Buff.HUNT, hunting);
+        player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, hunting, 4, false, true));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, hunting, 1, false, true));
         Location ground = player.getLocation();
         Frame frame = Frame.of(Fx.forward(player));
         Frame facing = Frame.of(frame.direction(0, -0.1, -1));
         BeastHead spirit = new BeastHead(BeastHead.TIGER, color);
-        visuals.sky().night(ground, HUNT_TICKS);
+        visuals.sky().night(ground, hunting);
         Fx.sound(ground, Sound.ENTITY_WOLF_GROWL, 1.2, 0.5);
         Fx.sound(ground, Sound.BLOCK_RESPAWN_ANCHOR_SET_SPAWN, 0.9, 0.6);
-        strokes.circle(player::getLocation, 4, 60, color);
-        int rush = 42;
-        snare(cast, player::getLocation, 7, rush + 9);
+        strokes.circle(() -> feet(player), 4, 60, color);
+        snare(cast, () -> feet(player), 7, rush + 9);
         new Scene(cast)
                 .during(0, 70, time -> moon(frame.at(ground, 0, 3 + 5 * Fx.smooth(time / 40.0), 12), frame.front(), color)) // 떠오르는 달
                 .during(8, rush, time -> { // 달빛에서 걸어 나온 백호가 울부짖는다
@@ -300,14 +373,14 @@ final class TigerArts extends Arts {
                     }
                 })
                 .during(rush, rush + 8, time -> { // 몸으로 뛰어든다
-                    Location body = player.getLocation();
+                    Location body = feet(player);
                     double gone = (time + 1) / 8.0;
                     Location from = frame.at(ground, 0, 2.2, 8);
                     Location at = from.clone().add(body.toVector().subtract(from.toVector()).multiply(gone));
                     spirit.draw(at, facing, facing.front().clone().multiply(0.9), 2.2 - gone * 1.4, 0.8);
                 })
                 .at(rush + 8, () -> {
-                    Location body = player.getLocation();
+                    Location body = feet(player);
                     Location chest = body.clone().add(0, 1.1, 0);
                     Fx.flash(frame.at(chest, 0, 0, 3), 0xFFFFFF);
                     strokes.pillar(body, 18, 1.2, 7, color);
@@ -325,12 +398,12 @@ final class TigerArts extends Arts {
                     Fx.sound(body, Sound.PARTICLE_SOUL_ESCAPE, 2, 0.7);
                     Targets.around(player, body, 6).forEach(target -> Fx.push(target, body, 0.9, 0.4));
                 })
-                .during(0, HUNT_TICKS, time -> prowl(player.getLocation(), time, color))
-                .every(60, 20, 7, turn -> Fx.sound(player.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 0.8, 1.2)) // 사냥 내내 뛰는 심장
-                .at(HUNT_TICKS - 1, () -> {
-                    strokes.wave(player.getLocation(), 4, 6, color);
-                    strokes.burst(player.getLocation().add(0, 1, 0), Particle.CLOUD, 16, 0.25);
-                    Fx.sound(player.getLocation(), Sound.ENTITY_WOLF_GROWL, 0.8, 0.9);
+                .during(0, hunting, time -> prowl(feet(player), time, color))
+                .every(60, 20, (hunting - 60) / 20, turn -> Fx.sound(feet(player), Sound.ENTITY_WARDEN_HEARTBEAT, 0.8, 1.2)) // 사냥 내내 뛰는 심장
+                .at(hunting - 1, () -> {
+                    strokes.wave(feet(player), 4, 6, color);
+                    strokes.burst(feet(player).add(0, 1, 0), Particle.CLOUD, 16, 0.25);
+                    Fx.sound(feet(player), Sound.ENTITY_WOLF_GROWL, 0.8, 0.9);
                 })
                 .play();
     }

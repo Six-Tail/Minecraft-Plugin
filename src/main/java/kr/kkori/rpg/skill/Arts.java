@@ -91,6 +91,11 @@ abstract class Arts {
         targets.forEach(target -> hit(cast, target));
     }
 
+    /** 쓴 사람이 서 있는 곳. 시네마틱 중에는 플레이어의 위치가 카메라를 따라가므로 이것을 써야 한다. */
+    protected final Location feet(Player player) {
+        return visuals.cinema().feet(player);
+    }
+
     /** 찌르는 손의 위치 */
     protected static Location hand(Player player) {
         Location eye = player.getEyeLocation();

@@ -21,11 +21,11 @@ final class DragonArts extends Arts {
     private static final int CLOUD_COLOR = 0x2A3550;
 
     /** 청룡 승천의 장면: 전조, 솟아오름, 노려봄, 숨결, 내리꽂힘 */
-    static final int OMEN = 22;
-    static final int RISE = 64;
-    static final int GLARE = 26;
-    static final int BREATH = 26;
-    static final int DIVE = 9;
+    private static final int OMEN = 22;
+    private static final int RISE = 64;
+    private static final int GLARE = 26;
+    private static final int BREATH = 26;
+    private static final int DIVE = 9;
     /** 솟아오르는 동안 땅을 휘감는 시간. 나머지는 고개를 숙이는 데 쓴다. */
     private static final double CLIMB = 50;
     private static final double BODY = 1.9;
@@ -129,7 +129,7 @@ final class DragonArts extends Arts {
         int dive = breath + BREATH;
         int impact = dive + DIVE;
 
-        AscensionFilm.roll(visuals.cinema(), player, center, perch, away);
+        GuardianFilms.ascension(visuals.cinema(), player, center, perch, away, glare, breath, dive, impact);
         visuals.sky().storm(center, impact + 50);
         snare(cast, center::clone, 8.5, impact + 1);
         strokes.circle(center::clone, 6.5, impact, color);
@@ -263,16 +263,18 @@ final class DragonArts extends Arts {
         int impact = fall + 5;
         Location[] last = {null};
         Location[] mark = {null};
-        visuals.sky().storm(player.getLocation(), impact + 40);
-        snare(cast, player::getLocation, 12, impact + 1);
+        Vector forward = Fx.forward(player);
+        GuardianFilms.judgment(visuals.cinema(), player, forward, mark, strikes, forge, fall, impact);
+        visuals.sky().storm(player.getLocation(), impact + 46);
+        snare(cast, () -> feet(player), 12, impact + 1);
         Fx.sound(player.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.9, 0.6);
         Fx.sound(player.getLocation(), Sound.ENTITY_BREEZE_WHIRL, 1, 0.6);
-        strokes.circle(player::getLocation, 8.5, forge, color);
-        strokes.circle(() -> player.getLocation().add(0, 12, 0), 8, forge, color);
+        strokes.circle(() -> feet(player), 8.5, forge, color);
+        strokes.circle(() -> feet(player).add(0, 12, 0), 8, forge, color);
         new Scene(cast)
-                .during(0, forge, time -> strokes.clouds(player.getLocation().add(0, 13, 0), 10, time, CLOUD_COLOR))
+                .during(0, forge, time -> strokes.clouds(feet(player).add(0, 13, 0), 10, time, CLOUD_COLOR))
                 .during(0, strikes, time -> { // 몸에서 하늘로 번개가 거꾸로 치솟는다
-                    Location feet = player.getLocation();
+                    Location feet = feet(player);
                     double turn = time * 0.7;
                     strokes.vortex(feet, 1.6, 2.6, time * 0.35, turn, 2, color);
                     if (time % 4 == 0) {
@@ -285,12 +287,12 @@ final class DragonArts extends Arts {
                     if (time % 2 == 0) {
                         double turn = Fx.random(0, Math.TAU);
                         double away = Fx.random(3, 9);
-                        Location high = player.getLocation().add(Math.cos(turn) * away, 12, Math.sin(turn) * away);
+                        Location high = feet(player).add(Math.cos(turn) * away, 12, Math.sin(turn) * away);
                         strokes.bolt(high, high.clone().add(Fx.random(-1.5, 1.5), -Fx.random(3, 6), Fx.random(-1.5, 1.5)), color);
                     }
                 })
                 .every(strikes, 6, 10, turn -> {
-                    Location center = player.getLocation();
+                    Location center = feet(player);
                     List<LivingEntity> targets = Targets.around(player, center, 9);
                     Location point = targets.isEmpty() ? center.clone().add(Fx.random(-8, 8), 0, Fx.random(-8, 8))
                             : targets.get(ThreadLocalRandom.current().nextInt(targets.size())).getLocation();
@@ -301,9 +303,9 @@ final class DragonArts extends Arts {
                     last[0] = point;
                 })
                 .at(forge, () -> {
-                    LivingEntity target = Targets.around(player, player.getLocation(), 12).stream()
-                            .min(Comparator.comparingDouble(near -> near.getLocation().distanceSquared(player.getLocation()))).orElse(null);
-                    Location spot = target == null ? player.getLocation().add(Fx.forward(player).multiply(6)) : target.getLocation();
+                    LivingEntity target = Targets.around(player, feet(player), 12).stream()
+                            .min(Comparator.comparingDouble(near -> near.getLocation().distanceSquared(feet(player)))).orElse(null);
+                    Location spot = target == null ? feet(player).add(forward.clone().multiply(6)) : target.getLocation();
                     Location floor = Visuals.floor(spot.add(0, 0.5, 0), 12);
                     mark[0] = floor == null ? spot : floor;
                     strokes.circle(mark[0]::clone, 8.5, impact - forge, color);

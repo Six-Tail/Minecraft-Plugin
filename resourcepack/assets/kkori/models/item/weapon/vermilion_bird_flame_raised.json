@@ -1,0 +1,39 @@
+{
+  "parent": "kkori:item/weapon/vermilion_bird_flame",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        129
+      ],
+      "translation": [
+        0,
+        1.41,
+        -2.08
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -129
+      ],
+      "translation": [
+        0,
+        1.41,
+        -2.08
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  }
+}
