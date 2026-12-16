@@ -13,11 +13,13 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 /** 스킬 효과의 공통 부분. 피해는 모두 {@link CombatListener}를 거치므로 스탯, 특성, 장비, 패시브가 반영된다. */
 abstract class Arts {
@@ -44,6 +46,9 @@ abstract class Arts {
             return !player.isOnline() || player.isDead();
         }
     }
+
+    /** 범위 안의 적을 다시 살피는 간격(틱) */
+    private static final int SNARE_PERIOD = 3;
 
     protected final Plugin plugin;
     protected final Visuals visuals;
@@ -92,6 +97,40 @@ abstract class Arts {
         return Frame.of(eye.getDirection()).at(eye, 0.35, -0.45, 0.6);
     }
 
+    /**
+     * ticks 동안 범위 안의 적을 기절시켜 절정까지 빠져나가지 못하게 한다. 도중에 들어온 적도 붙잡는다.
+     * 쓴 사람이 쓰러지거나 나가면 곧 풀린다.
+     */
+    protected final void snare(Cast cast, Supplier<Location> center, double radius, int ticks) {
+        snare(cast, ticks, () -> Targets.around(cast.player(), center.get(), radius));
+    }
+
+    /** from에서 way 쪽으로 length만큼 뻗은 길 위의 적을 기절시킨다. */
+    protected final void snareLine(Cast cast, Location from, Vector way, double length, double radius, int ticks) {
+        Location start = from.clone().add(0, 1, 0);
+        snare(cast, ticks, () -> {
+            Set<LivingEntity> targets = new HashSet<>();
+            for (double at = 0; at <= length; at += radius) {
+                targets.addAll(Targets.around(cast.player(), start.clone().add(way.clone().multiply(at)), radius));
+            }
+            return targets;
+        });
+    }
+
+    private void snare(Cast cast, int ticks, Supplier<Collection<LivingEntity>> targets) {
+        int[] time = {0};
+        Fx.repeat(plugin, ticks, () -> {
+            if (cast.isOver()) {
+                return false;
+            }
+            int left = ticks - time[0];
+            if (time[0]++ % SNARE_PERIOD == 0) {
+                targets.get().forEach(target -> visuals.stun().hold(target, Math.min(left, SNARE_PERIOD + 2)));
+            }
+            return true;
+        });
+    }
+
     /** 그때까지 플레이어가 살아 있으면 ticks 뒤에 실행한다. */
     protected final void later(int ticks, Cast cast, Runnable action) {
         visuals.later(ticks, () -> {
@@ -113,10 +152,10 @@ abstract class Arts {
     }
 
     /** 대상을 center 쪽으로 끌어당긴다. */
-    protected static void drag(LivingEntity target, Location center, double strength) {
+    protected final void drag(LivingEntity target, Location center, double strength) {
         Vector pull = center.toVector().subtract(target.getLocation().toVector()).setY(0);
         if (pull.lengthSquared() > 0.5) {
-            target.setVelocity(pull.normalize().multiply(strength).setY(target.getVelocity().getY()));
+            visuals.stun().carry(target, pull.normalize().multiply(strength).setY(target.getVelocity().getY()));
         }
     }
 

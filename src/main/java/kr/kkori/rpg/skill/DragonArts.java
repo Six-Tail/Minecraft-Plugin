@@ -21,11 +21,11 @@ final class DragonArts extends Arts {
     private static final int CLOUD_COLOR = 0x2A3550;
 
     /** 청룡 승천의 장면: 전조, 솟아오름, 노려봄, 숨결, 내리꽂힘 */
-    private static final int OMEN = 22;
-    private static final int RISE = 64;
-    private static final int GLARE = 26;
-    private static final int BREATH = 26;
-    private static final int DIVE = 7;
+    static final int OMEN = 22;
+    static final int RISE = 64;
+    static final int GLARE = 26;
+    static final int BREATH = 26;
+    static final int DIVE = 9;
     /** 솟아오르는 동안 땅을 휘감는 시간. 나머지는 고개를 숙이는 데 쓴다. */
     private static final double CLIMB = 50;
     private static final double BODY = 1.9;
@@ -129,7 +129,9 @@ final class DragonArts extends Arts {
         int dive = breath + BREATH;
         int impact = dive + DIVE;
 
-        visuals.sky().storm(center, impact + 40);
+        AscensionFilm.roll(visuals.cinema(), player, center, perch, away);
+        visuals.sky().storm(center, impact + 50);
+        snare(cast, center::clone, 8.5, impact + 1);
         strokes.circle(center::clone, 6.5, impact, color);
         strokes.circle(() -> center.clone().add(0, 14, 0), 8, OMEN + RISE, color);
         Fx.sound(center, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.9, 0.7);
@@ -262,6 +264,7 @@ final class DragonArts extends Arts {
         Location[] last = {null};
         Location[] mark = {null};
         visuals.sky().storm(player.getLocation(), impact + 40);
+        snare(cast, player::getLocation, 12, impact + 1);
         Fx.sound(player.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.9, 0.6);
         Fx.sound(player.getLocation(), Sound.ENTITY_BREEZE_WHIRL, 1, 0.6);
         strokes.circle(player::getLocation, 8.5, forge, color);

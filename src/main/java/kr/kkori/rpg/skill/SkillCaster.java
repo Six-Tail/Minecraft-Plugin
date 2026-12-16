@@ -31,6 +31,8 @@ public final class SkillCaster {
     private final ProfileService profiles;
     private final StatEffects effects;
     private final Strokes strokes;
+    private final Cinema cinema;
+    private final Stun stun;
     private final SwordArts swords;
     private final AgileArts agile;
     private final RangedArts ranged;
@@ -46,6 +48,8 @@ public final class SkillCaster {
         this.profiles = profiles;
         this.effects = effects;
         this.strokes = new Strokes(plugin);
+        this.cinema = visuals.cinema();
+        this.stun = visuals.stun();
         this.swords = new SwordArts(plugin, combat, visuals);
         this.agile = new AgileArts(plugin, combat, visuals, passives);
         this.ranged = new RangedArts(plugin, combat, visuals);
@@ -61,7 +65,9 @@ public final class SkillCaster {
      */
     boolean cast(Player player, Skill skill, boolean quiet) {
         String problem = null;
-        if (!book.isUnlocked(player, skill)) {
+        if (stun.isStunned(player)) {
+            problem = "기절해 움직일 수 없습니다";
+        } else if (!book.isUnlocked(player, skill)) {
             problem = "전투 " + book.settings().requiredLevel(skill) + "레벨에 열립니다";
         } else if (book.remaining(player, skill) > 0) {
             problem = book.remainingText(player, skill) + "초 남았습니다";
@@ -94,12 +100,12 @@ public final class SkillCaster {
     /** 궁극기를 쓰면 발밑에 마법진이 그려지고 무기의 빛이 몸을 휘감아 오른다. */
     private void announce(Player player, WeaponKind weapon) {
         Palette color = Palette.of(weapon);
-        strokes.circle(player::getLocation, 2.6, 16, color);
-        strokes.helix(player::getLocation, 1.5, 3.2, 3, 8, color);
+        strokes.circle(() -> cinema.feet(player), 2.6, 16, color);
+        strokes.helix(() -> cinema.feet(player), 1.5, 3.2, 3, 8, color);
         strokes.wave(player.getLocation(), 3.6, 5, color);
         Fx.gather(player.getLocation().add(0, 1, 0), 3.5, color.core(), 24);
         if (weapon.isMythic()) {
-            Score.herald(player.getLocation(), color);
+            Score.herald(player.getLocation());
         } else {
             Fx.sound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8, 1.7);
             Fx.sound(player.getLocation(), Sound.ENTITY_ILLUSIONER_PREPARE_MIRROR, 0.7, 1.4);

@@ -23,7 +23,7 @@ final class Targets {
 
     static boolean canHit(Player player, Entity entity) {
         if (!(entity instanceof LivingEntity living) || !living.isValid() || living.isDead() || entity instanceof ArmorStand
-                || entity.equals(player) || entity.equals(player.getVehicle())) {
+                || Stunt.isStunt(entity) || entity.equals(player) || entity.equals(player.getVehicle())) {
             return false;
         }
         if (entity instanceof Player other) {

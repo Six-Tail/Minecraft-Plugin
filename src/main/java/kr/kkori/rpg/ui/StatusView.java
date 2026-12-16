@@ -11,4 +11,8 @@ public interface StatusView {
     void refresh(Player player);
 
     void remove(Player player);
+
+    /** 시네마틱처럼 화면을 비워야 할 때 잠시 가린다. */
+    default void setVisible(Player player, boolean visible) {
+    }
 }

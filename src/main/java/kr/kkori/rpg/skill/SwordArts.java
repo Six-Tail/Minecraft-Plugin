@@ -68,6 +68,7 @@ final class SwordArts extends Arts {
         Vector forward = Fx.forward(player);
         Location start = player.getLocation().add(0, 1, 0);
         Fx.sound(start, Sound.ITEM_TRIDENT_RIPTIDE_3, 0.8, 1.3);
+        snareLine(cast, player.getLocation(), forward, 18, 2.4, 14);
         Fx.sound(start, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.6);
         strokes.hoop(start, forward, 2, cast.color());
         strokes.burst(start, Particle.CLOUD, 24, 0.4);
@@ -102,6 +103,7 @@ final class SwordArts extends Arts {
         Player player = cast.player();
         Visuals.Halo halo = visuals.new Halo(cast.weapon(), player.getLocation().add(0, 1, 0), 6, 2.2);
         strokes.circle(player::getLocation, 5, 60, cast.color());
+        snare(cast, player::getLocation, 6, 66);
         int[] tick = {0};
         Fx.repeat(plugin, 66, () -> {
             if (cast.isOver()) {
@@ -208,6 +210,7 @@ final class SwordArts extends Arts {
         strokes.slash(player.getLocation().add(0, 1.6, 0), direction, 82, 4.4, 200, 3, cast.color());
         visuals.plunge(cast.weapon(), at.clone().add(direction.clone().multiply(2)), 5, 7, 4, 26);
         Fx.sound(at, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.2, 0.6);
+        snareLine(cast, player.getLocation(), direction, 15, 2.5, 15);
         int[] step = {0};
         Fx.repeat(plugin, 15, () -> {
             if (!player.isOnline()) {

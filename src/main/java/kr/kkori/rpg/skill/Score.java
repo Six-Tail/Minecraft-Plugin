@@ -9,14 +9,8 @@ final class Score {
     private Score() {
     }
 
-    /** 사방신의 궁극기를 알리는 뿔피리 */
-    static void herald(Location at, Palette color) {
-        switch (color) {
-            case DRAGON -> Fx.sound(at, Sound.ITEM_GOAT_HORN_SOUND_5, 0.9, 0.9);
-            case TIGER -> Fx.sound(at, Sound.ITEM_GOAT_HORN_SOUND_1, 1, 0.7);
-            case PHOENIX -> Fx.sound(at, Sound.ITEM_GOAT_HORN_SOUND_1, 0.9, 1.15);
-            default -> Fx.sound(at, Sound.ITEM_GOAT_HORN_SOUND_3, 0.9, 0.75);
-        }
+    /** 사방신의 궁극기를 알리는 낮은 울림 */
+    static void herald(Location at) {
         Fx.sound(at, Sound.BLOCK_BELL_RESONATE, 0.8, 0.6);
     }
 

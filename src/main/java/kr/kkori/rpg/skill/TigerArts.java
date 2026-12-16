@@ -111,6 +111,8 @@ final class TigerArts extends Arts {
         strokes.burst(player.getLocation().add(0, 0.3, 0), Particle.CLOUD, 40, 0.5);
         strokes.rubble(player.getLocation(), 10, 1.5);
         strokes.wave(player.getLocation(), 5, 5, color);
+        Location aim = prey == null ? player.getLocation().add(forward.clone().multiply(4)) : prey.getLocation();
+        snare(cast, aim::clone, 9, LEAP + HOVER + 40);
         int slam = LEAP + HOVER;
         int[] tick = {0};
         Fx.repeat(plugin, slam + 40, () -> {
@@ -203,6 +205,7 @@ final class TigerArts extends Arts {
         BeastHead jaws = new BeastHead(BeastHead.TIGER, color);
         Frame facing = Frame.of(frame.direction(0, -0.12, -1)); // 쓴 사람을 마주 보므로 얼굴이 보인다
         int bite = 44;
+        snare(cast, prey::clone, 8, bite + 6);
         new Scene(cast)
                 .at(0, () -> {
                     pureClimax(cast, at, 7, 6);
@@ -282,6 +285,7 @@ final class TigerArts extends Arts {
         Fx.sound(ground, Sound.BLOCK_RESPAWN_ANCHOR_SET_SPAWN, 0.9, 0.6);
         strokes.circle(player::getLocation, 4, 60, color);
         int rush = 42;
+        snare(cast, player::getLocation, 7, rush + 9);
         new Scene(cast)
                 .during(0, 70, time -> moon(frame.at(ground, 0, 3 + 5 * Fx.smooth(time / 40.0), 12), frame.front(), color)) // 떠오르는 달
                 .during(8, rush, time -> { // 달빛에서 걸어 나온 백호가 울부짖는다

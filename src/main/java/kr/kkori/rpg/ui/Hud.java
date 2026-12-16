@@ -127,6 +127,19 @@ public final class Hud implements StatusView, Listener {
         }
     }
 
+    @Override
+    public void setVisible(Player player, boolean visible) {
+        BossBar bar = bars.get(player.getUniqueId());
+        if (bar == null) {
+            return;
+        }
+        if (visible) {
+            player.showBossBar(bar);
+        } else {
+            player.hideBossBar(bar);
+        }
+    }
+
     private Side side(Player player) {
         return player.getPersistentDataContainer().has(rightSideKey) ? Side.RIGHT : Side.LEFT;
     }

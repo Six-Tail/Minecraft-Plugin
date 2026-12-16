@@ -9,6 +9,7 @@ import org.bukkit.Particle.Trail;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -62,7 +63,8 @@ final class Fx {
             return false;
         }
         for (Player player : at.getWorld().getPlayers()) {
-            if (player.getEyeLocation().distanceSquared(at) < 4.8) {
+            Entity camera = player.getSpectatorTarget();
+            if ((camera == null ? player.getEyeLocation() : camera.getLocation()).distanceSquared(at) < 4.8) {
                 return true;
             }
         }

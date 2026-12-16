@@ -115,7 +115,9 @@ public class RpgPlugin extends JavaPlugin {
         DamageSkins skins = new DamageSkins(this);
         listen(combat);
         startIndicators(combat, skins);
-        visuals = new Visuals(this);
+        visuals = new Visuals(this, statusView::setVisible);
+        listen(visuals.cinema());
+        listen(visuals.stun());
         SkillCaster caster = new SkillCaster(this, skillBook, passives, profiles, effects, combat, visuals);
         SkillListener skillListener = new SkillListener(this, caster, passives, gearItems);
         listen(skillListener);
@@ -129,7 +131,7 @@ public class RpgPlugin extends JavaPlugin {
         listen(gearDrops);
         listen(new GearListener(gearItems, gear, effects, profiles));
         MenuCommands menus = new MenuCommands(menuContext(settings, growth), skins,
-                new Smith(gearItems, gearSettings, economy, chance), skillBook);
+                new Smith(gearItems, gearSettings, economy, chance), skillBook, visuals.cinema());
         register("스탯", menus);
         register("특성", menus);
         register("데미지스킨", menus);

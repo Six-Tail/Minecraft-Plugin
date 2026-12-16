@@ -28,8 +28,8 @@ commands:
     permission: rpg.use
     aliases: [enhance]
   스킬:
-    description: 무기 스킬 보기
-    usage: /스킬
+    description: 무기 스킬 보기, 궁극기의 3인칭 연출 켜고 끄기
+    usage: /스킬 [연출]
     permission: rpg.use
     aliases: [skill, skills]
   rpg:

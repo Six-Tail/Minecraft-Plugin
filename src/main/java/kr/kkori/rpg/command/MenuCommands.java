@@ -4,6 +4,7 @@ import kr.kkori.rpg.Text;
 import kr.kkori.rpg.gear.Smith;
 import kr.kkori.rpg.indicator.DamageSkins;
 import kr.kkori.rpg.profile.Field;
+import kr.kkori.rpg.skill.Cinema;
 import kr.kkori.rpg.skill.SkillBook;
 import kr.kkori.rpg.ui.EnhanceMenu;
 import kr.kkori.rpg.ui.MenuContext;
@@ -20,19 +21,23 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-/** /스탯, /특성 [분야], /데미지스킨, /강화, /스킬 */
+/** /스탯, /특성 [분야], /데미지스킨, /강화, /스킬 [연출] */
 public final class MenuCommands implements TabExecutor {
+
+    private static final String CINEMA = "연출";
 
     private final MenuContext context;
     private final DamageSkins skins;
     private final Smith smith;
     private final SkillBook skillBook;
+    private final Cinema cinema;
 
-    public MenuCommands(MenuContext context, DamageSkins skins, Smith smith, SkillBook skillBook) {
+    public MenuCommands(MenuContext context, DamageSkins skins, Smith smith, SkillBook skillBook, Cinema cinema) {
         this.context = context;
         this.skins = skins;
         this.smith = smith;
         this.skillBook = skillBook;
+        this.cinema = cinema;
     }
 
     @Override
@@ -47,6 +52,11 @@ public final class MenuCommands implements TabExecutor {
         }
         if (command.getName().equals("강화")) {
             new EnhanceMenu(player, context, smith).open();
+            return true;
+        }
+        if (command.getName().equals("스킬") && args.length == 1 && args[0].equals(CINEMA)) {
+            Text.send(player, Text.OK + (cinema.toggle(player) ? "궁극기를 3인칭 시네마틱으로 보여 줍니다."
+                    : "궁극기를 1인칭으로 보여 줍니다. 다시 켜려면 /스킬 연출"));
             return true;
         }
         if (command.getName().equals("스킬")) {
@@ -72,7 +82,11 @@ public final class MenuCommands implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        return command.getName().equals("특성") && args.length == 1
-                ? labels().stream().filter(name -> name.startsWith(args[0])).toList() : List.of();
+        List<String> candidates = args.length != 1 ? List.of() : switch (command.getName()) {
+            case "특성" -> labels();
+            case "스킬" -> List.of(CINEMA);
+            default -> List.of();
+        };
+        return candidates.stream().filter(name -> name.startsWith(args[0])).toList();
     }
 }

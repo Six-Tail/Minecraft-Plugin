@@ -38,11 +38,17 @@ public final class Visuals {
     private final Plugin plugin;
     private final Set<Display> shown = new HashSet<>();
     private final Sky sky;
+    private final Cinema cinema;
+    private final Stun stun;
 
-    public Visuals(Plugin plugin) {
+    public Visuals(Plugin plugin, Cinema.Screen screen) {
         this.plugin = plugin;
         this.sky = new Sky(plugin);
         sky.start();
+        this.cinema = new Cinema(plugin, this, screen);
+        cinema.start();
+        this.stun = new Stun(plugin);
+        stun.start();
     }
 
     <T extends Display> T spawn(Location at, Class<T> type, Consumer<T> setup) {
@@ -64,6 +70,8 @@ public final class Visuals {
     }
 
     public void removeAll() {
+        cinema.closeAll();
+        stun.releaseAll();
         shown.forEach(Display::remove);
         shown.clear();
         sky.restoreAll();
@@ -71,6 +79,14 @@ public final class Visuals {
 
     Sky sky() {
         return sky;
+    }
+
+    public Cinema cinema() {
+        return cinema;
+    }
+
+    public Stun stun() {
+        return stun;
     }
 
     // 빛과 벼락

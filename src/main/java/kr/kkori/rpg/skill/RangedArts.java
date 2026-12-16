@@ -149,6 +149,7 @@ final class RangedArts extends Arts {
         Location sky = center.clone().add(0, 10, 0);
         strokes.circle(center::clone, 5.3, 60, cast.color());
         strokes.circle(sky::clone, 4.6, 54, cast.color());
+        snare(cast, center::clone, 6.5, 57);
         Fx.sound(cast.player().getLocation(), Sound.ENTITY_ARROW_SHOOT, 1, 0.6);
         ItemStack arrow = new ItemStack(Material.ARROW);
         rain(cast, center, 5, 8, 6, point -> {
@@ -242,6 +243,7 @@ final class RangedArts extends Arts {
         Fx.sound(ground, Sound.ENTITY_WITHER_SHOOT, 1, 0.5);
         Fx.sound(ground, Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6, 0.6);
         strokes.circle(ground::clone, 6, fall, cast.color());
+        snare(cast, ground::clone, 6.5, fall + 1);
         strokes.circle(at.clone()::clone, 4, 10, cast.color());
         Visuals.Boulder rock = visuals.new Boulder(at, 4.2);
         int[] tick = {0};
@@ -298,6 +300,7 @@ final class RangedArts extends Arts {
         Location ground = cast.player().getLocation();
         Location center = ground.clone().add(0, 0.6, 0);
         strokes.circle(ground::clone, 7, 34, cast.color());
+        snare(cast, ground::clone, 7.5, 26);
         strokes.wave(ground, 8, 7, cast.color());
         visuals.lightning(ground.clone().add(Fx.forward(cast.player()).multiply(5)), true);
         for (int arm = 0; arm < 6; arm++) { // 바닥에 피어나는 눈꽃

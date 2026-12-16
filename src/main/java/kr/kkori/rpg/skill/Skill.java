@@ -82,7 +82,7 @@ public enum Skill {
     TURTLE_SHELL(BLACK_TORTOISE, RIGHT, "등껍질", "8초 동안 피해를 대신 받는 보호막을 두른다"),
     TORTOISE_ARMOR(BLACK_TORTOISE, PASSIVE, "현무갑", "느려지는 대신 단단해지고 피해를 되돌려준다"),
     TIDAL_WAVE(BLACK_TORTOISE, ULTIMATE_LEFT, "해일", "세 겹의 파도로 쓸어 내고 소용돌이에 가둔다"),
-    SANCTUARY(BLACK_TORTOISE, ULTIMATE_RIGHT, "현무진", "10초 동안 아군은 회복하고 적은 느려지는 진을 펼친다");
+    SANCTUARY(BLACK_TORTOISE, ULTIMATE_RIGHT, "현무진", "10초 동안 아군은 회복하고 적은 기절하는 진을 펼친다");
 
     private final WeaponKind weapon;
     private final Input input;

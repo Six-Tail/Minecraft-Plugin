@@ -116,6 +116,8 @@ final class PhoenixArts extends Arts {
         visuals.sky().night(center, impact + 20);
         strokes.circle(player::getLocation, 3.5, hatch, color);
         strokes.circle(center::clone, 7, impact, color);
+        snare(cast, center::clone, 8.5, impact + 1);
+        snareLine(cast, center, forward, 9, 4, rise); // 주작이 스쳐 가는 길
         Fx.sound(start, Sound.ENTITY_BLAZE_BURN, 1.4, 0.6);
         Fx.sound(start, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1, 0.6);
         new Scene(cast)
@@ -297,6 +299,7 @@ final class PhoenixArts extends Arts {
         Fx.sound(player.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1, 0.8);
         strokes.circle(player::getLocation, 3.6, crack + 10, color);
         strokes.circle(player::getLocation, 1.8, REBIRTH_TICKS, color);
+        snare(cast, player::getLocation, 6, crack + 1);
         new Scene(cast)
                 .during(0, crack, time -> { // 알 껍데기가 위아래에서 닫혀 온다
                     Location chest = player.getLocation().add(0, 1.1, 0);
@@ -379,6 +382,9 @@ final class PhoenixArts extends Arts {
         Fx.particle(heart, Particle.TOTEM_OF_UNDYING, 60, 0.6, 0.5);
         strokes.burst(heart, Particle.LARGE_SMOKE, 24, 0.2);
         strokes.circle(ground::clone, 8, 80, color);
+        if (cast != null) {
+            snare(cast, ground::clone, 8, burst + 1);
+        }
         int[] tick = {0};
         Fx.repeat(plugin, burst + 60, () -> {
             int time = tick[0]++;

@@ -117,6 +117,7 @@ final class AgileArts extends Arts {
             return "주변에 대상이 없습니다";
         }
         strokes.circle(start::clone, 8, 34, cast.color());
+        snare(cast, start::clone, 9, 31);
         Fx.particle(start.clone().add(0, 1, 0), Particle.SQUID_INK, 12, 3, 0.1);
         int[] count = {0};
         Set<LivingEntity> struck = new HashSet<>();
@@ -228,6 +229,7 @@ final class AgileArts extends Arts {
         Vector forward = Fx.forward(player);
         Fx.sound(start, Sound.ENTITY_ENDER_DRAGON_GROWL, 1, 1.3);
         Fx.sound(start, Sound.ITEM_TRIDENT_RIPTIDE_3, 0.8, 0.8);
+        snareLine(cast, start, forward, 20, 2.6, 16);
         strokes.burst(start.clone().add(0, 1, 0), Particle.CLOUD, 30, 0.45);
         BeastHead dragon = new BeastHead(BeastHead.DRAGON, cast.color());
         int[] tick = {0};
@@ -262,6 +264,7 @@ final class AgileArts extends Arts {
         Location sky = center.clone().add(0, 9, 0);
         strokes.circle(center::clone, 4.8, 48, cast.color());
         strokes.circle(sky::clone, 4, 44, cast.color());
+        snare(cast, center::clone, 6, 44);
         Fx.sound(center, Sound.ITEM_TRIDENT_THUNDER, 0.7, 1.5);
         int[] count = {0};
         rain(cast, center, 4.5, 6, 6, point -> {

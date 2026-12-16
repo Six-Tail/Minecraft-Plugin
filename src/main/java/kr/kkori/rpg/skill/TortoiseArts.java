@@ -128,6 +128,7 @@ final class TortoiseArts extends Arts {
         Fx.sound(start, Sound.BLOCK_BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 1.8, 0.5);
         Fx.sound(start, Sound.AMBIENT_UNDERWATER_EXIT, 1.4, 0.5);
         strokes.circle(player::getLocation, 5, first, color);
+        snareLine(cast, start, direction, 2.5 + WAVE_TICKS * WAVE_SPEED + 2, 5, slam + 1);
         Scene scene = new Scene(cast)
                 .during(0, first, time -> { // 등 뒤에서 벽처럼 일어서는 바다
                     double tall = Fx.smooth(time / (double) first);
@@ -208,14 +209,16 @@ final class TortoiseArts extends Arts {
         if (time % 7 == 3) {
             Fx.sound(at, Sound.ENTITY_GENERIC_SPLASH, 0.9, 0.6);
         }
+        Set<LivingEntity> touched = new HashSet<>();
         for (double across = -3.4 * size; across <= 3.4 * size; across += 1.5) {
-            for (LivingEntity target : Targets.around(cast.player(), frame.at(at, across, 1, 0), 1.5)) {
-                if (done.add(target)) {
-                    hit(cast, target);
-                    chill(target, 60, 1);
-                }
-                target.setVelocity(frame.front().clone().multiply(0.85).setY(0.22));
+            touched.addAll(Targets.around(cast.player(), frame.at(at, across, 1, 0), 1.5));
+        }
+        for (LivingEntity target : touched) {
+            if (done.add(target)) {
+                hit(cast, target);
+                chill(target, 60, 1);
             }
+            visuals.stun().carry(target, frame.front().clone().multiply(0.85).setY(0.22));
         }
     }
 
@@ -263,6 +266,7 @@ final class TortoiseArts extends Arts {
         Fx.sound(center, Sound.BLOCK_CONDUIT_ACTIVATE, 1.4, 0.7);
         Fx.sound(center, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 0.9, 0.6);
         strokes.circle(center::clone, SANCTUARY_RADIUS, SANCTUARY_TICKS, color);
+        snare(cast, middle::clone, SANCTUARY_RADIUS + 0.5, SANCTUARY_TICKS + 1);
         strokes.shell(center, SANCTUARY_RADIUS, 2, 44, color);
         strokes.rubble(center, 14, SANCTUARY_RADIUS * 0.9);
         strokes.dragon(time -> coil(center, time), SANCTUARY_TICKS, 0.8, color, (at, speed) ->
