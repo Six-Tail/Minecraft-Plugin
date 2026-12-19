@@ -49,6 +49,8 @@ class KingdomPluginTest {
         server = MockBukkit.mock();
         service = MockBukkit.loadWithConfig(KingdomPlugin.class, config("""
                 amount-scale: 1.0
+                resource-world: {enabled: false}
+                travel: {warmup: 3, capital-after: plaza}
                 goals:
                   plaza:
                     name: 광장

@@ -7,7 +7,9 @@ import com.palmergames.bukkit.towny.event.TownAddResidentEvent;
 import com.palmergames.bukkit.towny.event.TownRemoveResidentEvent;
 import com.palmergames.bukkit.towny.invites.Invite;
 import com.palmergames.bukkit.towny.object.Resident;
+import com.palmergames.bukkit.towny.object.TownyWorld;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -66,6 +68,18 @@ public final class TownyTowns implements Towns, Listener {
             town.setBonusBlocks(bonus);
             town.save();
         }
+    }
+
+    @Override
+    public void forbidClaims(World world) {
+        // Towny가 새 월드를 등록한 뒤에 바꾼다
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            TownyWorld towny = TownyAPI.getInstance().getTownyWorld(world);
+            if (towny != null && towny.isClaimable()) {
+                towny.setClaimable(false);
+                towny.save();
+            }
+        });
     }
 
     @Override

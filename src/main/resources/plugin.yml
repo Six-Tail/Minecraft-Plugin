@@ -8,8 +8,8 @@ description: 마을들이 함께 재료를 모아 수도를 짓는 왕국 건축
 
 commands:
   수도:
-    description: 지금 함께 짓는 수도 건물을 보고 재료를 기부
-    usage: /수도 [기록]
+    description: 지금 함께 짓는 수도 건물을 보고 재료를 기부, 수도로 이동
+    usage: /수도 [이동|기록]
     permission: kingdom.use
     aliases: [capital]
   마을:
@@ -17,15 +17,25 @@ commands:
     usage: /마을 [만들기 <이름>|목록]
     permission: kingdom.use
     aliases: [village]
+  집:
+    description: 집으로 이동, 집 정하기
+    usage: /집 [설정]
+    permission: kingdom.use
+    aliases: [home]
+  자원:
+    description: 자원 월드로 가기, 안에서는 떠나온 곳으로 돌아오기
+    usage: /자원
+    permission: kingdom.use
+    aliases: [resource]
   왕국관리:
     description: 왕국 관리자 명령어
-    usage: /왕국관리 <채우기|완공> [확인]
+    usage: /왕국관리 <채우기|완공|수도위치|자원초기화> [확인]
     permission: kingdom.admin
     aliases: [kingdom]
 
 permissions:
   kingdom.use:
-    description: 수도와 마을 메뉴 사용 권한
+    description: 수도와 마을 메뉴, 이동 명령어 사용 권한
     default: true
   kingdom.admin:
     description: 관리자 명령어 사용 권한

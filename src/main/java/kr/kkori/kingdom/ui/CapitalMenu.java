@@ -6,6 +6,7 @@ import kr.kkori.kingdom.capital.Capital.Phase;
 import kr.kkori.kingdom.capital.CapitalService;
 import kr.kkori.kingdom.capital.Goal;
 import kr.kkori.kingdom.need.Need;
+import kr.kkori.kingdom.travel.Travel;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
@@ -23,22 +24,26 @@ public final class CapitalMenu extends Menu {
     private static final int GOAL_SLOT = 4;
     private static final int ROAD_SLOT = 10;
     private static final int PREVIOUS_SLOT = 45;
+    private static final int GO_SLOT = 47;
     private static final int DONORS_SLOT = 49;
+    private static final int RESOURCE_SLOT = 51;
     private static final int NEXT_SLOT = 53;
     /** Shift+클릭으로 한 번에 꺼내는 묶음의 수 */
     private static final int MANY_STACKS = 9;
 
     private final CapitalService service;
     private final Capital capital;
+    private final Travel travel;
     private int page;
     /** 지금 보이는 재료. 순서가 칸의 순서와 같다. */
     private List<Need> needs = List.of();
     private List<Material> stock = List.of();
 
-    public CapitalMenu(Player player, CapitalService service) {
+    public CapitalMenu(Player player, CapitalService service, Travel travel) {
         super(player, Component.text("왕국의 수도"));
         this.service = service;
         this.capital = service.capital();
+        this.travel = travel;
     }
 
     @Override
@@ -60,6 +65,14 @@ public final class CapitalMenu extends Menu {
             renderStock();
         }
         set(DONORS_SLOT, donorsItem(goal == null ? goals.getLast() : goal));
+        Goal gate = travel.capitalGate();
+        set(GO_SLOT, item(Material.ENDER_PEARL, Text.item("<#FFD76A>수도로 이동"), List.of(gate == null
+                ? Text.item("<#FFD76A>클릭 <#8A8A99>바로 이동") : Text.item("<#8A8A99>%s 건축을 끝내면 열립니다", gate.name()))));
+        if (travel.resource() != null) {
+            set(RESOURCE_SLOT, item(Material.IRON_PICKAXE, Text.item("<#FFD76A>자원 월드"), List.of(
+                    Text.item("<#8A8A99>마음껏 캐고 베는 곳. 주기적으로 새로 만들어집니다."),
+                    Text.item("<#FFD76A>클릭 <#8A8A99>가기. 안에서 누르면 돌아오기"))));
+        }
     }
 
     private void renderStock() {
@@ -81,6 +94,16 @@ public final class CapitalMenu extends Menu {
     protected void click(int slot, boolean shift) {
         if (slot == PREVIOUS_SLOT || slot == NEXT_SLOT) {
             turn(slot == NEXT_SLOT ? 1 : -1);
+            return;
+        }
+        if (slot == GO_SLOT) {
+            player.closeInventory();
+            travel.toCapital(player);
+            return;
+        }
+        if (slot == RESOURCE_SLOT) {
+            player.closeInventory();
+            travel.toResource(player);
             return;
         }
         int need = NeedList.index(slot, needs.size());

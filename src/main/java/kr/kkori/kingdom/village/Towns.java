@@ -1,6 +1,7 @@
 package kr.kkori.kingdom.village;
 
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 import java.util.List;
@@ -43,6 +44,9 @@ public interface Towns {
 
     /** 마을이 가질 수 있는 땅의 수를 정한다. */
     void setClaims(UUID town, int claims);
+
+    /** 이 월드에서는 마을을 만들거나 땅을 넓힐 수 없게 한다. */
+    void forbidClaims(World world);
 
     /** 플레이어를 초대한 마을의 이름 */
     List<String> invitations(Player player);

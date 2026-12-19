@@ -3,6 +3,7 @@ package kr.kkori.kingdom.command;
 import kr.kkori.kingdom.Text;
 import kr.kkori.kingdom.capital.Capital.Phase;
 import kr.kkori.kingdom.capital.CapitalService;
+import kr.kkori.kingdom.travel.Travel;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -11,17 +12,21 @@ import org.bukkit.entity.Player;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** /왕국관리 - 되돌릴 수 없는 명령이므로 끝에 '확인'을 붙여야 실행한다. */
+/** /왕국관리 - 되돌릴 수 없는 명령은 끝에 '확인'을 붙여야 실행한다. */
 public final class AdminCommand implements TabExecutor {
 
     private static final String FILL = "채우기";
     private static final String COMPLETE = "완공";
+    private static final String PLACE = "수도위치";
+    private static final String RENEW = "자원초기화";
     private static final String CONFIRM = "확인";
 
     private final CapitalService service;
+    private final Travel travel;
 
-    public AdminCommand(CapitalService service) {
+    public AdminCommand(CapitalService service, Travel travel) {
         this.service = service;
+        this.travel = travel;
     }
 
     @Override
@@ -33,6 +38,8 @@ public final class AdminCommand implements TabExecutor {
         switch (args[0]) {
             case FILL -> fill(sender, label, confirmed);
             case COMPLETE -> complete(sender, label, confirmed);
+            case PLACE -> place(sender);
+            case RENEW -> renew(sender, label, confirmed);
             default -> {
                 return false;
             }
@@ -64,12 +71,31 @@ public final class AdminCommand implements TabExecutor {
         }
     }
 
+    private void place(CommandSender sender) {
+        if (sender instanceof Player player) {
+            travel.setCapital(player);
+        } else {
+            Text.send(sender, Text.FAIL + "게임 안에서만 사용할 수 있습니다.");
+        }
+    }
+
+    private void renew(CommandSender sender, String label, boolean confirmed) {
+        if (travel.resource() == null) {
+            Text.send(sender, Text.FAIL + "자원 월드를 꺼 두었습니다.");
+        } else if (!confirmed) {
+            Text.send(sender, Text.INFO + "자원 월드를 지우고 새로 만듭니다. 안에 지은 것과 상자는 모두 사라집니다.");
+            askToConfirm(sender, label, RENEW);
+        } else if (!travel.resource().renew()) {
+            Text.send(sender, Text.FAIL + "새로 만들지 못했습니다. 자원 월드에 사람이 없을 때 다시 해 보세요.");
+        }
+    }
+
     private static void askToConfirm(CommandSender sender, String label, String action) {
         Text.send(sender, Text.INFO + "계속하려면 <#FFD76A>/%s %s %s", label, action, CONFIRM);
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        return args.length == 1 ? Stream.of(FILL, COMPLETE).filter(name -> name.startsWith(args[0])).toList() : List.of();
+        return args.length == 1 ? Stream.of(FILL, COMPLETE, PLACE, RENEW).filter(name -> name.startsWith(args[0])).toList() : List.of();
     }
 }

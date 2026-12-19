@@ -5,7 +5,11 @@ import kr.kkori.kingdom.capital.CapitalService;
 import kr.kkori.kingdom.capital.Goals;
 import kr.kkori.kingdom.command.AdminCommand;
 import kr.kkori.kingdom.command.CapitalCommand;
+import kr.kkori.kingdom.command.TravelCommands;
 import kr.kkori.kingdom.command.VillageCommand;
+import kr.kkori.kingdom.travel.Places;
+import kr.kkori.kingdom.travel.ResourceWorld;
+import kr.kkori.kingdom.travel.Travel;
 import kr.kkori.kingdom.ui.CapitalMenu;
 import kr.kkori.kingdom.ui.Menu;
 import kr.kkori.kingdom.ui.VillageMenu;
@@ -35,6 +39,8 @@ public class KingdomPlugin extends JavaPlugin {
         saveDefaultConfig();
         Path capitalPath = getDataPath().resolve("capital.yml");
         Path villagePath = getDataPath().resolve("villages.yml");
+        Path placesPath = getDataPath().resolve("places.yml");
+        Places places = new Places();
         Capital capital;
         Villages villages;
         try {
@@ -43,6 +49,7 @@ public class KingdomPlugin extends JavaPlugin {
             villages = new Villages(Stages.read(getConfig(), scale));
             SaveFile.read(capitalPath, capital::load);
             SaveFile.read(villagePath, villages::load);
+            SaveFile.read(placesPath, places::load);
         } catch (IllegalArgumentException e) {
             stop("config.yml이 잘못되어 플러그인을 종료합니다. " + e.getMessage(), null);
             return;
@@ -59,9 +66,13 @@ public class KingdomPlugin extends JavaPlugin {
         if (getConfig().getBoolean("join-message")) {
             listen(new WelcomeListener(capital, villageService));
         }
-        register("수도", new CapitalCommand(service));
+        Travel travel = startTravel(capital, places, file(placesPath, places::saveText), villageService);
+        TravelCommands travelCommands = new TravelCommands(travel);
+        register("수도", new CapitalCommand(service, travel));
+        register("집", travelCommands);
+        register("자원", travelCommands);
         register("마을", new VillageCommand(villageService));
-        register("왕국관리", new AdminCommand(service));
+        register("왕국관리", new AdminCommand(service, travel));
     }
 
     private double scale() {
@@ -85,6 +96,20 @@ public class KingdomPlugin extends JavaPlugin {
         listen(towns);
         villageService.syncClaims();
         return villageService;
+    }
+
+    private Travel startTravel(Capital capital, Places places, SaveFile file, VillageService villageService) {
+        ResourceWorld resource = null;
+        if (getConfig().getBoolean("resource-world.enabled")) {
+            resource = new ResourceWorld(this, getConfig(), places, file, world -> {
+                if (villageService != null) {
+                    villageService.towns().forbidClaims(world);
+                }
+            });
+            resource.start();
+            listen(resource);
+        }
+        return new Travel(this, getConfig(), capital, places, file, resource);
     }
 
     private SaveFile file(Path path, Supplier<String> content) {
