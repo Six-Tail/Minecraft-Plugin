@@ -25,6 +25,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -45,7 +46,9 @@ public class KingdomPlugin extends JavaPlugin {
         Places places = new Places();
         Capital capital;
         Villages villages;
+        LocalTime restartTime;
         try {
+            restartTime = DailyRestart.parse(getConfig().getString("restart-time"));
             double scale = scale();
             capital = new Capital(Goals.read(getConfig(), scale));
             villages = new Villages(Stages.read(getConfig(), scale));
@@ -85,6 +88,9 @@ public class KingdomPlugin extends JavaPlugin {
         register("자원", travelCommands);
         register("마을", new VillageCommand(villageService));
         register("왕국관리", new AdminCommand(service, travel, area));
+        if (restartTime != null) {
+            DailyRestart.start(this, restartTime);
+        }
     }
 
     private double scale() {
