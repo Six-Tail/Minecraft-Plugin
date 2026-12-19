@@ -1,8 +1,10 @@
 package kr.kkori.kingdom;
 
 import kr.kkori.kingdom.capital.Capital;
+import kr.kkori.kingdom.capital.CapitalArea;
 import kr.kkori.kingdom.capital.CapitalService;
 import kr.kkori.kingdom.capital.Goals;
+import kr.kkori.kingdom.capital.TownyCapital;
 import kr.kkori.kingdom.command.AdminCommand;
 import kr.kkori.kingdom.command.CapitalCommand;
 import kr.kkori.kingdom.command.TravelCommands;
@@ -61,18 +63,28 @@ public class KingdomPlugin extends JavaPlugin {
         Festival festival = new Festival(this);
         listen(festival);
         listen(new Menu.ClickListener(this));
-        service = new CapitalService(this, capital, file(capitalPath, capital::saveText), festival, () -> Menu.refreshAll(CapitalMenu.class));
-        VillageService villageService = startVillages(villages, villagePath, festival);
+        boolean towny = getServer().getPluginManager().isPluginEnabled("Towny");
+        if (!towny) {
+            getLogger().warning("Towny 플러그인이 없어 마을 기능을 켜지 않고 수도의 땅도 보호하지 않습니다.");
+        }
+        SaveFile placesFile = file(placesPath, places::saveText);
+        CapitalArea area = new CapitalArea(this, getConfig(), capital, places, placesFile, towny ? new TownyCapital() : null);
+        area.sync();
+        service = new CapitalService(this, capital, file(capitalPath, capital::saveText), festival, () -> {
+            area.sync();
+            Menu.refreshAll(CapitalMenu.class);
+        });
+        VillageService villageService = towny ? startVillages(villages, villagePath, places, festival) : null;
         if (getConfig().getBoolean("join-message")) {
             listen(new WelcomeListener(capital, villageService));
         }
-        Travel travel = startTravel(capital, places, file(placesPath, places::saveText), villageService);
+        Travel travel = new Travel(this, getConfig(), capital, places, startResource(places, placesFile, villageService));
         TravelCommands travelCommands = new TravelCommands(travel);
-        register("수도", new CapitalCommand(service, travel));
+        register("수도", new CapitalCommand(service, travel, area));
         register("집", travelCommands);
         register("자원", travelCommands);
         register("마을", new VillageCommand(villageService));
-        register("왕국관리", new AdminCommand(service, travel));
+        register("왕국관리", new AdminCommand(service, travel, area));
     }
 
     private double scale() {
@@ -83,13 +95,8 @@ public class KingdomPlugin extends JavaPlugin {
         return scale;
     }
 
-    /** @return Towny가 없으면 null */
-    private VillageService startVillages(Villages villages, Path path, Festival festival) {
-        if (!getServer().getPluginManager().isPluginEnabled("Towny")) {
-            getLogger().warning("Towny 플러그인이 없어 마을 기능을 켜지 않습니다.");
-            return null;
-        }
-        TownyTowns towns = new TownyTowns(this);
+    private VillageService startVillages(Villages villages, Path path, Places places, Festival festival) {
+        TownyTowns towns = new TownyTowns(this, places::capitalTown);
         VillageService villageService = new VillageService(villages, towns, file(path, villages::saveText), festival,
                 () -> Menu.refreshAll(VillageMenu.class));
         towns.tell(villageService);
@@ -98,18 +105,19 @@ public class KingdomPlugin extends JavaPlugin {
         return villageService;
     }
 
-    private Travel startTravel(Capital capital, Places places, SaveFile file, VillageService villageService) {
-        ResourceWorld resource = null;
-        if (getConfig().getBoolean("resource-world.enabled")) {
-            resource = new ResourceWorld(this, getConfig(), places, file, world -> {
-                if (villageService != null) {
-                    villageService.towns().forbidClaims(world);
-                }
-            });
-            resource.start();
-            listen(resource);
+    /** @return 자원 월드를 껐으면 null */
+    private ResourceWorld startResource(Places places, SaveFile file, VillageService villageService) {
+        if (!getConfig().getBoolean("resource-world.enabled")) {
+            return null;
         }
-        return new Travel(this, getConfig(), capital, places, file, resource);
+        ResourceWorld resource = new ResourceWorld(this, getConfig(), places, file, world -> {
+            if (villageService != null) {
+                villageService.towns().forbidClaims(world);
+            }
+        });
+        resource.start();
+        listen(resource);
+        return resource;
     }
 
     private SaveFile file(Path path, Supplier<String> content) {

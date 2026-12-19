@@ -2,6 +2,7 @@ package kr.kkori.kingdom.command;
 
 import kr.kkori.kingdom.Text;
 import kr.kkori.kingdom.capital.Capital.Phase;
+import kr.kkori.kingdom.capital.CapitalArea;
 import kr.kkori.kingdom.capital.CapitalService;
 import kr.kkori.kingdom.travel.Travel;
 import org.bukkit.command.Command;
@@ -18,27 +19,33 @@ public final class AdminCommand implements TabExecutor {
     private static final String FILL = "채우기";
     private static final String COMPLETE = "완공";
     private static final String PLACE = "수도위치";
+    private static final String ZONE = "구역";
     private static final String RENEW = "자원초기화";
     private static final String CONFIRM = "확인";
 
     private final CapitalService service;
     private final Travel travel;
+    private final CapitalArea area;
 
-    public AdminCommand(CapitalService service, Travel travel) {
+    public AdminCommand(CapitalService service, Travel travel, CapitalArea area) {
         this.service = service;
         this.travel = travel;
+        this.area = area;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        boolean confirmed = args.length == 2 && args[1].equals(CONFIRM);
-        if (args.length != 1 && !confirmed) {
+        boolean confirmed = args.length > 1 && args[args.length - 1].equals(CONFIRM);
+        int given = args.length - (confirmed ? 1 : 0);
+        boolean sized = given == 2 && (args[0].equals(PLACE) || args[0].equals(ZONE)) && args[1].matches("\\d{1,2}");
+        if (given != 1 && !sized) {
             return false;
         }
         switch (args[0]) {
             case FILL -> fill(sender, label, confirmed);
             case COMPLETE -> complete(sender, label, confirmed);
-            case PLACE -> place(sender);
+            case PLACE -> place(sender, label, sized ? Integer.parseInt(args[1]) : area.radius(), confirmed);
+            case ZONE -> zone(sender, sized ? Integer.parseInt(args[1]) : area.zoneRadius());
             case RENEW -> renew(sender, label, confirmed);
             default -> {
                 return false;
@@ -71,9 +78,20 @@ public final class AdminCommand implements TabExecutor {
         }
     }
 
-    private void place(CommandSender sender) {
+    private void place(CommandSender sender, String label, int radius, boolean confirmed) {
+        if (!(sender instanceof Player player)) {
+            Text.send(sender, Text.FAIL + "게임 안에서만 사용할 수 있습니다.");
+        } else if (area.isSet() && !confirmed) {
+            Text.send(sender, Text.INFO + "수도를 지금 선 곳으로 옮깁니다. 지은 것은 남지만, 새 자리에 들지 않는 땅은 보호가 풀립니다.");
+            askToConfirm(sender, label, PLACE + " " + radius);
+        } else {
+            area.establish(player, radius);
+        }
+    }
+
+    private void zone(CommandSender sender, int radius) {
         if (sender instanceof Player player) {
-            travel.setCapital(player);
+            area.setZone(player, radius);
         } else {
             Text.send(sender, Text.FAIL + "게임 안에서만 사용할 수 있습니다.");
         }
@@ -96,6 +114,6 @@ public final class AdminCommand implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        return args.length == 1 ? Stream.of(FILL, COMPLETE, PLACE, RENEW).filter(name -> name.startsWith(args[0])).toList() : List.of();
+        return args.length == 1 ? Stream.of(PLACE, ZONE, FILL, COMPLETE, RENEW).filter(name -> name.startsWith(args[0])).toList() : List.of();
     }
 }

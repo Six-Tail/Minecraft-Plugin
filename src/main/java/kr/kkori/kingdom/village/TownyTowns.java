@@ -19,15 +19,19 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /** Towny의 마을. Towny가 없는 서버에서는 이 클래스를 불러오면 안 된다. */
 public final class TownyTowns implements Towns, Listener {
 
     private final Plugin plugin;
+    private final Supplier<UUID> capital;
     private VillageService service;
 
-    public TownyTowns(Plugin plugin) {
+    /** @param capital 마을로 보지 않을 수도. 없으면 null을 준다. */
+    public TownyTowns(Plugin plugin, Supplier<UUID> capital) {
         this.plugin = plugin;
+        this.capital = capital;
     }
 
     /** 마을이 생기고 사라지는 것을 알려 줄 곳 */
@@ -47,7 +51,7 @@ public final class TownyTowns implements Towns, Listener {
 
     @Override
     public List<Town> all() {
-        return TownyAPI.getInstance().getTowns().stream().map(TownyTowns::view)
+        return TownyAPI.getInstance().getTowns().stream().filter(town -> !town.getUUID().equals(capital.get())).map(TownyTowns::view)
                 .sorted(Comparator.comparing(Town::name, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
@@ -96,7 +100,12 @@ public final class TownyTowns implements Towns, Listener {
 
     @EventHandler
     public void onCreate(NewTownEvent event) {
-        service.created(event.getTown().getUUID());
+        UUID town = event.getTown().getUUID();
+        plugin.getServer().getScheduler().runTask(plugin, () -> { // 수도인지는 만들어진 뒤에 정해진다
+            if (!town.equals(capital.get()) && TownyAPI.getInstance().getTown(town) != null) {
+                service.created(town);
+            }
+        });
     }
 
     @EventHandler

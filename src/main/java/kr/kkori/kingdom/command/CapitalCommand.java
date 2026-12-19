@@ -2,6 +2,7 @@ package kr.kkori.kingdom.command;
 
 import kr.kkori.kingdom.Text;
 import kr.kkori.kingdom.capital.Capital;
+import kr.kkori.kingdom.capital.CapitalArea;
 import kr.kkori.kingdom.capital.CapitalService;
 import kr.kkori.kingdom.capital.Goal;
 import kr.kkori.kingdom.travel.Travel;
@@ -14,31 +15,36 @@ import org.bukkit.entity.Player;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** /수도 [이동|기록] */
+/** /수도 [이동|구역|기록] */
 public final class CapitalCommand implements TabExecutor {
 
     private static final String GO = "이동";
+    private static final String ZONE = "구역";
     private static final String RECORD = "기록";
 
     private final CapitalService service;
     private final Travel travel;
+    private final CapitalArea area;
 
-    public CapitalCommand(CapitalService service, Travel travel) {
+    public CapitalCommand(CapitalService service, Travel travel, CapitalArea area) {
         this.service = service;
         this.travel = travel;
+        this.area = area;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1 && args[0].equals(RECORD)) {
             showRecord(sender);
-        } else if (args.length > 1 || args.length == 1 && !args[0].equals(GO)) {
+        } else if (args.length > 1 || args.length == 1 && !args[0].equals(GO) && !args[0].equals(ZONE)) {
             return false;
         } else if (sender instanceof Player player) {
-            if (args.length == 1) {
+            if (args.length == 0) {
+                new CapitalMenu(player, service, travel, area).open();
+            } else if (args[0].equals(GO)) {
                 travel.toCapital(player);
             } else {
-                new CapitalMenu(player, service, travel).open();
+                area.showZone(player);
             }
         } else {
             Text.send(sender, Text.FAIL + "플레이어만 사용할 수 있습니다. 완공 기록은 /수도 기록");
@@ -60,6 +66,6 @@ public final class CapitalCommand implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        return args.length == 1 ? Stream.of(GO, RECORD).filter(name -> name.startsWith(args[0])).toList() : List.of();
+        return args.length == 1 ? Stream.of(GO, ZONE, RECORD).filter(name -> name.startsWith(args[0])).toList() : List.of();
     }
 }

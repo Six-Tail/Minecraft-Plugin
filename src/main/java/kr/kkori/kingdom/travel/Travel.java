@@ -1,6 +1,5 @@
 package kr.kkori.kingdom.travel;
 
-import kr.kkori.kingdom.SaveFile;
 import kr.kkori.kingdom.Text;
 import kr.kkori.kingdom.capital.Capital;
 import kr.kkori.kingdom.capital.Goal;
@@ -31,7 +30,6 @@ public final class Travel {
     private final Plugin plugin;
     private final Capital capital;
     private final Places places;
-    private final SaveFile file;
     private final ResourceWorld resource;
     private final int warmup;
     /** 이 건물을 완공해야 수도로 이동할 수 있다. 조건이 없으면 null */
@@ -41,11 +39,10 @@ public final class Travel {
     private final Set<UUID> waiting = new HashSet<>();
 
     /** @param resource 자원 월드를 껐으면 null */
-    public Travel(Plugin plugin, ConfigurationSection config, Capital capital, Places places, SaveFile file, ResourceWorld resource) {
+    public Travel(Plugin plugin, ConfigurationSection config, Capital capital, Places places, ResourceWorld resource) {
         this.plugin = plugin;
         this.capital = capital;
         this.places = places;
-        this.file = file;
         this.resource = resource;
         this.warmup = Math.max(0, config.getInt("travel.warmup"));
         String after = config.getString("travel.capital-after", "");
@@ -70,12 +67,6 @@ public final class Travel {
         } else {
             go(player, "수도로", () -> CompletableFuture.completedFuture(at), () -> { });
         }
-    }
-
-    public void setCapital(Player admin) {
-        places.setCapital(admin.getLocation());
-        file.changed();
-        Text.send(admin, Text.OK + "지금 선 곳을 수도의 위치로 정했습니다.");
     }
 
     // 집

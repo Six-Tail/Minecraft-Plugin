@@ -3,6 +3,7 @@ package kr.kkori.kingdom.ui;
 import kr.kkori.kingdom.Text;
 import kr.kkori.kingdom.capital.Capital;
 import kr.kkori.kingdom.capital.Capital.Phase;
+import kr.kkori.kingdom.capital.CapitalArea;
 import kr.kkori.kingdom.capital.CapitalService;
 import kr.kkori.kingdom.capital.Goal;
 import kr.kkori.kingdom.need.Need;
@@ -34,16 +35,18 @@ public final class CapitalMenu extends Menu {
     private final CapitalService service;
     private final Capital capital;
     private final Travel travel;
+    private final CapitalArea area;
     private int page;
     /** 지금 보이는 재료. 순서가 칸의 순서와 같다. */
     private List<Need> needs = List.of();
     private List<Material> stock = List.of();
 
-    public CapitalMenu(Player player, CapitalService service, Travel travel) {
+    public CapitalMenu(Player player, CapitalService service, Travel travel, CapitalArea area) {
         super(player, Component.text("왕국의 수도"));
         this.service = service;
         this.capital = service.capital();
         this.travel = travel;
+        this.area = area;
     }
 
     @Override
@@ -151,6 +154,10 @@ public final class CapitalMenu extends Menu {
             lore.add(Text.item("<#6BE585>재료가 모두 모였습니다. 함께 짓는 중!"));
             lore.add(Text.item("<#8A8A99>아래의 재료를 눌러 꺼내고, 남으면"));
             lore.add(Text.item("<#8A8A99>내 보관함에서 눌러 돌려놓으세요."));
+            lore.add(Component.empty());
+            String zone = area.zoneText();
+            lore.add(zone == null ? Text.item("<#FFC9C4>관리자가 공사 구역을 정하면 지을 수 있습니다.")
+                    : Text.item("<#8A8A99>공사 구역  <white>%s <#8A8A99>(/수도 구역)", zone));
         }
         if (!goal.reward().isEmpty()) {
             lore.add(Component.empty());
