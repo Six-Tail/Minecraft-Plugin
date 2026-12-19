@@ -14,10 +14,11 @@ public interface Towns {
      * 마을의 지금 모습
      *
      * @param name      명령어에 쓰는 이름
+     * @param mayorId   촌장. 없으면 null
      * @param residents 주민의 이름. 이름순
      * @param claimed   가진 땅(청크)
      */
-    record Town(UUID id, String name, String mayor, List<String> residents, int claimed) {
+    record Town(UUID id, String name, UUID mayorId, String mayor, List<String> residents, int claimed) {
 
         /** 보여 줄 이름. Towny는 이름의 빈칸을 밑줄로 저장한다. */
         public String title() {

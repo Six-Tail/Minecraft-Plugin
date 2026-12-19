@@ -50,6 +50,7 @@ class KingdomPluginTest {
         service = MockBukkit.loadWithConfig(KingdomPlugin.class, config("""
                 amount-scale: 1.0
                 resource-world: {enabled: false}
+                market: {prices: [EMERALD]}
                 travel: {warmup: 3, capital-after: plaza}
                 goals:
                   plaza:

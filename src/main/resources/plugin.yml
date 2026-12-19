@@ -27,9 +27,14 @@ commands:
     usage: /자원
     permission: kingdom.use
     aliases: [resource]
+  시장:
+    description: 마을별 가게 구경과 물물교환
+    usage: /시장
+    permission: kingdom.use
+    aliases: [market]
   왕국관리:
     description: 왕국 관리자 명령어
-    usage: /왕국관리 <수도위치 [크기]|구역 [크기]|채우기|완공|자원초기화> [확인]
+    usage: /왕국관리 <수도위치 [크기]|구역 [크기]|채우기|완공|가게자리 [빼기]|자원초기화> [확인]
     permission: kingdom.admin
     aliases: [kingdom]
 

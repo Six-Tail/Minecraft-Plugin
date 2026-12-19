@@ -12,6 +12,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /** 주민이 낸 재료로 마을을 키우고, 자란 만큼 땅을 넓혀 준다. */
 public final class VillageService {
@@ -21,6 +22,7 @@ public final class VillageService {
     private final SaveFile file;
     private final Festival festival;
     private final Runnable onChange;
+    private Consumer<UUID> onDelete = town -> { };
 
     /** @param onChange 진행 상황이나 주민이 바뀔 때마다 부른다 */
     public VillageService(Villages villages, Towns towns, SaveFile file, Festival festival, Runnable onChange) {
@@ -29,6 +31,11 @@ public final class VillageService {
         this.file = file;
         this.festival = festival;
         this.onChange = onChange;
+    }
+
+    /** 마을이 사라지면 알려 준다. */
+    public void whenDeleted(Consumer<UUID> action) {
+        onDelete = action;
     }
 
     public Villages villages() {
@@ -97,6 +104,7 @@ public final class VillageService {
 
     void deleted(UUID town) {
         villages.forget(town);
+        onDelete.accept(town);
         file.changed();
         onChange.run();
     }

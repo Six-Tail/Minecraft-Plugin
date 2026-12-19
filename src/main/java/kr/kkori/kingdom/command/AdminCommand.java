@@ -4,6 +4,7 @@ import kr.kkori.kingdom.Text;
 import kr.kkori.kingdom.capital.Capital.Phase;
 import kr.kkori.kingdom.capital.CapitalArea;
 import kr.kkori.kingdom.capital.CapitalService;
+import kr.kkori.kingdom.market.Stalls;
 import kr.kkori.kingdom.travel.Travel;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -20,17 +21,22 @@ public final class AdminCommand implements TabExecutor {
     private static final String COMPLETE = "완공";
     private static final String PLACE = "수도위치";
     private static final String ZONE = "구역";
+    private static final String STALL = "가게자리";
+    private static final String REMOVE = "빼기";
     private static final String RENEW = "자원초기화";
     private static final String CONFIRM = "확인";
 
     private final CapitalService service;
     private final Travel travel;
     private final CapitalArea area;
+    private final Stalls stalls;
 
-    public AdminCommand(CapitalService service, Travel travel, CapitalArea area) {
+    /** @param stalls 시장이 없으면 null */
+    public AdminCommand(CapitalService service, Travel travel, CapitalArea area, Stalls stalls) {
         this.service = service;
         this.travel = travel;
         this.area = area;
+        this.stalls = stalls;
     }
 
     @Override
@@ -38,7 +44,8 @@ public final class AdminCommand implements TabExecutor {
         boolean confirmed = args.length > 1 && args[args.length - 1].equals(CONFIRM);
         int given = args.length - (confirmed ? 1 : 0);
         boolean sized = given == 2 && (args[0].equals(PLACE) || args[0].equals(ZONE)) && args[1].matches("\\d{1,2}");
-        if (given != 1 && !sized) {
+        boolean removing = given == 2 && args[0].equals(STALL) && args[1].equals(REMOVE);
+        if (given != 1 && !sized && !removing) {
             return false;
         }
         switch (args[0]) {
@@ -46,6 +53,7 @@ public final class AdminCommand implements TabExecutor {
             case COMPLETE -> complete(sender, label, confirmed);
             case PLACE -> place(sender, label, sized ? Integer.parseInt(args[1]) : area.radius(), confirmed);
             case ZONE -> zone(sender, sized ? Integer.parseInt(args[1]) : area.zoneRadius());
+            case STALL -> stall(sender, removing);
             case RENEW -> renew(sender, label, confirmed);
             default -> {
                 return false;
@@ -97,6 +105,16 @@ public final class AdminCommand implements TabExecutor {
         }
     }
 
+    private void stall(CommandSender sender, boolean removing) {
+        if (stalls == null || !(sender instanceof Player player)) {
+            Text.send(sender, Text.FAIL + (stalls == null ? "Towny 플러그인이 없어 시장을 쓸 수 없습니다." : "게임 안에서만 사용할 수 있습니다."));
+        } else if (removing) {
+            stalls.removeNear(player);
+        } else {
+            stalls.add(player);
+        }
+    }
+
     private void renew(CommandSender sender, String label, boolean confirmed) {
         if (travel.resource() == null) {
             Text.send(sender, Text.FAIL + "자원 월드를 꺼 두었습니다.");
@@ -114,6 +132,9 @@ public final class AdminCommand implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
-        return args.length == 1 ? Stream.of(PLACE, ZONE, FILL, COMPLETE, RENEW).filter(name -> name.startsWith(args[0])).toList() : List.of();
+        if (args.length == 2 && args[0].equals(STALL)) {
+            return List.of(REMOVE);
+        }
+        return args.length == 1 ? Stream.of(PLACE, ZONE, FILL, COMPLETE, STALL, RENEW).filter(name -> name.startsWith(args[0])).toList() : List.of();
     }
 }

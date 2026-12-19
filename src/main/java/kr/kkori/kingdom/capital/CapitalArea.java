@@ -56,6 +56,11 @@ public final class CapitalArea {
         return places.capital() != null;
     }
 
+    /** 수도 안인지. 땅을 지킬 수 없는 서버에서는 어디나 수도로 본다. */
+    public boolean contains(Location at) {
+        return land == null || land.owns(places.capitalTown(), at.getWorld(), Set.of(Plot.of(at)));
+    }
+
     /** 관리자가 선 곳을 중심으로 수도를 정한다. 이미 있으면 옮긴다. */
     public void establish(Player admin, int radius) {
         Location center = admin.getLocation();

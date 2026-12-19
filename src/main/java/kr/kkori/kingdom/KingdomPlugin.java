@@ -7,13 +7,20 @@ import kr.kkori.kingdom.capital.Goals;
 import kr.kkori.kingdom.capital.TownyCapital;
 import kr.kkori.kingdom.command.AdminCommand;
 import kr.kkori.kingdom.command.CapitalCommand;
+import kr.kkori.kingdom.command.MarketCommand;
 import kr.kkori.kingdom.command.TravelCommands;
 import kr.kkori.kingdom.command.VillageCommand;
+import kr.kkori.kingdom.market.Market;
+import kr.kkori.kingdom.market.MarketService;
+import kr.kkori.kingdom.market.Stalls;
 import kr.kkori.kingdom.travel.Places;
 import kr.kkori.kingdom.travel.ResourceWorld;
 import kr.kkori.kingdom.travel.Travel;
 import kr.kkori.kingdom.ui.CapitalMenu;
+import kr.kkori.kingdom.ui.MarketMenu;
 import kr.kkori.kingdom.ui.Menu;
+import kr.kkori.kingdom.ui.OfferMenu;
+import kr.kkori.kingdom.ui.ShopMenu;
 import kr.kkori.kingdom.ui.VillageMenu;
 import kr.kkori.kingdom.village.Stages;
 import kr.kkori.kingdom.village.TownyTowns;
@@ -36,6 +43,7 @@ public class KingdomPlugin extends JavaPlugin {
 
     private final List<SaveFile> files = new ArrayList<>();
     private CapitalService service;
+    private Stalls stalls;
 
     @Override
     public void onEnable() {
@@ -43,7 +51,9 @@ public class KingdomPlugin extends JavaPlugin {
         Path capitalPath = getDataPath().resolve("capital.yml");
         Path villagePath = getDataPath().resolve("villages.yml");
         Path placesPath = getDataPath().resolve("places.yml");
+        Path marketPath = getDataPath().resolve("market.yml");
         Places places = new Places();
+        Market market = new Market();
         Capital capital;
         Villages villages;
         LocalTime restartTime;
@@ -55,6 +65,8 @@ public class KingdomPlugin extends JavaPlugin {
             SaveFile.read(capitalPath, capital::load);
             SaveFile.read(villagePath, villages::load);
             SaveFile.read(placesPath, places::load);
+            MarketService.prices(getConfig());
+            SaveFile.read(marketPath, market::load);
         } catch (IllegalArgumentException e) {
             stop("config.yml이 잘못되어 플러그인을 종료합니다. " + e.getMessage(), null);
             return;
@@ -87,10 +99,25 @@ public class KingdomPlugin extends JavaPlugin {
         register("집", travelCommands);
         register("자원", travelCommands);
         register("마을", new VillageCommand(villageService));
-        register("왕국관리", new AdminCommand(service, travel, area));
+        MarketService marketService = towny ? new MarketService(this, getConfig(), market, villageService, area, capital,
+                file(marketPath, market::saveText), KingdomPlugin::refreshShops) : null;
+        if (marketService != null) {
+            villageService.whenDeleted(marketService::villageDeleted);
+            stalls = new Stalls(this, marketService, (player, town) -> new ShopMenu(player, marketService, town).open());
+            stalls.start();
+            listen(stalls);
+        }
+        register("시장", new MarketCommand(marketService));
+        register("왕국관리", new AdminCommand(service, travel, area, stalls));
         if (restartTime != null) {
             DailyRestart.start(this, restartTime);
         }
+    }
+
+    private static void refreshShops() {
+        Menu.refreshAll(MarketMenu.class);
+        Menu.refreshAll(ShopMenu.class);
+        Menu.refreshAll(OfferMenu.class);
     }
 
     private double scale() {
@@ -139,6 +166,9 @@ public class KingdomPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (stalls != null) {
+            stalls.removeAll();
+        }
         files.forEach(SaveFile::close);
     }
 

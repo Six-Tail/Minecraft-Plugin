@@ -60,7 +60,7 @@ public final class TownyTowns implements Towns, Listener {
             return null;
         }
         Resident mayor = town.getMayor();
-        return new Town(town.getUUID(), town.getName(), mayor == null ? "" : mayor.getName(),
+        return new Town(town.getUUID(), town.getName(), mayor == null ? null : mayor.getUUID(), mayor == null ? "" : mayor.getName(),
                 town.getResidents().stream().map(Resident::getName).sorted(String.CASE_INSENSITIVE_ORDER).toList(), town.getTownBlocks().size());
     }
 

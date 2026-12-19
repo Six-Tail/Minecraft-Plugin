@@ -8,18 +8,18 @@ import org.bukkit.World;
 import java.util.Locale;
 
 /** 이동할 곳을 글자로 저장하고 읽는다. */
-final class Spot {
+public final class Spot {
 
     private Spot() {
     }
 
-    static String save(Location at) {
+    public static String save(Location at) {
         return String.format(Locale.ROOT, "%s;%.3f;%.3f;%.3f;%.1f;%.1f", at.getWorld().getKey(), at.getX(), at.getY(), at.getZ(),
                 at.getYaw(), at.getPitch());
     }
 
     /** @return 저장된 것이 없거나 월드가 사라졌으면 null */
-    static Location load(String text) {
+    public static Location load(String text) {
         if (text == null) {
             return null;
         }

@@ -23,6 +23,7 @@ public final class VillageMenu extends Menu {
     private static final int RESIDENTS_SLOT = 46;
     private static final int INVITE_SLOT = 47;
     private static final int LAND_SLOT = 49;
+    private static final int MARKET_SLOT = 50;
     private static final int HOME_SLOT = 51;
     private static final int LIST_SLOT = 52;
 
@@ -75,6 +76,8 @@ public final class VillageMenu extends Menu {
         set(LAND_SLOT, landItem(town, stage));
         set(HOME_SLOT, item(Material.RED_BED, Text.item("<#FFD76A>마을로 이동"), List.of(
                 Text.item("<#FFD76A>클릭 <#8A8A99>마을 중심으로 이동"), Text.item("<#FFD76A>Shift+클릭 <#8A8A99>여기를 마을 중심으로 정하기 (촌장)"))));
+        set(MARKET_SLOT, item(Material.EMERALD, Text.item("<#FFD76A>시장"), List.of(
+                Text.item("<#8A8A99>우리 마을 가게에 물건을 내놓고"), Text.item("<#8A8A99>다른 마을의 물건과 바꿉니다."))));
         set(LIST_SLOT, item(Material.FILLED_MAP, Text.item("<#FFD76A>모든 마을"), List.of(Text.item("<#8A8A99>다른 마을을 구경합니다."))));
     }
 
@@ -88,6 +91,7 @@ public final class VillageMenu extends Menu {
         switch (slot) {
             case INVITE_SLOT -> new InviteMenu(player, service).open();
             case LAND_SLOT -> run(shift ? "town unclaim" : "town claim");
+            case MARKET_SLOT -> run("시장");
             case HOME_SLOT -> run(shift ? "town set spawn" : "town spawn");
             case LIST_SLOT -> new VillageListMenu(player, service).open();
             default -> {

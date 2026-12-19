@@ -120,7 +120,7 @@ public abstract class Menu implements InventoryHolder {
         return lines;
     }
 
-    /** 창을 닫고 Towny 명령어를 대신 쳐 준다. 되는지와 그 이유는 Towny가 채팅으로 알려 준다. */
+    /** 창을 닫고 명령어를 대신 쳐 준다. Towny 명령어는 되는지와 그 이유를 채팅으로 알려 준다. */
     protected final void run(String command) {
         player.closeInventory();
         player.performCommand(command);
