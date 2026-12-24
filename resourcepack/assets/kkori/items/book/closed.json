@@ -1,1 +1,1 @@
-{"model": {"type": "minecraft:model", "model": "kkori:item/book/closed"}}
+{"model": {"type": "minecraft:select", "property": "minecraft:display_context", "cases": [{"when": "gui", "model": {"type": "minecraft:model", "model": "kkori:item/book/closed"}}], "fallback": {"type": "minecraft:model", "model": "kkori:item/book/closed_solid"}}}

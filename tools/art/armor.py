@@ -84,14 +84,32 @@ def spread(color, weight):
     return color + around * (1 - np.clip(weight, 0, 1))[..., None]
 
 
+def widened(part):
+    """둥근 갑옷이 네모난 면을 꽉 채우도록 줄마다 양 끝까지 늘인다. 빈 모서리가 남으면 상자에 그린 그림처럼 보인다."""
+    pixels = np.asarray(part, dtype='float32')
+    height, width = pixels.shape[:2]
+    inside = np.asarray(part.getchannel('A').point(lambda v: 255 if v > 200 else 0).filter(ImageFilter.MinFilter(9))) > 0
+    rows = np.nonzero(inside.sum(axis=1) > width * .3)[0]
+    left, right = inside[rows].argmax(axis=1), width - 1 - inside[rows][:, ::-1].argmax(axis=1)
+    kernel = np.hanning(33)[1:-1]
+    kernel /= kernel.sum()
+    ends = [np.convolve(np.pad(np.interp(np.arange(height), rows, end), 15, mode='edge'), kernel, 'valid') for end in (left, right)]
+    result = np.empty_like(pixels)
+    for y in range(height):
+        at = np.linspace(ends[0][y], ends[1][y], width)
+        for channel in range(4):
+            result[y, :, channel] = np.interp(at, np.arange(width), pixels[y, :, channel])
+    return Image.fromarray(result.round().astype('uint8'), 'RGBA')
+
+
 def solid(sheet, box, width, height):
     """원화의 한 부분을 면 하나로 만든다. 윤곽선과 바깥의 빈 곳은 가까운 안쪽 색으로 채운다."""
-    part = sheet.crop(box)
+    part = widened(sheet.crop(box))
     inside = part.getchannel('A').point(lambda v: 255 if v > 200 else 0).filter(ImageFilter.MinFilter(15))
     pixels = np.asarray(part, dtype='float32')[..., :3]
     weight = np.asarray(inside, dtype='float32') / 255
-    dim = .45 + .55 * np.asarray(inside.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(3)), dtype='float32') / 255
-    filled = spread(pixels * weight[..., None], weight) * dim[..., None]  # 갑옷 바깥이던 곳은 그늘지게 한다
+    dim = .86 + .14 * np.asarray(inside.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(3)), dtype='float32') / 255
+    filled = spread(pixels * weight[..., None], weight) * dim[..., None]  # 어둡게 하면 상자 모서리가 드러난다
     image = Image.fromarray(np.clip(filled, 0, 255).round().astype('uint8'), 'RGB')
     return image.resize((width * UNIT, height * UNIT), Image.LANCZOS).convert('RGBA')
 
@@ -144,7 +162,7 @@ def shade(image, amount):
 def outer(front, back):
     """투구, 흉갑, 장화"""
     texture = Image.new('RGBA', (64 * UNIT, 32 * UNIT), (0, 0, 0, 0))
-    face, nape = solid(front, (100, 30, 412, 450), 8, 8), solid(back, (100, 55, 412, 470), 8, 8)
+    face, nape = solid(front, (112, 48, 400, 385), 8, 8), solid(back, (100, 55, 412, 470), 8, 8)
     # 옆면은 눈구멍이 비치지 않도록 뒷모습으로 만들고, 앞쪽 끝에만 볼 가리개를 잇는다
     right = join(flip(strip(nape, 4, 8)), strip(nape, 5, 8), flip(strip(face, 0, 1)))
     left = join(flip(strip(face, 7, 8)), strip(nape, 0, 3), flip(strip(nape, 0, 4)))

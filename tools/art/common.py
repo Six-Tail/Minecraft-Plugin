@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 
-from PIL import ImageFont
+import numpy as np
+from PIL import Image, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 PACK = ROOT / 'resourcepack'
@@ -54,6 +55,48 @@ def save_font(name, providers):
 
 def bitmap(file, ascent, height, rows):
     return {'type': 'bitmap', 'file': f'kkori:{file}.png', 'ascent': ascent, 'height': height, 'chars': rows}
+
+
+def solid(image):
+    """가장자리의 반투명한 픽셀을 없애고 맨 바깥 한 줄을 안쪽 색으로 칠한다.
+
+    게임은 가장자리 픽셀마다 옆면(두께)을 만들고 그 픽셀의 색과 투명도를 그대로 쓴다.
+    반투명하면 옆면이 줄무늬처럼 비치고, 윤곽선 색이면 옆면이 새까맣다.
+    """
+    image = image.convert('RGBA')
+    mask = image.getchannel('A').point(lambda v: 255 if v >= 128 else 0)
+    outline = max(1, image.width // 100)  # 윤곽선 두께
+    inside = np.asarray(mask.filter(ImageFilter.MinFilter(outline * 2 + 1)), dtype='float32') / 255
+    pixels = np.asarray(image, dtype='float32')[..., :3]
+
+    def blurred(values):
+        for axis in (0, 1):  # 앞뒤로 한 번씩 평균을 낸다
+            reach = outline * 2
+            padded = np.pad(values, [(reach + 1, reach) if i == axis else (0, 0) for i in range(2)])
+            total = np.cumsum(padded, axis=axis, dtype='float64')
+            size = values.shape[axis]
+            values = (np.take(total, range(2 * reach + 1, 2 * reach + 1 + size), axis) - np.take(total, range(size), axis)) / (2 * reach + 1)
+        return values
+
+    weight = blurred(inside)
+    near = np.dstack([blurred(pixels[..., i] * inside) for i in range(3)]) / np.maximum(weight, 1e-6)[..., None]
+    solid_part = np.asarray(mask) > 0
+    around = np.pad(solid_part, 1)
+    rim = solid_part & ~(around[1:-1, 2:] & around[1:-1, :-2] & around[2:, 1:-1] & around[:-2, 1:-1]) & (weight > .01)
+    pixels = np.where(rim[..., None], near * .7, pixels)
+    result = Image.fromarray(pixels.round().astype('uint8'), 'RGB').convert('RGBA')
+    result.putalpha(mask)
+    return result
+
+
+def save_held_item(name, image):
+    """손에 들 수 있는 아이템. 보관함에서는 가장자리가 부드러운 그림, 옆면이 보이는 곳에서는 비치지 않는 그림을 쓴다."""
+    save_item(name, image)
+    save_item(f'{name}_solid', solid(image))
+    (KKORI / f'items/{name}_solid.json').unlink()  # 따로 쓰는 아이템이 아니라 모델만 필요하다
+    icon, held = ({'type': 'minecraft:model', 'model': f'kkori:item/{name}{suffix}'} for suffix in ('', '_solid'))
+    save_json({'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context',
+                         'cases': [{'when': 'gui', 'model': icon}], 'fallback': held}}, KKORI / f'items/{name}.json', True)
 
 
 def save_item(name, image):

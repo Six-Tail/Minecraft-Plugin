@@ -3,7 +3,7 @@ import math
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-from common import mix, rgba, save_item
+from common import mix, rgba, save_held_item, save_item
 
 BIG = 512
 VIOLET, GOLD, CREAM = '#8A5CE0', '#E8B23C', '#FFF0C8'
@@ -199,7 +199,7 @@ def teleport():
     return image
 
 
-def scroll():
+def scroll(light, dark, glow_color):
     """되감는 화살표가 그려진 두루마리"""
     image, draw = layer()
     paint(image, rounded([126, 92, 386, 420], 8), '#FFF3D0', '#D9B97E')
@@ -208,10 +208,10 @@ def scroll():
     for y in (58, 392):  # 위아래로 말린 부분과 금빛 막대
         paint(image, rounded([52, y + 14, 460, y + 48], 16), '#FFE28C', '#B9781F', width=9)
         for x in (44, 428):
-            paint(image, ellipse([x, y + 10, x + 40, y + 52]), '#8FF0E0', '#1F8C86', width=7)
+            paint(image, ellipse([x, y + 10, x + 40, y + 52]), light, dark, width=7)
         paint(image, rounded([106, y, 406, y + 62], 26), '#FFF8E2', '#C9A263', width=9)
     glow, glow_draw = layer()
-    glow_draw.ellipse([168, 168, 344, 344], fill=rgba('#7FF0E0', 150))
+    glow_draw.ellipse([168, 168, 344, 344], fill=rgba(glow_color, 150))
     image.alpha_composite(glow.filter(ImageFilter.GaussianBlur(18)))
 
     def arrow(d, f):
@@ -221,14 +221,15 @@ def scroll():
         ahead, side = (math.sin(turn), -math.cos(turn)), (math.cos(turn), math.sin(turn))
         d.polygon([(x + ahead[0] * 74, y + ahead[1] * 74), (x + side[0] * 48, y + side[1] * 48),
                    (x - side[0] * 48, y - side[1] * 48)], fill=f)
-    paint(image, arrow, '#7CF0E0', '#187A7E', width=8)
-    paint(image, polygon(star(256, 266, 36, 13, 4)), '#FFFFFF', '#8FF0E0', width=5)
+    paint(image, arrow, light, dark, width=8)
+    paint(image, polygon(star(256, 266, 36, 13, 4)), '#FFFFFF', light, width=5)
     return rotated(image, 14)
 
 
 def build():
-    save_item('reset_scroll', scroll().resize((128, 128), Image.LANCZOS))
-    save_item('book/closed', closed().resize((128, 128), Image.LANCZOS))
+    for name, colors in (('reset_scroll', ('#8FF0E0', '#1F8C86', '#7FF0E0')), ('talent_scroll', ('#D9B8FF', '#6A36C0', '#C79BFF'))):
+        save_held_item(name, scroll(*colors).resize((128, 128), Image.LANCZOS))
+    save_held_item('book/closed', closed().resize((128, 128), Image.LANCZOS))
     icons = {'contacts': contacts(), 'map': world_map(), 'party': party(), 'quiet_off': bell(False), 'quiet_on': bell(True),
              'stats': stats(), 'skills': skills(), 'enhance': enhance(), 'skins': skins(), 'whisper': whisper(), 'teleport': teleport()}
     for name, image in icons.items():

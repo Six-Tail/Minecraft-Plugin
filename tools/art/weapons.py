@@ -10,10 +10,10 @@ from typing import NamedTuple
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from common import KKORI, VANILLA, rgba, save_image, save_json
+from common import KKORI, VANILLA, rgba, save_image, save_json, solid
 
 SOURCE = Path(__file__).parent / 'source'
-ICON, HAND = 64, 512  # 보관함 칸(GUI 배율 4에서 정확히 64픽셀)과 손에 든 모습
+ICON, SMALL, HAND = 64, 128, 512  # 보관함 칸(GUI 배율 4에서 정확히 64픽셀), 떨어지거나 걸린 모습, 손에 든 모습
 AURA, AURA_FRAMES = 128, 12
 
 
@@ -238,15 +238,22 @@ def with_aura(hand, kind, glow, levels=AURA_LEVELS, suffix=''):
                         for level, aura_name in levels]}
 
 
-def save_item_model(path, icon, hand, extra=None):
+def save_item_model(path, name, hand, extra=None):
     save_json({'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context',
-                         'cases': [{'when': ['gui', 'ground', 'fixed', 'on_shelf'], 'model': icon}], 'fallback': hand},
+                         'cases': [{'when': 'gui', 'model': model(f'{name}_icon')},
+                                   {'when': ['ground', 'fixed', 'on_shelf'], 'model': model(f'{name}_small')}], 'fallback': hand},
                **(extra or {})}, path, True)
 
 
 def save_textured(name, image, size, parent):
-    save_image(resize(image, size), KKORI / f'textures/item/weapon/{name}.png')
+    image = resize(image, size)
+    save_image(image if size == ICON else solid(image), KKORI / f'textures/item/weapon/{name}.png')
     save_json({'parent': parent, 'textures': {'layer0': f'kkori:item/weapon/{name}'}}, KKORI / f'models/item/weapon/{name}.json', True)
+
+
+def save_icons(name, image):
+    save_textured(f'{name}_icon', image, ICON, 'minecraft:item/generated')
+    save_textured(f'{name}_small', image, SMALL, 'minecraft:item/generated')
 
 
 def save_aura(kind, image, display=None):
@@ -274,10 +281,10 @@ def build():
             if material == 'wooden' and not vanilla:
                 continue
             name = f'{material}_{kind}'
-            save_textured(f'{name}_icon', recolor(source, style), ICON, 'minecraft:item/generated')
+            save_icons(name, recolor(source, style))
             save_textured(name, recolor(in_hand, style), HAND, f'kkori:item/weapon/{kind}')
             path = VANILLA / f'items/{name}.json' if vanilla else KKORI / f'items/weapon/{name}.json'
-            save_item_model(path, model(f'{name}_icon'), with_aura(model(name), kind, style.glow if style else IRON_GLOW),
+            save_item_model(path, name, with_aura(model(name), kind, style.glow if style else IRON_GLOW),
                             {'swap_animation_scale': 1.95} if kind == 'spear' else None)
 
     for kind, (pose_of, glow) in MYTHIC.items():
@@ -285,7 +292,7 @@ def build():
         in_hand = long_spear(source) if pose_of == 'spear' else source
         save_json({'parent': 'minecraft:item/generated', 'display': DISPLAYS[pose_of]}, KKORI / f'models/item/weapon/{kind}_pose.json')
         save_aura(kind, in_hand, DISPLAYS[pose_of])
-        save_textured(f'{kind}_icon', source, ICON, 'minecraft:item/generated')
+        save_icons(kind, source)
         save_textured(kind, in_hand, HAND, f'kkori:item/weapon/{kind}_pose')
         hand = with_aura(model(kind), kind, glow, MYTHIC_AURA_LEVELS)
         # 시네마틱에서 하늘로 치켜드는 자세. 아이템을 쓰는 동안 보인다
@@ -294,16 +301,16 @@ def build():
                       KKORI / f'models/item/weapon/{name}_raised.json')
         hand = {'type': 'minecraft:condition', 'property': 'minecraft:using_item', 'on_false': hand,
                 'on_true': with_aura(model(f'{kind}_raised'), kind, glow, MYTHIC_AURA_LEVELS, '_raised')}
-        save_item_model(KKORI / f'items/weapon/{kind}.json', model(f'{kind}_icon'), hand)
+        save_item_model(KKORI / f'items/weapon/{kind}.json', kind, hand)
 
     limbs = load('bow')
     save_json({'parent': 'minecraft:item/generated', 'display': BOW_DISPLAY}, KKORI / 'models/item/weapon/bow_pose.json')
     save_aura('bow', draw_bow(limbs, None))
-    save_textured('bow_icon', draw_bow(limbs, None), ICON, 'minecraft:item/generated')
+    save_icons('bow', draw_bow(limbs, None))
     for name, pull in (('bow', None), ('bow_pulling_0', .1), ('bow_pulling_1', .55), ('bow_pulling_2', 1)):
         save_textured(name, draw_bow(limbs, pull), HAND, 'kkori:item/weapon/bow_pose')
     pulling = {'type': 'minecraft:range_dispatch', 'property': 'minecraft:use_duration', 'scale': .05,
                'fallback': model('bow_pulling_0'), 'entries': [{'threshold': .65, 'model': model('bow_pulling_1')},
                                                                {'threshold': .9, 'model': model('bow_pulling_2')}]}
     hand = {'type': 'minecraft:condition', 'property': 'minecraft:using_item', 'on_false': model('bow'), 'on_true': pulling}
-    save_item_model(VANILLA / 'items/bow.json', model('bow_icon'), with_aura(hand, 'bow', IRON_GLOW))
+    save_item_model(VANILLA / 'items/bow.json', 'bow', with_aura(hand, 'bow', IRON_GLOW))
