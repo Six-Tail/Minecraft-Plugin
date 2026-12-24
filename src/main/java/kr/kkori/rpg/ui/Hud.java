@@ -2,6 +2,8 @@ package kr.kkori.rpg.ui;
 
 import kr.kkori.economy.api.EconomyApi;
 import kr.kkori.rpg.RpgSettings;
+import kr.kkori.rpg.combat.StatEffects;
+import kr.kkori.rpg.party.Parties;
 import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.Profile;
 import kr.kkori.rpg.profile.ProfileService;
@@ -33,7 +35,7 @@ import java.util.UUID;
 /**
  * 화면 왼쪽 위의 얼굴, 레벨, 경험치, 소지금. 투명한 보스바의 제목으로 보내고 리소스팩의 셰이더
  * (shaders/core/text.vsh)가 글자 색을 보고 위치를 옮긴다. 웅크린 채 손 바꾸기(F)를 누르면 오른쪽 가운데로 간다.
- * 핫바 위의 체력과 배고픔도 같은 제목에 싣는다. 바닐라의 하트와 배고픔 그림은 리소스팩에서 투명하게 바꿔 두었다.
+ * 파티원은 스킬 아이콘 아래에 표시한다. 핫바 위의 체력과 배고픔도 같은 제목에 싣는다. 바닐라의 하트와 배고픔 그림은 리소스팩에서 투명하게 바꿔 두었다.
  */
 public final class Hud implements StatusView, Listener {
 
@@ -71,6 +73,8 @@ public final class Hud implements StatusView, Listener {
     private final NamespacedKey rightSideKey;
     private final HudLayout layout;
     private final VitalsLayout vitalsLayout;
+    private final PartyLayout partyLayout;
+    private final Parties parties;
     private final ProfileService profiles;
     private final RpgSettings settings;
     private final EconomyApi economy;
@@ -78,23 +82,28 @@ public final class Hud implements StatusView, Listener {
     private final Map<UUID, BossBar> bars = new HashMap<>();
     /** 지금 화면에 나온 체력과 배고픔 */
     private final Map<UUID, Vitals> shownVitals = new HashMap<>();
+    /** 지금 화면에 나온 파티원 */
+    private final Map<UUID, List<PartyLayout.Member>> shownParties = new HashMap<>();
 
     public Hud(Plugin plugin, Glyphs glyphs, ProfileService profiles, RpgSettings settings, EconomyApi economy,
-               SkillBar skillBar) throws IOException {
+               SkillBar skillBar, Parties parties) throws IOException {
         this.rightSideKey = new NamespacedKey(plugin, "hud_right");
         this.layout = new HudLayout(glyphs);
         this.vitalsLayout = new VitalsLayout();
+        this.partyLayout = new PartyLayout(glyphs);
+        this.parties = parties;
         this.profiles = profiles;
         this.settings = settings;
         this.economy = economy;
         this.skillBar = skillBar;
     }
 
-    /** 체력과 배고픔이 달라질 때마다 새로 그린다. */
+    /** 체력과 배고픔, 파티원의 상태가 달라질 때마다 새로 그린다. */
     public void start(Plugin plugin) {
         plugin.getServer().getScheduler().runTaskTimer(plugin, () -> bars.keySet().forEach(id -> {
             Player player = plugin.getServer().getPlayer(id);
-            if (player != null && !Objects.equals(Vitals.of(player), shownVitals.get(id))) {
+            if (player != null && !(Objects.equals(Vitals.of(player), shownVitals.get(id))
+                    && members(player).equals(shownParties.get(id)))) {
                 refresh(player);
             }
         }), PERIOD, PERIOD);
@@ -149,6 +158,7 @@ public final class Hud implements StatusView, Listener {
             player.hideBossBar(bar);
             player.setHealthScaled(false);
             shownVitals.remove(player.getUniqueId());
+            shownParties.remove(player.getUniqueId());
         }
     }
 
@@ -181,12 +191,21 @@ public final class Hud implements StatusView, Listener {
 
         TextComponent.Builder title = Component.text().shadowColor(ShadowColor.none());
         append(title, pieces, side(player), player);
+        List<PartyLayout.Member> members = members(player);
+        shownParties.put(player.getUniqueId(), members);
+        append(title, partyLayout.build(members), side(player), player);
         Vitals vitals = Vitals.of(player);
         shownVitals.put(player.getUniqueId(), vitals);
         if (vitals != null) {
             append(title, vitalsLayout.build(vitals), Place.BOTTOM, player);
         }
         return title.build();
+    }
+
+    private List<PartyLayout.Member> members(Player player) {
+        return parties.mates(player).stream().map(mate -> new PartyLayout.Member(mate.getName(),
+                profiles.get(mate.getUniqueId()).overall().level(), (long) Math.ceil(mate.getHealth()),
+                (long) Math.ceil(StatEffects.maxHealth(mate)), parties.isNear(player, mate))).toList();
     }
 
     private static void append(TextComponent.Builder title, List<Glyphs.Piece> pieces, Place place, Player player) {

@@ -7,6 +7,7 @@ import kr.kkori.rpg.gear.GearSettings.Base;
 import kr.kkori.rpg.gear.GearSettings.DropTable;
 import kr.kkori.rpg.gear.GearSettings.MythicDrop;
 import kr.kkori.rpg.gear.GearSettings.RaritySettings;
+import kr.kkori.rpg.party.Parties;
 import org.bukkit.Sound;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Player;
@@ -28,12 +29,14 @@ public final class GearDrops implements Listener {
     private final GearSettings settings;
     private final Rewards rewards;
     private final Chance chance;
+    private final Parties parties;
 
-    public GearDrops(GearItems items, GearSettings settings, Rewards rewards, Chance chance) {
+    public GearDrops(GearItems items, GearSettings settings, Rewards rewards, Chance chance, Parties parties) {
         this.items = items;
         this.settings = settings;
         this.rewards = rewards;
         this.chance = chance;
+        this.parties = parties;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -57,6 +60,8 @@ public final class GearDrops implements Listener {
             event.getDrops().add(item);
         }
         killer.sendMessage(Text.of("<" + rarity.color() + ">◆ %s 장비 발견!  ", rarity.label()).append(item.displayName()));
+        parties.mates(killer).forEach(mate -> mate.sendMessage(Text.of("<" + rarity.color() + ">◆ <white>%s님이 <"
+                + rarity.color() + ">%s 장비<white>를 발견했습니다.  ", killer.getName(), rarity.label()).append(item.displayName())));
         if (rarity.compareTo(Rarity.RARE) >= 0) {
             killer.playSound(killer.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.2f);
             killer.playSound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1.6f);

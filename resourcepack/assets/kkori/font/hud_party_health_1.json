@@ -1,0 +1,17 @@
+{
+  "providers": [
+    {
+      "type": "reference",
+      "id": "kkori:hud_space"
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/vital_text.png",
+      "ascent": -96,
+      "height": 12,
+      "chars": [
+        "0123456789./+\u0000\u0000\u0000"
+      ]
+    }
+  ]
+}

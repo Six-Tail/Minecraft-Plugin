@@ -11,6 +11,8 @@ import kr.kkori.rpg.combat.Rewards;
 import kr.kkori.rpg.combat.StatEffects;
 import kr.kkori.rpg.gear.Smith.Outcome;
 import kr.kkori.rpg.mob.MobLevels;
+import kr.kkori.rpg.party.Parties;
+import kr.kkori.rpg.party.PartySettings;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.skill.Passives;
 import kr.kkori.rpg.skill.SkillSettings;
@@ -75,6 +77,8 @@ class GearTest {
     /** 다음 판정에 쓸 난수 */
     private double roll;
     private final Chance chance = new Chance(() -> roll);
+
+    private final Parties parties = new Parties(new PartySettings(5, 48, 30, 60, false), () -> 0);
 
     @BeforeEach
     void setUp() {
@@ -269,7 +273,7 @@ class GearTest {
     @Test
     void createdGearHasDistinctOptionsWithinRange() {
         java.util.Random random = new java.util.Random(1);
-        GearDrops drops = new GearDrops(items, settings, rewards(), new Chance(random::nextDouble));
+        GearDrops drops = new GearDrops(items, settings, rewards(), new Chance(random::nextDouble), parties);
         for (Rarity rarity : List.of(Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY)) {
             for (int i = 0; i < 200; i++) {
                 ItemStack item = drops.create(rarity);
@@ -313,7 +317,7 @@ class GearTest {
         mob.setKiller(player);
         this.roll = roll;
         var event = new EntityDeathEvent(mob, DamageSource.builder(DamageType.GENERIC).build(), new ArrayList<>());
-        new GearDrops(items, settings, rewards(), chance).onKill(event);
+        new GearDrops(items, settings, rewards(), chance, parties).onKill(event);
         return event.getDrops();
     }
 
@@ -413,7 +417,7 @@ class GearTest {
 
     @Test
     void everySkillWeaponCanDrop() {
-        GearDrops drops = new GearDrops(items, settings, rewards(), chance);
+        GearDrops drops = new GearDrops(items, settings, rewards(), chance, parties);
         for (WeaponKind kind : WeaponKind.values()) {
             Rarity rarity = kind.isMythic() ? Rarity.MYTHIC : Rarity.LEGENDARY;
             ItemStack item = drops.create(rarity, kind);
@@ -425,7 +429,7 @@ class GearTest {
 
     @Test
     void guardianWeaponsHaveTheirOwnLookAndSurviveEnhancing() {
-        GearDrops drops = new GearDrops(items, settings, rewards(), chance);
+        GearDrops drops = new GearDrops(items, settings, rewards(), chance, parties);
         for (WeaponKind kind : WeaponKind.mythic()) {
             ItemStack item = drops.create(Rarity.MYTHIC, kind);
             assertEquals("weapon/" + kind.key(), item.getItemMeta().getItemModel().getKey());

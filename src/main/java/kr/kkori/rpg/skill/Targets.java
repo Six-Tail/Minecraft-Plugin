@@ -14,11 +14,19 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 
 import java.util.List;
+import java.util.function.BiPredicate;
 
-/** 스킬에 맞을 대상을 고른다. 체력이 있으면 모두 맞지만, 내가 길들인 동물과 타고 있는 것은 맞지 않는다. */
+/** 스킬에 맞을 대상을 고른다. 체력이 있으면 모두 맞지만, 파티원과 내가 길들인 동물과 타고 있는 것은 맞지 않는다. */
 final class Targets {
 
+    /** 서로 다치게 할 수 없는 사이인지. 서버에 하나뿐인 파티 목록을 {@link SkillCaster}가 넣는다. */
+    private static BiPredicate<Player, Player> allies = (one, other) -> false;
+
     private Targets() {
+    }
+
+    static void setAllies(BiPredicate<Player, Player> check) {
+        allies = check;
     }
 
     static boolean canHit(Player player, Entity entity) {
@@ -27,7 +35,7 @@ final class Targets {
             return false;
         }
         if (entity instanceof Player other) {
-            return player.getWorld().getPVP() && !other.getGameMode().isInvulnerable();
+            return player.getWorld().getPVP() && !other.getGameMode().isInvulnerable() && !allies.test(player, other);
         }
         return !(entity instanceof Tameable pet && pet.isTamed() && player.getUniqueId().equals(pet.getOwnerUniqueId()));
     }

@@ -22,6 +22,10 @@ import kr.kkori.rpg.indicator.DamageSkins;
 import kr.kkori.rpg.indicator.HealthBars;
 import kr.kkori.rpg.mob.MobLevelListener;
 import kr.kkori.rpg.mob.MobLevels;
+import kr.kkori.rpg.party.Parties;
+import kr.kkori.rpg.party.PartyCommand;
+import kr.kkori.rpg.party.PartyListener;
+import kr.kkori.rpg.party.PartySettings;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.ProfileStore;
 import kr.kkori.rpg.skill.Cooldowns;
@@ -103,7 +107,8 @@ public class RpgPlugin extends JavaPlugin {
         SkillBook skillBook = new SkillBook(skillSettings, cooldowns, profiles, passives);
         gearItems.setSkillLore(skillBook::lore);
         SkillBar skillBar = new SkillBar(gearItems, skillBook);
-        statusView = createStatusView(profiles, settings, economy, skillBar);
+        Parties parties = new Parties(PartySettings.from(getConfig()), System::currentTimeMillis);
+        statusView = createStatusView(profiles, settings, economy, skillBar, parties);
         skillBar.start(this, statusView);
         expBar = new ExpBar(this, profiles, settings);
         Growth growth = new Growth(profiles, effects, statusView, expBar);
@@ -112,7 +117,7 @@ public class RpgPlugin extends JavaPlugin {
         PlacedBlocks placed = new PlacedBlocks(this, activity);
         MobLevels mobLevels = new MobLevels(this, getConfig(), chance);
         Rewards rewards = new Rewards(getConfig(), mobLevels, getLogger());
-        GearDrops gearDrops = new GearDrops(gearItems, gearSettings, rewards, chance);
+        GearDrops gearDrops = new GearDrops(gearItems, gearSettings, rewards, chance, parties);
 
         listen(new Menu.ClickListener(this));
         listen(placed);
@@ -124,7 +129,7 @@ public class RpgPlugin extends JavaPlugin {
         visuals = new Visuals(this, statusView::setVisible);
         listen(visuals.cinema());
         listen(visuals.stun());
-        SkillCaster caster = new SkillCaster(this, skillBook, passives, profiles, effects, combat, visuals);
+        SkillCaster caster = new SkillCaster(this, skillBook, passives, profiles, effects, combat, visuals, parties);
         SkillListener skillListener = new SkillListener(this, caster, passives, gearItems);
         listen(skillListener);
         skillListener.watchSpears();
@@ -132,7 +137,7 @@ public class RpgPlugin extends JavaPlugin {
         new WeaponAura(gearItems).start(this);
         listen(new GatherListener(this, profiles, settings, activity, placed, growth, chance));
         listen(new CraftListener(profiles, settings, activity, growth, chance));
-        listen(new PlayerListener(profiles, effects, growth, rewards, gear,
+        listen(new PlayerListener(profiles, effects, growth, rewards, gear, parties,
                 economy, statusView, expBar));
         listen(gearDrops);
         listen(new GearListener(gearItems, gear, effects, profiles));
@@ -143,6 +148,10 @@ public class RpgPlugin extends JavaPlugin {
         register("데미지스킨", menus);
         register("강화", menus);
         register("스킬", menus);
+        listen(new PartyListener(parties));
+        PartyCommand partyCommand = new PartyCommand(parties, profiles);
+        register("파티", partyCommand);
+        register("파티채팅", partyCommand);
         bots = new TrainingBots(this);
         bots.start();
         listen(bots);
@@ -219,10 +228,11 @@ public class RpgPlugin extends JavaPlugin {
         return new MenuContext(profiles, settings, growth, null, null);
     }
 
-    private StatusView createStatusView(ProfileService profiles, RpgSettings settings, EconomyApi economy, SkillBar skillBar) {
+    private StatusView createStatusView(ProfileService profiles, RpgSettings settings, EconomyApi economy, SkillBar skillBar,
+                                        Parties parties) {
         if (resourcePack != null && getConfig().getBoolean("hud.enabled")) {
             try {
-                Hud hud = new Hud(this, new Glyphs(), profiles, settings, economy, skillBar);
+                Hud hud = new Hud(this, new Glyphs(), profiles, settings, economy, skillBar, parties);
                 hud.start(this);
                 listen(hud);
                 return hud;

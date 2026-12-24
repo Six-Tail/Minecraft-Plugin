@@ -415,6 +415,28 @@ class RpgPluginTest {
     }
 
     @Test
+    void nearbyPartyMembersShareRewards() {
+        PlayerMock mate = server.addPlayer("Bob");
+        PlayerMock far = server.addPlayer("Carol");
+        for (PlayerMock other : List.of(mate, far)) {
+            player.performCommand("파티 초대 " + other.getName());
+            other.performCommand("파티 수락");
+        }
+        mate.teleport(player.getLocation().add(30, 0, 0));
+        far.teleport(player.getLocation().add(60, 0, 0));
+        kill(player.getWorld().spawn(player.getLocation(), Zombie.class));
+        assertEquals(7, economy.getBalance(player.getUniqueId())); // 130%를 둘이 나눈 6.5
+        assertEquals(7, economy.getBalance(mate.getUniqueId()));
+        assertEquals(7, profiles.get(mate.getUniqueId()).field(Field.COMBAT).exp());
+        assertEquals(0, economy.getBalance(far.getUniqueId()));
+
+        player.performCommand("파티 해산");
+        kill(player.getWorld().spawn(player.getLocation(), Zombie.class));
+        assertEquals(17, economy.getBalance(player.getUniqueId()));
+        assertEquals(7, economy.getBalance(mate.getUniqueId()));
+    }
+
+    @Test
     void criticalAndArrowDamage() throws Exception {
         ProfileService profiles = service(folder.resolve("rpg.db"));
         UUID id = player.getUniqueId();

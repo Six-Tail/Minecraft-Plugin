@@ -20,11 +20,14 @@ COIN_SIZE, COIN_CELL = 9, 10
 SKILL_TOP = 47  # 패널 아래의 스킬 아이콘
 VITAL_WIDTH, VITAL_HEIGHT = 81, 9  # 핫바 위의 체력과 배고픔. 바닐라의 하트 10개와 같은 크기다
 VITAL_BAR_X = 11
+PARTY_TOP, PARTY_STEP, PARTY_ROWS = 69, 22, 4  # 스킬 아이콘 아래의 파티원
+PARTY_WIDTH, PARTY_HEIGHT, PARTY_BAR_TOP = 104, 20, 11
 # 막대 안쪽(높이 7)에서 위아래로 여백이 남게 다른 글자보다 작게 쓴다. /의 아래쪽 끝도 테두리를 넘지 않는다
 VITAL_TEXT, VITAL_TEXT_SIZE, VITAL_BASELINE = list('0123456789./+ '), 7.5, 7
 # 막대의 밝은 색과 어두운 색. 순서는 Vitals.Fill과 같다: 체력, 독, 시듦, 얼음, 배고픔, 허기
 VITAL_FILLS = (('#E5484D', '#A81F2B'), ('#7FA62B', '#4F6E14'), ('#5B4A55', '#33272F'), ('#4FA3D9', '#2A6A9E'),
                ('#D98A2B', '#9A5612'), ('#7E8A3A', '#525C1E'))
+PARTY_FILLS = (('#E5484D', '#A81F2B'), ('#7A7A88', '#4C4C58'))  # 보상을 나누는 파티원, 멀리 있는 파티원
 HEART = ('.XX.XX.', 'XoXXXXX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...')
 DRUMSTICK = ('...XXX.', '..XoXXX', '..XXXXX', '..XXXX.', '.wXXX..', 'ww.....', '.w.....')
 # 숨길 바닐라 그림. 탈것의 체력(vehicle_*)은 그대로 둔다
@@ -143,12 +146,12 @@ def vital_frame(icon, colors):
     return image
 
 
-def vital_bars():
+def bar_sheet(fills):
     """한 줄에 한 가지 색, 한 칸에 너비가 1, 2, 4, ... 64인 조각 하나"""
     cell, height = BAR_PIECES[-1], VITAL_HEIGHT - 2
-    sheet = Image.new('RGBA', (cell * len(BAR_PIECES), VITAL_HEIGHT * len(VITAL_FILLS)), (0, 0, 0, 0))
+    sheet = Image.new('RGBA', (cell * len(BAR_PIECES), VITAL_HEIGHT * len(fills)), (0, 0, 0, 0))
     draw = ImageDraw.Draw(sheet)
-    for row, (light, dark) in enumerate(VITAL_FILLS):
+    for row, (light, dark) in enumerate(fills):
         for column, width in enumerate(BAR_PIECES):
             for y in range(height):
                 color = mix(light, dark, 0.25 + 0.75 * y / (height - 1)) if y else rgba(light)
@@ -157,15 +160,43 @@ def vital_bars():
     return sheet
 
 
+def bar_rows(first, fills):
+    count = len(BAR_PIECES)
+    return [''.join(chr(first + row * count + i) for i in range(count)) for row in range(len(fills))]
+
+
+def party_frame():
+    """이름과 레벨을 쓰는 어두운 바탕과, 그 아래의 빈 체력 막대"""
+    image = Image.new('RGBA', (PARTY_WIDTH, PARTY_HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle([0, 0, PARTY_WIDTH - 1, PARTY_HEIGHT - 1], 2, fill=rgba(DEEP, 200))
+    draw.rounded_rectangle([0, PARTY_BAR_TOP, PARTY_WIDTH - 1, PARTY_HEIGHT - 1], 2, fill=rgba(EDGE))
+    draw.rectangle([1, PARTY_BAR_TOP + 1, PARTY_WIDTH - 2, PARTY_HEIGHT - 2], fill=rgba(LINE))
+    return image
+
+
+def build_party(space, name_rows):
+    """줄마다 높이만 다른 글꼴. 좌표를 바꾸면 PartyLayout도 함께 바꿔야 한다. 체력 숫자는 핫바 위의 글자를 쓴다."""
+    save_image(party_frame(), KKORI / 'textures/hud/party_frame.png')
+    save_image(bar_sheet(PARTY_FILLS), KKORI / 'textures/hud/party_bars.png')
+    number_rows = text_sheet(VITAL_TEXT, VITAL_TEXT_SIZE, VITAL_BASELINE)[2]
+    for row in range(PARTY_ROWS):
+        top = PARTY_TOP + PARTY_STEP * row
+        save_font(f'hud_party_{row}', [space, bitmap('hud/party_frame', ascent(top), PARTY_HEIGHT, [chr(0xE200)]),
+                                       bitmap('hud/party_bars', ascent(top + PARTY_BAR_TOP), VITAL_HEIGHT,
+                                              bar_rows(0xE210, PARTY_FILLS)),
+                                       bitmap('hud/text', ascent(top + 1), CELL, name_rows)])
+        save_font(f'hud_party_health_{row}', [space, bitmap('hud/vital_text', ascent(top + PARTY_BAR_TOP), CELL, number_rows)])
+
+
 def build_vitals(space):
     text, widths, text_rows = text_sheet(VITAL_TEXT, VITAL_TEXT_SIZE, VITAL_BASELINE)
     save_image(text, KKORI / 'textures/hud/vital_text.png')
     save_widths(widths, 'hud-vitals')
     save_image(vital_frame(HEART, {'X': '#E5484D', 'o': '#FFC9C4'}), KKORI / 'textures/hud/vital_health.png')
     save_image(vital_frame(DRUMSTICK, {'X': '#C9772B', 'o': '#F2B873', 'w': '#F1E7D3'}), KKORI / 'textures/hud/vital_food.png')
-    save_image(vital_bars(), KKORI / 'textures/hud/vital_bars.png')
-    count = len(BAR_PIECES)
-    rows = [''.join(chr(0xE110 + row * count + i) for i in range(count)) for row in range(len(VITAL_FILLS))]
+    save_image(bar_sheet(VITAL_FILLS), KKORI / 'textures/hud/vital_bars.png')
+    rows = bar_rows(0xE110, VITAL_FILLS)
     save_font('hud_vitals', [space, bitmap('hud/vital_health', ascent(0), VITAL_HEIGHT, [chr(0xE100)]),
                              bitmap('hud/vital_food', ascent(0), VITAL_HEIGHT, [chr(0xE101)]),
                              bitmap('hud/vital_bars', ascent(0), VITAL_HEIGHT, rows),
@@ -237,6 +268,7 @@ def build():
         save_font(name, [space, bitmap('hud/text', ascent(top), CELL, rows)])
     save_font('hud_skill', [space, bitmap('hud/text', ascent(SKILL_TOP + 4), CELL, rows)])
     build_vitals(space)
+    build_party(space, rows)
     save_font('menu_info', [space, bitmap('hud/text', 13 - INFO_TOP, CELL, rows)])
 
     save_widths(widths, 'hud')

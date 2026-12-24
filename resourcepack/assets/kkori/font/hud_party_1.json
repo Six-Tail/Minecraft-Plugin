@@ -1,0 +1,43 @@
+{
+  "providers": [
+    {
+      "type": "reference",
+      "id": "kkori:hud_space"
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/party_frame.png",
+      "ascent": -85,
+      "height": 20,
+      "chars": [
+        "\ue200"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/party_bars.png",
+      "ascent": -96,
+      "height": 9,
+      "chars": [
+        "\ue210\ue211\ue212\ue213\ue214\ue215\ue216",
+        "\ue217\ue218\ue219\ue21a\ue21b\ue21c\ue21d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/text.png",
+      "ascent": -86,
+      "height": 12,
+      "chars": [
+        "\u0000!\"#$%&'()*+,-./",
+        "0123456789:;<=>?",
+        "@ABCDEFGHIJKLMNO",
+        "PQRSTUVWXYZ[\\]^_",
+        "`abcdefghijklmno",
+        "pqrstuvwxyz{|}~\uc6d0",
+        "\uc5b5\u2192\uac15\ud654\ud560\uc7a5\ube44\ub97c\ud074\ub9ad\ud558\uc138\uc694\uc131\uacf5\ucd5c",
+        "\ub300\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    }
+  ]
+}

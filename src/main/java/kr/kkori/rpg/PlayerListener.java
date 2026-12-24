@@ -8,6 +8,7 @@ import kr.kkori.rpg.combat.Rewards.Reward;
 import kr.kkori.rpg.combat.StatEffects;
 import kr.kkori.rpg.gear.GearBonuses;
 import kr.kkori.rpg.gear.GearStat;
+import kr.kkori.rpg.party.Parties;
 import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.ui.ExpBar;
@@ -22,6 +23,8 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent.RespawnReason;
 
+import java.util.List;
+
 public final class PlayerListener implements Listener {
 
     private final ProfileService profiles;
@@ -29,17 +32,19 @@ public final class PlayerListener implements Listener {
     private final Growth growth;
     private final Rewards rewards;
     private final GearBonuses gear;
+    private final Parties parties;
     private final EconomyApi economy;
     private final StatusView statusView;
     private final ExpBar expBar;
 
     public PlayerListener(ProfileService profiles, StatEffects effects, Growth growth, Rewards rewards,
-                          GearBonuses gear, EconomyApi economy, StatusView statusView, ExpBar expBar) {
+                          GearBonuses gear, Parties parties, EconomyApi economy, StatusView statusView, ExpBar expBar) {
         this.profiles = profiles;
         this.effects = effects;
         this.growth = growth;
         this.rewards = rewards;
         this.gear = gear;
+        this.parties = parties;
         this.economy = economy;
         this.statusView = statusView;
         this.expBar = expBar;
@@ -82,12 +87,17 @@ public final class PlayerListener implements Listener {
         if (killer == null || event.getEntity() instanceof Player) {
             return;
         }
-        Reward reward = rewards.of(event.getEntity());
-        long money = Math.round(reward.money() * (1 + gear.of(killer, GearStat.MONEY) / 100));
-        long exp = Math.round(reward.exp() * (1 + gear.of(killer, GearStat.EXP) / 100));
-        boolean paid = money > 0 && economy.deposit(killer.getUniqueId(), money, "몬스터 처치").isSuccess();
+        List<Player> sharers = parties.sharers(killer);
+        Reward reward = rewards.of(event.getEntity()).share(sharers.size(), parties.settings().bonusPerMember());
+        sharers.forEach(player -> give(player, reward));
+    }
+
+    private void give(Player player, Reward reward) {
+        long money = Math.round(reward.money() * (1 + gear.of(player, GearStat.MONEY) / 100));
+        long exp = Math.round(reward.exp() * (1 + gear.of(player, GearStat.EXP) / 100));
+        boolean paid = money > 0 && economy.deposit(player.getUniqueId(), money, "몬스터 처치").isSuccess();
         if (paid || exp > 0) {
-            growth.addExp(killer, Field.COMBAT, exp, paid ? "+" + economy.format(money) : "");
+            growth.addExp(player, Field.COMBAT, exp, paid ? "+" + economy.format(money) : "");
         }
     }
 }

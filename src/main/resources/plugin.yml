@@ -3,7 +3,7 @@ version: '${version}'
 main: kr.kkori.rpg.RpgPlugin
 api-version: '26.3'
 author: 꼬리
-description: 종합 레벨과 스탯, 분야별 레벨과 특성, 장비와 강화, 무기 스킬, 몬스터 보상, HUD
+description: 종합 레벨과 스탯, 분야별 레벨과 특성, 장비와 강화, 무기 스킬, 몬스터 레벨과 보상, 파티, HUD
 depend: [Economy]
 
 commands:
@@ -32,6 +32,16 @@ commands:
     usage: /스킬 [연출]
     permission: rpg.use
     aliases: [skill, skills]
+  파티:
+    description: 파티 보기, 초대와 관리
+    usage: /파티 [초대|수락|거절|나가기|추방|위임|해산] [플레이어]
+    permission: rpg.use
+    aliases: [party]
+  파티채팅:
+    description: 파티원에게만 말하기
+    usage: /파티채팅 <할 말>
+    permission: rpg.use
+    aliases: [pc]
   rpg:
     description: RPG 관리자 명령어
     usage: /rpg <level|exp|field|fieldexp|gear|cooldown|bot|reset> <플레이어> [분야|등급] [값|무기]
@@ -39,7 +49,7 @@ commands:
 
 permissions:
   rpg.use:
-    description: 스탯, 특성, 데미지 스킨, 강화, 스킬 창 사용 권한
+    description: 스탯, 특성, 데미지 스킨, 강화, 스킬 창과 파티 사용 권한
     default: true
   rpg.admin:
     description: 관리자 명령어 사용 권한

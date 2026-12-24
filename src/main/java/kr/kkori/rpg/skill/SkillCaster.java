@@ -4,6 +4,7 @@ import kr.kkori.rpg.Text;
 import kr.kkori.rpg.combat.CombatListener;
 import kr.kkori.rpg.combat.StatEffects;
 import kr.kkori.rpg.gear.WeaponKind;
+import kr.kkori.rpg.party.Parties;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.skill.Arts.Cast;
 import net.kyori.adventure.text.Component;
@@ -42,7 +43,8 @@ public final class SkillCaster {
     private final TortoiseArts tortoise;
 
     public SkillCaster(Plugin plugin, SkillBook book, Passives passives, ProfileService profiles, StatEffects effects,
-                       CombatListener combat, Visuals visuals) {
+                       CombatListener combat, Visuals visuals, Parties parties) {
+        Targets.setAllies(parties::areAllies);
         this.book = book;
         this.passives = passives;
         this.profiles = profiles;

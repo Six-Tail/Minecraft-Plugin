@@ -27,6 +27,17 @@ public final class Rewards {
                     : new Reward(Math.max(0, section.getLong("exp")), Math.max(0, section.getLong("money")));
         }
 
+        /**
+         * 여럿이 나눌 때 한 사람의 몫. 보상이 있으면 적어도 1은 받는다.
+         *
+         * @param bonus 받는 사람이 한 명 늘 때마다 커지는 합계 (%)
+         */
+        public Reward share(int people, double bonus) {
+            double portion = (1 + bonus / 100 * (people - 1)) / people;
+            return new Reward(exp == 0 ? 0 : Math.max(1, Math.round(exp * portion)),
+                    money == 0 ? 0 : Math.max(1, Math.round(money * portion)));
+        }
+
         private Reward times(double expMultiplier, double moneyMultiplier) {
             return new Reward(Math.round(exp * expMultiplier), Math.round(money * moneyMultiplier));
         }
