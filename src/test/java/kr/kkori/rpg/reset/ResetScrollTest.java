@@ -3,6 +3,7 @@ package kr.kkori.rpg.reset;
 import kr.kkori.economy.api.EconomyApi;
 import kr.kkori.rpg.FakeEconomy;
 import kr.kkori.rpg.RpgPlugin;
+import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.Stat;
 import kr.kkori.rpg.profile.Talent;
@@ -37,6 +38,7 @@ class ResetScrollTest {
     private ServerMock server;
     private ProfileService profiles;
     private ResetScroll scroll;
+    private ResetScroll talentScroll;
     private PlayerMock player;
 
     @BeforeEach
@@ -52,8 +54,8 @@ class ResetScrollTest {
                 MockBukkit.createMockPlugin("Economy"), ServicePriority.Normal);
         RpgPlugin plugin = MockBukkit.loadWithConfig(RpgPlugin.class, config);
         profiles = plugin.profiles();
-        scroll = HandlerList.getRegisteredListeners(plugin).stream().map(registered -> registered.getListener())
-                .filter(ResetScroll.class::isInstance).map(ResetScroll.class::cast).findFirst().orElseThrow();
+        scroll = find(plugin, ScrollKind.STATS);
+        talentScroll = find(plugin, ScrollKind.TALENTS);
         server.addSimpleWorld("world");
         player = server.addPlayer("Alice");
         player.setOp(true);
@@ -65,7 +67,17 @@ class ResetScrollTest {
         MockBukkit.unmock();
     }
 
+    private static ResetScroll find(RpgPlugin plugin, ScrollKind kind) {
+        return HandlerList.getRegisteredListeners(plugin).stream().map(registered -> registered.getListener())
+                .filter(ResetScroll.class::isInstance).map(ResetScroll.class::cast)
+                .filter(scroll -> scroll.kind() == kind).findFirst().orElseThrow();
+    }
+
     private int scrolls() {
+        return scrolls(scroll);
+    }
+
+    private int scrolls(ResetScroll scroll) {
         int count = 0;
         for (ItemStack item : player.getInventory().getContents()) {
             count += scroll.isScroll(item) ? item.getAmount() : 0;
@@ -75,7 +87,7 @@ class ResetScrollTest {
 
     @Test
     void returnsEveryStatPointForOneScroll() {
-        assertTrue(player.performCommand("rpg scroll Alice 2"));
+        assertTrue(player.performCommand("rpg scroll Alice 스탯 2"));
         assertEquals(2, scrolls());
         var talent = Talent.values()[0];
         profiles.setFieldLevel(player.getUniqueId(), talent.field(), 50);
@@ -84,21 +96,43 @@ class ResetScrollTest {
         profiles.invest(player.getUniqueId(), Stat.STRENGTH, 7);
         profiles.invest(player.getUniqueId(), Stat.LUCK, 3);
 
-        scroll.use(player);
+        scroll.use(player, null);
         assertEquals(1, scrolls());
         assertEquals(0, profiles.get(player.getUniqueId()).spentStatPoints());
         assertEquals(total, profiles.availableStatPoints(profiles.get(player.getUniqueId())));
         assertEquals(1, profiles.get(player.getUniqueId()).talent(talent)); // 특성은 그대로
 
-        scroll.use(player); // 되돌릴 스탯이 없으면 두루마리를 쓰지 않는다
+        scroll.use(player, null); // 되돌릴 스탯이 없으면 두루마리를 쓰지 않는다
         assertEquals(1, scrolls());
+    }
+
+    @Test
+    void returnsTheTalentPointsOfOneField() {
+        assertTrue(player.performCommand("rpg scroll Alice 특성"));
+        assertEquals(1, scrolls(talentScroll));
+        assertEquals(0, scrolls());
+        for (Field field : Field.values()) {
+            profiles.setFieldLevel(player.getUniqueId(), field, 50);
+            profiles.invest(player.getUniqueId(), Talent.of(field).getFirst(), 2);
+        }
+        profiles.invest(player.getUniqueId(), Stat.STRENGTH, 7);
+
+        talentScroll.use(player, Field.MINING);
+        var profile = profiles.get(player.getUniqueId());
+        assertEquals(0, scrolls(talentScroll));
+        assertEquals(0, profile.spentTalentPoints(Field.MINING));
+        assertEquals(2, profile.spentTalentPoints(Field.COMBAT));
+        assertEquals(7, profile.stat(Stat.STRENGTH));
+
+        talentScroll.use(player, Field.COMBAT); // 두루마리가 없으면 그대로
+        assertEquals(2, profiles.get(player.getUniqueId()).spentTalentPoints(Field.COMBAT));
     }
 
     @Test
     void nothingHappensWithoutAScroll() {
         profiles.invest(player.getUniqueId(), Stat.STRENGTH, 7);
         player.getInventory().addItem(new ItemStack(Material.RECOVERY_COMPASS));
-        scroll.use(player);
+        scroll.use(player, null);
         assertEquals(7, profiles.get(player.getUniqueId()).stat(Stat.STRENGTH));
         assertFalse(scroll.isScroll(player.getInventory().getItem(0)));
     }

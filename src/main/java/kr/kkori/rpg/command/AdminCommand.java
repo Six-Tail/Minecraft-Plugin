@@ -7,6 +7,7 @@ import kr.kkori.rpg.gear.Rarity;
 import kr.kkori.rpg.gear.WeaponKind;
 import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.reset.ResetScroll;
+import kr.kkori.rpg.reset.ScrollKind;
 import kr.kkori.rpg.skill.SkillBook;
 import kr.kkori.rpg.training.TrainingBots;
 import org.bukkit.Bukkit;
@@ -19,6 +20,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -31,14 +33,15 @@ public final class AdminCommand implements TabExecutor {
     private final GearDrops gear;
     private final SkillBook skills;
     private final TrainingBots bots;
-    private final ResetScroll scroll;
+    private final Map<ScrollKind, ResetScroll> scrolls;
 
-    public AdminCommand(Growth growth, GearDrops gear, SkillBook skills, TrainingBots bots, ResetScroll scroll) {
+    public AdminCommand(Growth growth, GearDrops gear, SkillBook skills, TrainingBots bots,
+                        Map<ScrollKind, ResetScroll> scrolls) {
         this.growth = growth;
         this.gear = gear;
         this.skills = skills;
         this.bots = bots;
-        this.scroll = scroll;
+        this.scrolls = scrolls;
     }
 
     @Override
@@ -59,8 +62,8 @@ public final class AdminCommand implements TabExecutor {
             default -> -1;
         };
         boolean weapon = sub.equals("gear") && args.length == 4;
-        boolean scrolls = sub.equals("scroll") && (args.length == 2 || args.length == 3);
-        if (args.length != expected && !weapon && !scrolls) {
+        boolean scroll = sub.equals("scroll") && (args.length == 3 || args.length == 4);
+        if (args.length != expected && !weapon && !scroll) {
             help(sender, label);
             return true;
         }
@@ -72,8 +75,8 @@ public final class AdminCommand implements TabExecutor {
             Text.send(sender, Text.OK + "%s님의 스탯과 특성을 초기화하고 포인트를 돌려줬습니다.", target.getName());
         } else if (sub.equals("cooldown")) {
             clearCooldowns(sender, target);
-        } else if (scrolls) {
-            giveScroll(sender, target, args.length == 3 ? args[2] : "1");
+        } else if (scroll) {
+            giveScroll(sender, target, args[2], args.length == 4 ? args[3] : "1");
         } else if (sub.equals("gear")) {
             giveGear(sender, target, args[2], weapon ? args[3] : null);
         } else {
@@ -133,14 +136,23 @@ public final class AdminCommand implements TabExecutor {
                 target.getName(), rarity.get().label());
     }
 
-    private void giveScroll(CommandSender sender, Player target, String text) {
+    private void giveScroll(CommandSender sender, Player target, String name, String text) {
+        Optional<ScrollKind> kind = ScrollKind.find(name);
+        if (kind.isEmpty()) {
+            Text.send(sender, Text.FAIL + "두루마리는 %s 중에서 고르세요.", String.join(", ", scrollNames()));
+            return;
+        }
         int count = positive(text);
         if (count == 0 || count > 16) {
             Text.send(sender, Text.FAIL + "1~16 사이의 숫자를 입력하세요.");
             return;
         }
-        give(target, scroll.create(count));
-        Text.send(sender, Text.OK + "%s님에게 %s %s장을 지급했습니다.", target.getName(), ResetScroll.NAME, count);
+        give(target, scrolls.get(kind.get()).create(count));
+        Text.send(sender, Text.OK + "%s님에게 %s %s장을 지급했습니다.", target.getName(), kind.get().label(), count);
+    }
+
+    private static List<String> scrollNames() {
+        return Arrays.stream(ScrollKind.values()).map(ScrollKind::target).toList();
     }
 
     private static void give(Player target, ItemStack item) {
@@ -205,7 +217,7 @@ public final class AdminCommand implements TabExecutor {
                         "field <플레이어> <분야> <레벨> - 분야 레벨 설정",
                         "fieldexp <플레이어> <분야> <경험치> - 분야 경험치 지급",
                         "gear <플레이어> <등급> [무기] - 장비 지급",
-                        "scroll <플레이어> [개수] - " + ResetScroll.NAME + " 지급",
+                        "scroll <플레이어> <스탯|특성> [개수] - 초기화 두루마리 지급",
                         "cooldown [플레이어] - 스킬 대기시간 초기화",
                         "bot [마릿수|제거] - 훈련용 봇 소환과 제거",
                         "reset <플레이어> - 스탯과 특성 초기화")
@@ -218,7 +230,7 @@ public final class AdminCommand implements TabExecutor {
             case 1 -> Stream.of("level", "exp", "field", "fieldexp", "gear", "scroll", "cooldown", "bot", "reset");
             case 2 -> args[0].equals("bot") ? Stream.of(REMOVE, "1", "3", "5") : Bukkit.getOnlinePlayers().stream().map(Player::getName);
             case 3 -> args[0].startsWith("field") ? MenuCommands.labels().stream()
-                    : args[0].equals("gear") ? rarities().stream() : Stream.empty();
+                    : args[0].equals("gear") ? rarities().stream() : args[0].equals("scroll") ? scrollNames().stream() : Stream.empty();
             case 4 -> args[0].equals("gear") ? weapons().stream() : Stream.empty();
             default -> Stream.empty();
         };

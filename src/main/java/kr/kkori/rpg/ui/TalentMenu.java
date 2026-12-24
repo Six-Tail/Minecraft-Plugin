@@ -5,6 +5,7 @@ import kr.kkori.rpg.Text;
 import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.Profile;
 import kr.kkori.rpg.profile.Talent;
+import kr.kkori.rpg.reset.ScrollKind;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemFlag;
@@ -38,8 +39,12 @@ public final class TalentMenu extends Menu {
     protected void render() {
         Profile profile = context.profiles().get(player.getUniqueId());
         int available = context.profiles().availableTalentPoints(profile, field);
-        set(FIELD_SLOT, StatMenu.fieldItem(context, profile, field,
-                context.settings().levelsPerTalentPoint() + "레벨마다 특성 포인트 1점"));
+        ItemStack summary = StatMenu.fieldItem(context, profile, field,
+                context.settings().levelsPerTalentPoint() + "레벨마다 특성 포인트 1점");
+        List<Component> lore = new ArrayList<>(summary.lore());
+        lore.add(Text.item("<#6E6E80>%s로 초기화할 수 있습니다", ScrollKind.TALENTS.label()));
+        summary.lore(lore);
+        set(FIELD_SLOT, summary);
         for (int i = 0; i < talents.size(); i++) {
             set(TALENT_SLOTS.get(i), talentItem(talents.get(i), profile, available));
         }

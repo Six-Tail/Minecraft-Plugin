@@ -56,6 +56,10 @@ public final class Growth {
         applied(player, profiles.resetStats(player.getUniqueId()));
     }
 
+    public void resetTalents(Player player, Field field) {
+        applied(player, profiles.resetTalents(player.getUniqueId(), field));
+    }
+
     public void resetPoints(Player player) {
         applied(player, profiles.resetPoints(player.getUniqueId()));
     }

@@ -39,6 +39,7 @@ import kr.kkori.rpg.party.PartySettings;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.ProfileStore;
 import kr.kkori.rpg.reset.ResetScroll;
+import kr.kkori.rpg.reset.ScrollKind;
 import kr.kkori.rpg.skill.Cooldowns;
 import kr.kkori.rpg.skill.Passives;
 import kr.kkori.rpg.skill.SkillBook;
@@ -69,6 +70,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.sql.SQLException;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -168,13 +171,17 @@ public class RpgPlugin extends JavaPlugin {
         register("파티", partyCommand);
         register("파티채팅", partyCommand);
         startMagicBook(menuContext, parties, mobLevels);
-        ResetScroll scroll = new ResetScroll(this, getConfig(), resourcePack != null, growth, profiles, rewards, chance);
-        scroll.addRecipe();
-        listen(scroll);
+        Map<ScrollKind, ResetScroll> scrolls = new EnumMap<>(ScrollKind.class);
+        for (ScrollKind kind : ScrollKind.values()) {
+            ResetScroll scroll = new ResetScroll(kind, this, getConfig(), resourcePack != null, growth, profiles, rewards, chance);
+            scroll.addRecipe();
+            listen(scroll);
+            scrolls.put(kind, scroll);
+        }
         bots = new TrainingBots(this);
         bots.start();
         listen(bots);
-        register("rpg", new AdminCommand(growth, gearDrops, skillBook, bots, scroll));
+        register("rpg", new AdminCommand(growth, gearDrops, skillBook, bots, scrolls));
     }
 
     @Override

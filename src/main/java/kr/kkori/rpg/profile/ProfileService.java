@@ -109,6 +109,11 @@ public final class ProfileService {
         return save(get(playerId).withoutStats());
     }
 
+    /** 한 분야에 투자한 특성만 되돌린다. */
+    public Profile resetTalents(UUID playerId, Field field) {
+        return save(get(playerId).withoutTalents(field));
+    }
+
     /** 투자한 스탯과 특성을 모두 되돌린다. */
     public Profile resetPoints(UUID playerId) {
         Profile profile = get(playerId).withoutStats();

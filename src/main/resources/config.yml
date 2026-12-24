@@ -222,6 +222,17 @@ stat-reset:
     wither: 50
     ender_dragon: 50
 
+# 깨달음의 두루마리. 들고 우클릭해 분야를 고르면 그 분야의 특성을 초기화하고 포인트를 돌려줍니다. 스탯은 그대로입니다.
+talent-reset:
+  # 자수정 조각 4, 에메랄드 2, 금괴 2, 종이 1로 만들 수 있게 할지
+  craftable: true
+  # 떨어뜨리는 몬스터와 확률 (%)
+  drops:
+    elder_guardian: 25
+    warden: 50
+    wither: 50
+    ender_dragon: 50
+
 # 새 무기의 성능. 검, 창, 활의 기본 공격은 마인크래프트와 같습니다.
 # damage: 같은 재료의 검 대비 공격력 배율 / speed: 1초에 공격하는 횟수 / reach: 공격 거리에 더하는 블록 수
 # critical: 기본 치명타 확률 (%)
