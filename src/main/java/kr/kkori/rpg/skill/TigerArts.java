@@ -63,8 +63,9 @@ final class TigerArts extends Arts {
     void roar(Cast cast) {
         Player player = cast.player();
         Location center = player.getLocation().add(0, 1, 0);
-        Fx.sound(center, Sound.ENTITY_RAVAGER_ROAR, 1.2, 1.1);
-        Fx.sound(center, Sound.ENTITY_POLAR_BEAR_WARNING, 1.4, 0.7);
+        Fx.sound(center, Sound.ENTITY_POLAR_BEAR_WARNING, 1.6, 0.55); // 낮고 굵은 울음에 조금 높은 울음을 겹친다
+        Fx.sound(center, Sound.ENTITY_POLAR_BEAR_WARNING, 1.1, 0.85);
+        Fx.sound(center, Sound.ENTITY_WOLF_GROWL, 1.2, 0.5);
         Fx.sound(center, Sound.ENTITY_BREEZE_WIND_BURST, 0.8, 0.8);
         Location eye = player.getEyeLocation().subtract(0, 0.4, 0);
         Vector direction = eye.getDirection();

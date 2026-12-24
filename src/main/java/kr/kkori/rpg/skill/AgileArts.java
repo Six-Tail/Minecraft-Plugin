@@ -22,6 +22,8 @@ import java.util.Set;
 final class AgileArts extends Arts {
 
     private static final int VEIL_TICKS = 120;
+    /** 대상의 뒤로 이동한 뒤 위아래로 기울일 수 있는 최대 각도 */
+    private static final float MAX_TILT = 30;
 
     private final Passives passives;
 
@@ -95,8 +97,10 @@ final class AgileArts extends Arts {
             for (int up : new int[] {0, 1, -1}) {
                 Location place = target.getLocation().add(offset).add(0, up, 0);
                 if (canStand(place)) {
-                    Vector eye = place.toVector().add(new Vector(0, player.getEyeHeight(), 0));
-                    return place.setDirection(Fx.middle(target).toVector().subtract(eye));
+                    place.setDirection(target.getLocation().subtract(place).toVector().setY(0));
+                    // 가까이에서 몸 가운데를 보면 시점이 아래로 꺾이므로 위아래는 보던 대로 둔다
+                    place.setPitch(Math.clamp(player.getPitch(), -MAX_TILT, MAX_TILT));
+                    return place;
                 }
             }
         }
