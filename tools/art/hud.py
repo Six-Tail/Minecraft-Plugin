@@ -20,6 +20,8 @@ COIN_SIZE, COIN_CELL = 9, 10
 SKILL_TOP = 47  # 패널 아래의 스킬 아이콘
 VITAL_WIDTH, VITAL_HEIGHT = 81, 9  # 핫바 위의 체력과 배고픔. 바닐라의 하트 10개와 같은 크기다
 VITAL_BAR_X = 11
+# 막대 안쪽(높이 7)에서 위아래로 여백이 남게 다른 글자보다 작게 쓴다. /의 아래쪽 끝도 테두리를 넘지 않는다
+VITAL_TEXT, VITAL_TEXT_SIZE, VITAL_BASELINE = list('0123456789./+ '), 7.5, 7
 # 막대의 밝은 색과 어두운 색. 순서는 Vitals.Fill과 같다: 체력, 독, 시듦, 얼음, 배고픔, 허기
 VITAL_FILLS = (('#E5484D', '#A81F2B'), ('#7FA62B', '#4F6E14'), ('#5B4A55', '#33272F'), ('#4FA3D9', '#2A6A9E'),
                ('#D98A2B', '#9A5612'), ('#7E8A3A', '#525C1E'))
@@ -155,7 +157,10 @@ def vital_bars():
     return sheet
 
 
-def build_vitals(space, text_rows):
+def build_vitals(space):
+    text, widths, text_rows = text_sheet(VITAL_TEXT, VITAL_TEXT_SIZE, VITAL_BASELINE)
+    save_image(text, KKORI / 'textures/hud/vital_text.png')
+    save_widths(widths, 'hud-vitals')
     save_image(vital_frame(HEART, {'X': '#E5484D', 'o': '#FFC9C4'}), KKORI / 'textures/hud/vital_health.png')
     save_image(vital_frame(DRUMSTICK, {'X': '#C9772B', 'o': '#F2B873', 'w': '#F1E7D3'}), KKORI / 'textures/hud/vital_food.png')
     save_image(vital_bars(), KKORI / 'textures/hud/vital_bars.png')
@@ -164,32 +169,39 @@ def build_vitals(space, text_rows):
     save_font('hud_vitals', [space, bitmap('hud/vital_health', ascent(0), VITAL_HEIGHT, [chr(0xE100)]),
                              bitmap('hud/vital_food', ascent(0), VITAL_HEIGHT, [chr(0xE101)]),
                              bitmap('hud/vital_bars', ascent(0), VITAL_HEIGHT, rows),
-                             bitmap('hud/text', ascent(0), CELL, text_rows)])
+                             bitmap('hud/vital_text', ascent(0), CELL, text_rows)])
     for name in [f'heart/{heart}' for heart in HIDDEN_HEARTS] + HIDDEN_FOOD:
         save_image(Image.new('RGBA', (9, 9), (0, 0, 0, 0)), VANILLA / f'textures/gui/sprites/hud/{name}.png')
 
 
-def text_sheet():
+def text_sheet(chars, text_size, baseline):
     """글자 그림과 너비. 게임은 정수 픽셀로만 나아가므로 원래 너비와의 차이는 HudLayout이 공백으로 되돌린다."""
-    font = main_font(TEXT_SIZE * UNITS)
+    font = main_font(text_size * UNITS)
     font_top = font.getmetrics()[0]
     size = CELL * UNITS
-    row_count = -(-len(TEXT) // COLUMNS)
+    row_count = -(-len(chars) // COLUMNS)
     sheet = Image.new('RGBA', (size * COLUMNS, size * row_count), (255, 255, 255, 0))
     widths = {' ': (2 * UNITS, round(font.getlength(' ')))}
-    for i, char in enumerate(TEXT):
+    for i, char in enumerate(chars):
         if char == ' ':
             continue
         mask = Image.new('L', (size, size), 0)
         left = font.getbbox(char)[0]
-        ImageDraw.Draw(mask).text((max(0, -left), BASELINE * UNITS - font_top), char, font=font, fill=255)
+        ImageDraw.Draw(mask).text((max(0, -left), baseline * UNITS - font_top), char, font=font, fill=255)
         advance = (int(0.5 + mask.getbbox()[2] / UNITS) + 1) * UNITS
         widths[char] = (advance, round(font.getlength(char)))
         white = Image.new('L', mask.size, 255)
         sheet.paste(Image.merge('RGBA', (white, white, white, mask)), (size * (i % COLUMNS), size * (i // COLUMNS)))
-    rows = [''.join('\0' if c == ' ' else c for c in TEXT[r * COLUMNS:(r + 1) * COLUMNS]).ljust(COLUMNS, '\0')
+    rows = [''.join('\0' if c == ' ' else c for c in chars[r * COLUMNS:(r + 1) * COLUMNS]).ljust(COLUMNS, '\0')
             for r in range(row_count)]
     return sheet, widths, rows
+
+
+def save_widths(widths, name):
+    header = ('# 유니코드 = 게임이 나아가는 너비, 글꼴의 원래 너비 (1/4픽셀 단위). '
+              '리소스팩의 글자 그림과 함께 만들어진다.\n')
+    lines = ''.join(f'{ord(char):04x}={advance},{natural}\n' for char, (advance, natural) in sorted(widths.items()))
+    (RESOURCES / f'{name}-widths.properties').write_text(header + lines, encoding='utf-8', newline='\n')
 
 
 def skill_glyphs():
@@ -206,7 +218,7 @@ def build():
         save_image(bar_piece(width), KKORI / f'textures/hud/bar_{width}.png')
     save_image(badge(), KKORI / 'textures/hud/badge.png')
     save_image(coin(), KKORI / 'textures/hud/coin.png')
-    sheet, widths, rows = text_sheet()
+    sheet, widths, rows = text_sheet(TEXT, TEXT_SIZE, BASELINE)
     save_image(sheet, KKORI / 'textures/hud/text.png')
 
     advances = {' ': 2}
@@ -224,13 +236,10 @@ def build():
     for name, top in (('hud_name', NAME_TOP), ('hud_money', MONEY_TOP)):
         save_font(name, [space, bitmap('hud/text', ascent(top), CELL, rows)])
     save_font('hud_skill', [space, bitmap('hud/text', ascent(SKILL_TOP + 4), CELL, rows)])
-    build_vitals(space, rows)
+    build_vitals(space)
     save_font('menu_info', [space, bitmap('hud/text', 13 - INFO_TOP, CELL, rows)])
 
-    header = ('# 유니코드 = 게임이 나아가는 너비, 글꼴의 원래 너비 (1/4픽셀 단위). '
-              '리소스팩의 textures/hud/text.png와 함께 만들어진다.\n')
-    lines = ''.join(f'{ord(char):04x}={advance},{natural}\n' for char, (advance, natural) in sorted(widths.items()))
-    (RESOURCES / 'hud-widths.properties').write_text(header + lines, encoding='utf-8', newline='\n')
+    save_widths(widths, 'hud')
     for name in ('white_background', 'white_progress'):  # HUD를 싣는 흰색 보스바의 막대를 숨긴다
         save_image(Image.new('RGBA', (182, 5), (0, 0, 0, 0)),
                    VANILLA / f'textures/gui/sprites/boss_bar/{name}.png')

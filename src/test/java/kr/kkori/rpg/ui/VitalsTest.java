@@ -42,7 +42,7 @@ class VitalsTest {
 
     /** 화면에 보이는 글자만 */
     private static String shown(Vitals vitals) throws Exception {
-        return new VitalsLayout(new Glyphs()).build(vitals).stream().map(Glyphs.Piece::text).collect(Collectors.joining("|"))
+        return new VitalsLayout().build(vitals).stream().map(Glyphs.Piece::text).collect(Collectors.joining("|"))
                 .replaceAll("[\\uE000-\\uF8FF]", "").replaceAll("\\|+", "|");
     }
 
@@ -57,13 +57,13 @@ class VitalsTest {
 
     @Test
     void decimalsAreDroppedWhenThereIsNoRoom() throws Exception {
-        assertEquals("|1022 / 1025| +16|20 / 20|", shown(vitals(1021.3, 1024.4, 16, 20)));
+        assertEquals("|10222 / 10225| +16|20 / 20|", shown(vitals(10221.3, 10224.4, 16, 20)));
     }
 
     /** 전체 너비가 0이 아니면 뒤에 오는 그림과 화면 위치가 어긋난다. */
     @Test
     void lineReturnsToItsStartingPoint() throws Exception {
-        VitalsLayout layout = new VitalsLayout(new Glyphs());
+        VitalsLayout layout = new VitalsLayout();
         for (Fill fill : Fill.values()) {
             for (double health : new double[] {0, 0.3, 7.7, 63.2, 150}) {
                 for (boolean food : new boolean[] {true, false}) {
@@ -75,7 +75,7 @@ class VitalsTest {
 
     private static int width(List<Glyphs.Piece> pieces) throws Exception {
         Properties widths = new Properties();
-        widths.load(new InputStreamReader(Glyphs.class.getResourceAsStream("/hud-widths.properties"), StandardCharsets.UTF_8));
+        widths.load(new InputStreamReader(Glyphs.class.getResourceAsStream("/hud-vitals-widths.properties"), StandardCharsets.UTF_8));
         int total = 0; // 1/4픽셀 단위
         for (Glyphs.Piece piece : pieces) {
             for (char c : piece.text().toCharArray()) {

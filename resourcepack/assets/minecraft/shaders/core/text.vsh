@@ -51,11 +51,14 @@ vec3 moveHud(vec3 position) {
         position.xy += corner * 24.0 + vec2(0.0, 9.0);
     }
     vec2 screen = ceil(vec2(2.0 / ProjMat[0][0], 2.0 / abs(ProjMat[1][1])) - 0.01);
-    position.x -= floor(screen.x * 0.5); // 보스바 제목은 화면 가운데에서 시작한다
     if (bottom) {
-        // 엔더 드래곤처럼 다른 보스바가 먼저 나와 있어 아래로 밀려났어도 같은 자리에 둔다
+        // 보스바 제목은 화면 가운데에서 시작하므로 가로는 그대로 둔다. 엔더 드래곤처럼 다른 보스바가
+        // 먼저 나와 있어 아래로 밀려났어도 같은 높이에 둔다.
         position.y = mod(position.y, BOSS_BAR_STEP) + screen.y - VITALS_BOTTOM - HUD_MARGIN;
-    } else if (left) {
+        return position;
+    }
+    position.x -= floor(screen.x * 0.5);
+    if (left) {
         position.x += HUD_MARGIN;
     } else {
         position.x += screen.x - HUD_SIZE.x - HUD_MARGIN;

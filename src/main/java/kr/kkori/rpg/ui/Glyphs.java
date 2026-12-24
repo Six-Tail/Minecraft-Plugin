@@ -34,9 +34,15 @@ public final class Glyphs {
 
     private final Map<Character, Width> widths = new HashMap<>();
 
+    /** 메뉴와 왼쪽 위 HUD의 글자 */
     public Glyphs() throws IOException {
+        this("hud");
+    }
+
+    /** @param name 너비가 적힌 파일의 이름. 글자 크기마다 하나씩 있다. */
+    Glyphs(String name) throws IOException {
         Properties properties = new Properties();
-        try (InputStream input = Glyphs.class.getResourceAsStream("/hud-widths.properties")) {
+        try (InputStream input = Glyphs.class.getResourceAsStream("/" + name + "-widths.properties")) {
             properties.load(new InputStreamReader(input, StandardCharsets.UTF_8));
         }
         properties.forEach((code, value) -> {

@@ -22,6 +22,7 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -79,10 +80,10 @@ public final class Hud implements StatusView, Listener {
     private final Map<UUID, Vitals> shownVitals = new HashMap<>();
 
     public Hud(Plugin plugin, Glyphs glyphs, ProfileService profiles, RpgSettings settings, EconomyApi economy,
-               SkillBar skillBar) {
+               SkillBar skillBar) throws IOException {
         this.rightSideKey = new NamespacedKey(plugin, "hud_right");
         this.layout = new HudLayout(glyphs);
-        this.vitalsLayout = new VitalsLayout(glyphs);
+        this.vitalsLayout = new VitalsLayout();
         this.profiles = profiles;
         this.settings = settings;
         this.economy = economy;

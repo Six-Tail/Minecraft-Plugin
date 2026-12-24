@@ -5,6 +5,7 @@ import kr.kkori.rpg.ui.Glyphs.Paint;
 import kr.kkori.rpg.ui.Glyphs.Piece;
 import kr.kkori.rpg.ui.Vitals.Fill;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -28,10 +29,9 @@ final class VitalsLayout {
     private static final int BAR_WIDTH = 69;
     private static final int TEXT_SPACE = BAR_WIDTH - 2;
 
-    private final Glyphs glyphs;
+    private final Glyphs glyphs = new Glyphs("hud-vitals");
 
-    VitalsLayout(Glyphs glyphs) {
-        this.glyphs = glyphs;
+    VitalsLayout() throws IOException {
     }
 
     List<Piece> build(Vitals vitals) {
