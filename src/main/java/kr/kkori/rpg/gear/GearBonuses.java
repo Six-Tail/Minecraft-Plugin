@@ -41,6 +41,23 @@ public final class GearBonuses {
         return base + (playerLevel >= settings.rarity(gear.rarity()).requiredLevel() ? settings.total(gear, type, stat) : 0);
     }
 
+    /**
+     * 무기의 등급과 종류에 따라 피해에 곱하는 배율. 힘이나 강화 같은 다른 보너스와 더하지 않고 따로 곱한다.
+     *
+     * @param weapon 공격에 쓴 무기. 없으면 null
+     * @param skill  스킬로 준 피해인지
+     */
+    public double multiplier(Player player, ItemStack weapon, boolean skill) {
+        if (GearType.of(weapon) != GearType.WEAPON) {
+            return 1;
+        }
+        double multiplier = !skill && items.kind(weapon) == WeaponKind.SPEAR ? settings.spearAttack() : 1;
+        if (items.isMarked(weapon) && missingLevel(player, weapon) == 0) {
+            multiplier *= 1 + settings.gradeAttack(items.read(weapon).rarity(), weapon.getType()) / 100;
+        }
+        return multiplier;
+    }
+
     /** 이 장비의 능력치를 받으려면 필요한 종합 레벨. 이미 충분하면 0 */
     int missingLevel(Player player, ItemStack item) {
         if (!items.isMarked(item)) {

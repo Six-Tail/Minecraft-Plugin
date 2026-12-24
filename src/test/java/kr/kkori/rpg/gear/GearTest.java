@@ -264,6 +264,33 @@ class GearTest {
         assertEquals(20, player.getAttribute(Attribute.MAX_HEALTH).getValue(), 1e-9);
     }
 
+    @Test
+    void higherRarityHitsMuchHarder() {
+        CombatListener combat = new CombatListener(profiles, RpgSettings.from(config), bonuses, passives(), chance);
+        Cow cow = player.getWorld().spawn(player.getLocation(), Cow.class);
+        roll = 0.99;
+        setLevel(59);
+        double before = 0;
+        for (Rarity rarity : List.of(Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY)) {
+            player.getInventory().setItemInMainHand(gear(Material.NETHERITE_SWORD, rarity, 0, Map.of()));
+            double damage = attack(combat, cow);
+            assertTrue(damage > before, rarity + " " + damage);
+            before = damage;
+        }
+        assertEquals(17, before, 1e-9);
+        player.getInventory().setItemInMainHand(gear(Material.NETHERITE_SWORD, Rarity.LEGENDARY, 10, Map.of()));
+        assertEquals(23.8, attack(combat, cow), 1e-9); // 강화 40%와 더하지 않고 곱한다
+        player.getInventory().setItemInMainHand(gear(Material.BOW, Rarity.LEGENDARY, 0, Map.of()));
+        assertEquals(21.5, attack(combat, cow), 1e-9);
+        player.getInventory().setItemInMainHand(new ItemStack(Material.IRON_SPEAR));
+        assertEquals(20, attack(combat, cow), 1e-9);
+
+        player.getInventory().setItemInMainHand(items.createMythic(WeaponKind.AZURE_DRAGON, Map.of()));
+        assertEquals(10, attack(combat, cow), 1e-9); // 레벨이 모자라면 등급 보너스가 없다
+        setLevel(60);
+        assertEquals(25, attack(combat, cow), 1e-9);
+    }
+
     private double attack(CombatListener combat, Entity victim) {
         var event = new EntityDamageByEntityEvent(player, victim, DamageCause.ENTITY_ATTACK,
                 DamageSource.builder(DamageType.GENERIC).build(), 10);

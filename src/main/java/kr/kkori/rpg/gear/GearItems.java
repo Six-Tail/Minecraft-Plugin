@@ -190,8 +190,12 @@ public final class GearItems {
                 lore.add(Text.item("<#8A8A99>기본 치명타 확률  <white>%s%%", Text.number(weapon.critical())));
             }
         }
-        if (gear.level() > 0 || !gear.options().isEmpty()) {
+        double grade = type == GearType.WEAPON ? settings.gradeAttack(gear.rarity(), material) : 0;
+        if (grade > 0 || gear.level() > 0 || !gear.options().isEmpty()) {
             lore.add(Component.empty());
+        }
+        if (grade > 0) {
+            lore.add(Text.item("<" + gear.rarity().color() + ">%s 무기  <white>모든 피해 +%s%%", gear.rarity().label(), Text.number(grade)));
         }
         if (gear.level() > 0) {
             lore.add(Text.item("<#FFD76A>강화 +%s  <white>%s", gear.level(),

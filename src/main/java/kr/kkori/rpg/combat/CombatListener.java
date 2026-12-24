@@ -97,7 +97,7 @@ public final class CombatListener implements Listener {
         if (!melee) {
             percent += settings.effect(profile, Stat.STRENGTH);
         }
-        double multiplier = 1 + percent / 100;
+        double multiplier = (1 + percent / 100) * gear.multiplier(attacker, weapon, strike != null);
         boolean critical = chance.roll(settings.effect(profile, Stat.LUCK)
                 + settings.effect(profile, Talent.PRECISION) + gear.of(attacker, weapon, GearStat.CRITICAL)
                 + passives.critical(attacker));

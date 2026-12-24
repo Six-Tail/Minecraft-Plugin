@@ -38,10 +38,12 @@ public final class GearSettings {
      * @param costMultiplier 강화 비용 배율
      * @param options        드롭될 때 붙는 추가 능력치 개수
      * @param power          추가 능력치의 세기 (전설 최대치 대비 %)
+     * @param attack         무기가 주는 피해에 따로 곱하는 등급 보너스 (%)
+     * @param bowAttack      활과 석궁의 등급 보너스 (%)
      * @param materials      드롭되는 아이템. 비어 있으면 이 등급은 드롭되지 않는다.
      */
     public record RaritySettings(int requiredLevel, double costMultiplier, int options, double power,
-                                 List<Base> materials) {
+                                 double attack, double bowAttack, List<Base> materials) {
     }
 
     /** 사방신 무기가 나오는 몬스터와 확률(%) */
@@ -62,6 +64,7 @@ public final class GearSettings {
     private final Map<Rarity, RaritySettings> rarities = new EnumMap<>(Rarity.class);
     private final Map<GearStat, Double> maxOptions = new EnumMap<>(GearStat.class);
     private final List<Step> steps = new ArrayList<>();
+    private final double spearAttack;
     private final double attackPerLevel;
     private final double healthPerLevel;
     private final int safeLevel;
@@ -82,7 +85,8 @@ public final class GearSettings {
             }
             rarities.put(rarity, new RaritySettings(Math.max(1, config.getInt(path + "level")),
                     Math.max(0, config.getDouble(path + "cost")), Math.max(0, config.getInt(path + "options")),
-                    Math.max(0, config.getDouble(path + "power")), List.copyOf(materials)));
+                    Math.max(0, config.getDouble(path + "power")),
+                    Math.max(0, config.getDouble(path + "attack")), Math.max(0, config.getDouble(path + "bow-attack")), List.copyOf(materials)));
         }
         for (WeaponKind kind : WeaponKind.values()) {
             String path = "weapons." + kind.key() + ".";
@@ -92,6 +96,7 @@ public final class GearSettings {
                         Math.max(0, config.getDouble(path + "critical"))));
             }
         }
+        spearAttack = Math.max(0, config.getDouble("weapons.spear.attack-multiplier"));
         for (GearStat stat : GearStat.values()) {
             maxOptions.put(stat, Math.max(0, config.getDouble("gear.options." + stat.key())));
         }
@@ -184,6 +189,17 @@ public final class GearSettings {
 
     public RaritySettings rarity(Rarity rarity) {
         return rarities.get(rarity);
+    }
+
+    /** 이 등급의 무기가 주는 피해에 곱하는 보너스 (%) */
+    double gradeAttack(Rarity rarity, Material weapon) {
+        RaritySettings grade = rarity(rarity);
+        return weapon == Material.BOW || weapon == Material.CROSSBOW ? grade.bowAttack() : grade.attack();
+    }
+
+    /** 창의 기본 공격에 곱하는 배율 */
+    double spearAttack() {
+        return spearAttack;
     }
 
     double maxOption(GearStat stat) {

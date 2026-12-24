@@ -222,9 +222,9 @@ weapons:
   white_tiger: {damage: 1.45, speed: 1.2, reach: 0.25, critical: 10}
   vermilion_bird: {damage: 0.75, speed: 3.0, reach: -0.25, critical: 15}
   azure_dragon: {damage: 1.25, speed: 1.7, reach: 0.5, critical: 5}
-  black_tortoise: {damage: 1.1, speed: 1.3, reach: 1.25, critical: 0}
-  # 창은 기본 공격력이 낮아 스킬에만 이 배율을 곱합니다.
-  spear: {skill-multiplier: 1.8}
+  black_tortoise: {damage: 1.21, speed: 1.3, reach: 1.25, critical: 0}
+  # 창은 기본 공격력이 낮아 기본 공격과 스킬에 각각 이 배율을 곱합니다.
+  spear: {attack-multiplier: 2, skill-multiplier: 2}
   # 활 스킬의 기준이 되는 공격력. 일반 화살에는 영향이 없습니다.
   bow: {damage: 7}
 
@@ -276,7 +276,7 @@ skills:
   blast_arrow: {cooldown: 35, power: 550}
   arrow_rain: {cooldown: 50, power: 60}        # 8번, 마지막에 3배로 한 번 더
   # 지팡이. 마법탄은 일반 공격이라 대기시간이 공격 속도입니다.
-  magic_bolt: {cooldown: 0.85, power: 100}
+  magic_bolt: {cooldown: 0.85, power: 125}
   fireball: {cooldown: 5, power: 170}
   arcane_focus: {attack: 20, taken: 15}
   meteor: {cooldown: 45, power: 650}
@@ -310,16 +310,18 @@ skills:
 gear:
   # level: 능력치가 적용되는 종합 레벨 / cost: 강화 비용 배율
   # options: 추가 능력치 개수 / power: 아래 options 최대치 대비 세기 (%)
+  # attack: 무기의 모든 피해에 따로 곱하는 등급 보너스 (%). 강화나 힘과 더하지 않고 곱합니다.
+  # bow-attack: 활과 석궁의 등급 보너스 (%). 재료로 강해지지 않는 만큼 높습니다.
   # materials: 드롭되는 장비. "iron"은 철 무기와 갑옷 전부, "bow"는 활 하나
   rarities:
     # 직접 만든 장비
     common: {level: 1, cost: 1}
-    uncommon: {level: 5, cost: 1.5, options: 1, power: 40, materials: [copper, iron, bow]}
-    rare: {level: 15, cost: 2, options: 2, power: 60, materials: [iron, diamond, bow, crossbow]}
-    epic: {level: 30, cost: 3, options: 3, power: 80, materials: [diamond, bow, crossbow]}
+    uncommon: {level: 5, cost: 1.5, options: 1, power: 40, attack: 10, bow-attack: 10, materials: [copper, iron, bow]}
+    rare: {level: 15, cost: 2, options: 2, power: 60, attack: 25, bow-attack: 35, materials: [iron, diamond, bow, crossbow]}
+    epic: {level: 30, cost: 3, options: 3, power: 80, attack: 45, bow-attack: 70, materials: [diamond, bow, crossbow]}
     # 사방신 무기 전용. materials는 쓰지 않습니다.
-    mythic: {level: 60, cost: 8, options: 4, power: 130}
-    legendary: {level: 50, cost: 5, options: 4, power: 100, materials: [diamond, netherite, bow, crossbow]}
+    mythic: {level: 60, cost: 8, options: 4, power: 130, attack: 150}
+    legendary: {level: 50, cost: 5, options: 4, power: 100, attack: 70, bow-attack: 115, materials: [diamond, netherite, bow, crossbow]}
   # 추가 능력치의 최대치. 실제로는 등급별 세기의 70~100% 사이에서 정해집니다.
   options:
     # 무기
