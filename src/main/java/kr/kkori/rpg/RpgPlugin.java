@@ -26,6 +26,7 @@ import kr.kkori.rpg.gear.GearItems;
 import kr.kkori.rpg.gear.GearListener;
 import kr.kkori.rpg.gear.GearSettings;
 import kr.kkori.rpg.gear.Smith;
+import kr.kkori.rpg.gear.SculptedHelmets;
 import kr.kkori.rpg.gear.WeaponRecipes;
 import kr.kkori.rpg.indicator.DamageNumbers;
 import kr.kkori.rpg.indicator.DamageSkins;
@@ -158,6 +159,7 @@ public class RpgPlugin extends JavaPlugin {
                 economy, statusView, expBar));
         listen(gearDrops);
         listen(new GearListener(gearItems, gear, effects, profiles));
+        listen(new SculptedHelmets(resourcePack != null));
         MenuContext menuContext = menuContext(settings, growth);
         MenuCommands menus = new MenuCommands(menuContext, skins,
                 new Smith(gearItems, gearSettings, economy, chance), skillBook, visuals.cinema());

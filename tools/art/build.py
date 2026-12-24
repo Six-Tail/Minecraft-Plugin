@@ -14,6 +14,7 @@ import book
 import cash
 import damage
 import gear
+import helmet
 import hud
 import menus
 import skills
@@ -46,6 +47,7 @@ def main():
         skills.build()
     if 'armor' in options.only:
         armor.build()
+        helmet.build()
     if 'damage' in options.only:
         damage.build(options.digit_font, options.pixel_font)
     print('완료:', ', '.join(options.only))
