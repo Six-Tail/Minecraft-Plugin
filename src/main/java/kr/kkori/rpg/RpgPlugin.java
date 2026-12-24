@@ -20,6 +20,8 @@ import kr.kkori.rpg.gear.WeaponRecipes;
 import kr.kkori.rpg.indicator.DamageNumbers;
 import kr.kkori.rpg.indicator.DamageSkins;
 import kr.kkori.rpg.indicator.HealthBars;
+import kr.kkori.rpg.mob.MobLevelListener;
+import kr.kkori.rpg.mob.MobLevels;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.ProfileStore;
 import kr.kkori.rpg.skill.Cooldowns;
@@ -108,7 +110,8 @@ public class RpgPlugin extends JavaPlugin {
         Chance chance = new Chance(() -> ThreadLocalRandom.current().nextDouble());
         ActivityExp activity = new ActivityExp(getConfig(), getLogger());
         PlacedBlocks placed = new PlacedBlocks(this, activity);
-        Rewards rewards = new Rewards(getConfig(), getLogger());
+        MobLevels mobLevels = new MobLevels(this, getConfig(), chance);
+        Rewards rewards = new Rewards(getConfig(), mobLevels, getLogger());
         GearDrops gearDrops = new GearDrops(gearItems, gearSettings, rewards, chance);
 
         listen(new Menu.ClickListener(this));
@@ -116,7 +119,8 @@ public class RpgPlugin extends JavaPlugin {
         CombatListener combat = new CombatListener(profiles, settings, gear, passives, chance);
         DamageSkins skins = new DamageSkins(this);
         listen(combat);
-        startIndicators(combat, skins);
+        startIndicators(combat, skins, mobLevels);
+        startMobLevels(mobLevels);
         visuals = new Visuals(this, statusView::setVisible);
         listen(visuals.cinema());
         listen(visuals.stun());
@@ -180,7 +184,7 @@ public class RpgPlugin extends JavaPlugin {
     }
 
     /** 숫자와 체력바는 리소스팩의 그림으로 그리므로 리소스팩이 있을 때만 켠다. */
-    private void startIndicators(CombatListener combat, DamageSkins skins) {
+    private void startIndicators(CombatListener combat, DamageSkins skins, MobLevels mobLevels) {
         if (resourcePack == null) {
             return;
         }
@@ -189,10 +193,18 @@ public class RpgPlugin extends JavaPlugin {
             listen(damageNumbers);
         }
         if (getConfig().getBoolean("health-bars.enabled")) {
-            healthBars = new HealthBars(this, getConfig().getInt("health-bars.seconds"),
+            healthBars = new HealthBars(this, mobLevels, getConfig().getInt("health-bars.seconds"),
                     getConfig().getInt("health-bars.look-distance"));
             healthBars.start();
             listen(healthBars);
+        }
+    }
+
+    private void startMobLevels(MobLevels mobLevels) {
+        if (mobLevels.isEnabled()) {
+            MobLevelListener listener = new MobLevelListener(this, mobLevels);
+            listen(listener);
+            listener.applyToLoaded();
         }
     }
 

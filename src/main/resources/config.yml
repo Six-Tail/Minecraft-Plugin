@@ -160,6 +160,29 @@ rewards:
     wither: {exp: 3000, money: 3000}
     ender_dragon: {exp: 5000, money: 5000}
 
+# 몬스터 레벨. 스폰에서 멀어질수록 높아지고, 레벨이 높을수록 강하고 보상이 큽니다.
+# 이미 나타난 몬스터의 레벨은 바뀌지 않지만, 레벨에 따른 능력치와 보상은 이 설정을 따릅니다.
+mob-levels:
+  enabled: true
+  max-level: 100
+  # 같은 곳에서도 이만큼 높거나 낮은 몬스터가 섞여 나옵니다.
+  variation: 2
+  # start: 시작 레벨 / safe-distance: 이 거리(블록)까지는 시작 레벨 / blocks-per-level: 그 뒤로 1레벨 오르는 거리. 0이면 오르지 않음
+  worlds:
+    overworld: {start: 1, safe-distance: 200, blocks-per-level: 50}
+    # 네더의 1블록은 지상의 8블록과 같습니다.
+    nether: {start: 30, safe-distance: 0, blocks-per-level: 10}
+    # 엔드는 가운데 섬에서부터 잽니다.
+    end: {start: 60, safe-distance: 200, blocks-per-level: 40}
+  # 1레벨마다 레벨 1일 때보다 늘어나는 비율 (%)
+  per-level:
+    health: 8      # 최대 체력. 1024를 넘지 않습니다 (spigot.yml의 attribute.maxHealth.max)
+    damage: 3      # 플레이어에게 주는 피해
+    explosion: 1   # 크리퍼의 폭발처럼 터져서 주는 피해
+    exp: 10        # 처치 경험치
+    money: 4       # 처치 돈
+    gear: 1        # 장비가 나올 확률. 사방신 무기의 확률은 바뀌지 않습니다.
+
 # 새 무기의 성능. 검, 창, 활의 기본 공격은 마인크래프트와 같습니다.
 # damage: 같은 재료의 검 대비 공격력 배율 / speed: 1초에 공격하는 횟수 / reach: 공격 거리에 더하는 블록 수
 # critical: 기본 치명타 확률 (%)

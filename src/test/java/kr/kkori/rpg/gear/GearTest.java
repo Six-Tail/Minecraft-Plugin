@@ -10,6 +10,7 @@ import kr.kkori.rpg.combat.CombatListener;
 import kr.kkori.rpg.combat.Rewards;
 import kr.kkori.rpg.combat.StatEffects;
 import kr.kkori.rpg.gear.Smith.Outcome;
+import kr.kkori.rpg.mob.MobLevels;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.skill.Passives;
 import kr.kkori.rpg.skill.SkillSettings;
@@ -290,7 +291,7 @@ class GearTest {
     }
 
     private Rewards rewards() {
-        return new Rewards(config, Logger.getAnonymousLogger());
+        return new Rewards(config, new MobLevels(plugin, config, new Chance(() -> 0.5)), Logger.getAnonymousLogger());
     }
 
     @Test

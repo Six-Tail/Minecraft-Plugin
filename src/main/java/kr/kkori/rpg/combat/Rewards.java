@@ -1,5 +1,7 @@
 package kr.kkori.rpg.combat;
 
+import kr.kkori.rpg.mob.MobLevels;
+import kr.kkori.rpg.mob.MobLevels.Growth;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
@@ -13,7 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Logger;
 
-/** 몬스터별 경험치와 돈 */
+/** 몬스터별 경험치와 돈. 레벨이 높은 몬스터일수록 많다. */
 public final class Rewards {
 
     public record Reward(long exp, long money) {
@@ -25,16 +27,18 @@ public final class Rewards {
                     : new Reward(Math.max(0, section.getLong("exp")), Math.max(0, section.getLong("money")));
         }
 
-        private Reward times(double multiplier) {
-            return new Reward(Math.round(exp * multiplier), Math.round(money * multiplier));
+        private Reward times(double expMultiplier, double moneyMultiplier) {
+            return new Reward(Math.round(exp * expMultiplier), Math.round(money * moneyMultiplier));
         }
     }
 
     private final Map<EntityType, Reward> mobs = new HashMap<>();
     private final Reward fallback;
     private final double spawnerMultiplier;
+    private final MobLevels levels;
 
-    public Rewards(ConfigurationSection config, Logger logger) {
+    public Rewards(ConfigurationSection config, MobLevels levels, Logger logger) {
+        this.levels = levels;
         this.fallback = Reward.from(config.getConfigurationSection("rewards.default"));
         this.spawnerMultiplier = Math.max(0, config.getDouble("rewards.spawner-multiplier"));
         ConfigurationSection section = config.getConfigurationSection("rewards.mobs");
@@ -55,7 +59,13 @@ public final class Rewards {
     public Reward of(Entity entity) {
         Reward reward = mobs.getOrDefault(entity.getType(), entity instanceof Enemy ? fallback : Reward.NONE);
         double multiplier = multiplier(entity);
-        return multiplier == 1 ? reward : reward.times(multiplier);
+        return reward.times(multiplier * levels.multiplier(entity, Growth.EXP),
+                multiplier * levels.multiplier(entity, Growth.MONEY));
+    }
+
+    /** 장비가 나올 확률에 곱하는 배율 */
+    public double gearMultiplier(Entity entity) {
+        return multiplier(entity) * levels.multiplier(entity, Growth.GEAR);
     }
 
     /** 스포너에서 나온 몬스터면 설정한 배율, 아니면 1 */

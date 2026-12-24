@@ -1,6 +1,7 @@
 package kr.kkori.rpg.indicator;
 
 import kr.kkori.rpg.Text;
+import kr.kkori.rpg.mob.MobLevels;
 import kr.kkori.rpg.skill.Stunt;
 import kr.kkori.rpg.training.TrainingBots;
 import net.kyori.adventure.key.Key;
@@ -55,14 +56,16 @@ public final class HealthBars implements Listener {
     }
 
     private final Plugin plugin;
+    private final MobLevels levels;
     private final int visibleTicks;
     private final int lookDistance;
     private final Map<LivingEntity, Bar> bars = new HashMap<>();
     private int tick;
 
     /** @param lookDistance 바라봤을 때 표시하는 거리. 0이면 때렸을 때만 표시한다. */
-    public HealthBars(Plugin plugin, int visibleSeconds, int lookDistance) {
+    public HealthBars(Plugin plugin, MobLevels levels, int visibleSeconds, int lookDistance) {
         this.plugin = plugin;
+        this.levels = levels;
         this.visibleTicks = Math.max(1, visibleSeconds) * 20;
         this.lookDistance = Math.clamp(lookDistance, 0, 32);
     }
@@ -142,7 +145,7 @@ public final class HealthBars implements Listener {
         return location;
     }
 
-    private static void update(Bar bar, LivingEntity entity) {
+    private void update(Bar bar, LivingEntity entity) {
         AttributeInstance attribute = entity.getAttribute(Attribute.MAX_HEALTH);
         double maxHealth = attribute == null ? entity.getHealth() : attribute.getValue();
         if (bar.health == entity.getHealth() && bar.maxHealth == maxHealth) {
@@ -151,7 +154,8 @@ public final class HealthBars implements Listener {
         bar.health = entity.getHealth();
         bar.maxHealth = maxHealth;
         Component name = entity.customName() != null ? entity.customName() : Component.translatable(entity.getType());
-        Component title = Component.textOfChildren(name,
+        int level = levels.level(entity);
+        Component title = Component.textOfChildren(level == 0 ? Component.empty() : Text.of("<#FFD76A>Lv.%s ", level), name,
                 Text.of("  <#D8D8E4>%s / %s", (long) Math.ceil(bar.health), (long) Math.ceil(maxHealth))).font(FONT);
         bar.display.text(Component.textOfChildren(title, Component.newline(), HealthBarText.render(bar.health, maxHealth)));
     }

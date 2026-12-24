@@ -46,7 +46,7 @@ public final class GearDrops implements Listener {
         DropTable table = settings.table(event.getEntityType());
         Map<Rarity, Double> weights = new EnumMap<>(table.weights());
         weights.keySet().removeIf(rarity -> settings.rarity(rarity).materials().isEmpty());
-        if (weights.isEmpty() || !chance.roll(table.chance() * rewards.multiplier(event.getEntity()))) {
+        if (weights.isEmpty() || !chance.roll(table.chance() * rewards.gearMultiplier(event.getEntity()))) {
             return;
         }
         Rarity rarity = chance.pick(weights);
