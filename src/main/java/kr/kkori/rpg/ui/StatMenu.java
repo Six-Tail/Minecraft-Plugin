@@ -7,6 +7,7 @@ import kr.kkori.rpg.profile.Field;
 import kr.kkori.rpg.profile.Profile;
 import kr.kkori.rpg.profile.Progress;
 import kr.kkori.rpg.profile.Stat;
+import kr.kkori.rpg.reset.ResetScroll;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -64,7 +65,8 @@ public final class StatMenu extends Menu {
                 Text.item(Text.bar(max ? 1 : (double) overall.exp() / needed, 16)),
                 Text.item("<#8A8A99>최대 체력  <#6BE585>%s", Text.number(StatEffects.maxHealth(player))),
                 Component.empty(),
-                Text.item("<#8A8A99>남은 스탯 포인트  <#6BE585>%s", available)));
+                Text.item("<#8A8A99>남은 스탯 포인트  <#6BE585>%s", available),
+                Text.item("<#6E6E80>%s로 초기화할 수 있습니다", ResetScroll.NAME)));
         item.editMeta(SkullMeta.class, meta -> meta.setOwningPlayer(player));
         return item;
     }

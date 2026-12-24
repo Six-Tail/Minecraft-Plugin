@@ -104,6 +104,11 @@ public final class ProfileService {
         return invested;
     }
 
+    /** 투자한 스탯만 되돌린다. */
+    public Profile resetStats(UUID playerId) {
+        return save(get(playerId).withoutStats());
+    }
+
     /** 투자한 스탯과 특성을 모두 되돌린다. */
     public Profile resetPoints(UUID playerId) {
         Profile profile = get(playerId).withoutStats();

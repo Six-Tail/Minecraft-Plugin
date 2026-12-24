@@ -6,6 +6,7 @@ import kr.kkori.rpg.gear.GearDrops;
 import kr.kkori.rpg.gear.Rarity;
 import kr.kkori.rpg.gear.WeaponKind;
 import kr.kkori.rpg.profile.Field;
+import kr.kkori.rpg.reset.ResetScroll;
 import kr.kkori.rpg.skill.SkillBook;
 import kr.kkori.rpg.training.TrainingBots;
 import org.bukkit.Bukkit;
@@ -30,12 +31,14 @@ public final class AdminCommand implements TabExecutor {
     private final GearDrops gear;
     private final SkillBook skills;
     private final TrainingBots bots;
+    private final ResetScroll scroll;
 
-    public AdminCommand(Growth growth, GearDrops gear, SkillBook skills, TrainingBots bots) {
+    public AdminCommand(Growth growth, GearDrops gear, SkillBook skills, TrainingBots bots, ResetScroll scroll) {
         this.growth = growth;
         this.gear = gear;
         this.skills = skills;
         this.bots = bots;
+        this.scroll = scroll;
     }
 
     @Override
@@ -56,7 +59,8 @@ public final class AdminCommand implements TabExecutor {
             default -> -1;
         };
         boolean weapon = sub.equals("gear") && args.length == 4;
-        if (args.length != expected && !weapon) {
+        boolean scrolls = sub.equals("scroll") && (args.length == 2 || args.length == 3);
+        if (args.length != expected && !weapon && !scrolls) {
             help(sender, label);
             return true;
         }
@@ -68,6 +72,8 @@ public final class AdminCommand implements TabExecutor {
             Text.send(sender, Text.OK + "%s님의 스탯과 특성을 초기화하고 포인트를 돌려줬습니다.", target.getName());
         } else if (sub.equals("cooldown")) {
             clearCooldowns(sender, target);
+        } else if (scrolls) {
+            giveScroll(sender, target, args.length == 3 ? args[2] : "1");
         } else if (sub.equals("gear")) {
             giveGear(sender, target, args[2], weapon ? args[3] : null);
         } else {
@@ -122,10 +128,24 @@ public final class AdminCommand implements TabExecutor {
             Text.send(sender, Text.FAIL + "%s 등급에는 없는 무기입니다.", rarity.get().label());
             return;
         }
-        target.getInventory().addItem(item).values()
-                .forEach(left -> target.getWorld().dropItem(target.getLocation(), left));
+        give(target, item);
         Text.send(sender, Text.OK + "%s님에게 <" + rarity.get().color() + ">%s<white> 장비를 지급했습니다.",
                 target.getName(), rarity.get().label());
+    }
+
+    private void giveScroll(CommandSender sender, Player target, String text) {
+        int count = positive(text);
+        if (count == 0 || count > 16) {
+            Text.send(sender, Text.FAIL + "1~16 사이의 숫자를 입력하세요.");
+            return;
+        }
+        give(target, scroll.create(count));
+        Text.send(sender, Text.OK + "%s님에게 %s %s장을 지급했습니다.", target.getName(), ResetScroll.NAME, count);
+    }
+
+    private static void give(Player target, ItemStack item) {
+        target.getInventory().addItem(item).values()
+                .forEach(left -> target.getWorld().dropItem(target.getLocation(), left));
     }
 
     private static List<String> weapons() {
@@ -185,6 +205,7 @@ public final class AdminCommand implements TabExecutor {
                         "field <플레이어> <분야> <레벨> - 분야 레벨 설정",
                         "fieldexp <플레이어> <분야> <경험치> - 분야 경험치 지급",
                         "gear <플레이어> <등급> [무기] - 장비 지급",
+                        "scroll <플레이어> [개수] - " + ResetScroll.NAME + " 지급",
                         "cooldown [플레이어] - 스킬 대기시간 초기화",
                         "bot [마릿수|제거] - 훈련용 봇 소환과 제거",
                         "reset <플레이어> - 스탯과 특성 초기화")
@@ -194,7 +215,7 @@ public final class AdminCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         Stream<String> candidates = switch (args.length) {
-            case 1 -> Stream.of("level", "exp", "field", "fieldexp", "gear", "cooldown", "bot", "reset");
+            case 1 -> Stream.of("level", "exp", "field", "fieldexp", "gear", "scroll", "cooldown", "bot", "reset");
             case 2 -> args[0].equals("bot") ? Stream.of(REMOVE, "1", "3", "5") : Bukkit.getOnlinePlayers().stream().map(Player::getName);
             case 3 -> args[0].startsWith("field") ? MenuCommands.labels().stream()
                     : args[0].equals("gear") ? rarities().stream() : Stream.empty();

@@ -38,6 +38,7 @@ import kr.kkori.rpg.party.PartyListener;
 import kr.kkori.rpg.party.PartySettings;
 import kr.kkori.rpg.profile.ProfileService;
 import kr.kkori.rpg.profile.ProfileStore;
+import kr.kkori.rpg.reset.ResetScroll;
 import kr.kkori.rpg.skill.Cooldowns;
 import kr.kkori.rpg.skill.Passives;
 import kr.kkori.rpg.skill.SkillBook;
@@ -167,10 +168,13 @@ public class RpgPlugin extends JavaPlugin {
         register("파티", partyCommand);
         register("파티채팅", partyCommand);
         startMagicBook(menuContext, parties, mobLevels);
+        ResetScroll scroll = new ResetScroll(this, getConfig(), resourcePack != null, growth, profiles, rewards, chance);
+        scroll.addRecipe();
+        listen(scroll);
         bots = new TrainingBots(this);
         bots.start();
         listen(bots);
-        register("rpg", new AdminCommand(growth, gearDrops, skillBook, bots));
+        register("rpg", new AdminCommand(growth, gearDrops, skillBook, bots, scroll));
     }
 
     @Override

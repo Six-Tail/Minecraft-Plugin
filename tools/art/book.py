@@ -199,7 +199,35 @@ def teleport():
     return image
 
 
+def scroll():
+    """되감는 화살표가 그려진 두루마리"""
+    image, draw = layer()
+    paint(image, rounded([126, 92, 386, 420], 8), '#FFF3D0', '#D9B97E')
+    for y in range(128, 400, 34):
+        draw.line([150, y, 362, y], fill=rgba('#B8945A', 70), width=5)
+    for y in (58, 392):  # 위아래로 말린 부분과 금빛 막대
+        paint(image, rounded([52, y + 14, 460, y + 48], 16), '#FFE28C', '#B9781F', width=9)
+        for x in (44, 428):
+            paint(image, ellipse([x, y + 10, x + 40, y + 52]), '#8FF0E0', '#1F8C86', width=7)
+        paint(image, rounded([106, y, 406, y + 62], 26), '#FFF8E2', '#C9A263', width=9)
+    glow, glow_draw = layer()
+    glow_draw.ellipse([168, 168, 344, 344], fill=rgba('#7FF0E0', 150))
+    image.alpha_composite(glow.filter(ImageFilter.GaussianBlur(18)))
+
+    def arrow(d, f):
+        d.arc([164, 170, 348, 354], -65, 195, fill=f, width=36)
+        turn = math.radians(-65)
+        x, y = 256 + 74 * math.cos(turn), 262 + 74 * math.sin(turn)
+        ahead, side = (math.sin(turn), -math.cos(turn)), (math.cos(turn), math.sin(turn))
+        d.polygon([(x + ahead[0] * 74, y + ahead[1] * 74), (x + side[0] * 48, y + side[1] * 48),
+                   (x - side[0] * 48, y - side[1] * 48)], fill=f)
+    paint(image, arrow, '#7CF0E0', '#187A7E', width=8)
+    paint(image, polygon(star(256, 266, 36, 13, 4)), '#FFFFFF', '#8FF0E0', width=5)
+    return rotated(image, 14)
+
+
 def build():
+    save_item('reset_scroll', scroll().resize((128, 128), Image.LANCZOS))
     save_item('book/closed', closed().resize((128, 128), Image.LANCZOS))
     icons = {'contacts': contacts(), 'map': world_map(), 'party': party(), 'quiet_off': bell(False), 'quiet_on': bell(True),
              'stats': stats(), 'skills': skills(), 'enhance': enhance(), 'skins': skins(), 'whisper': whisper(), 'teleport': teleport()}
