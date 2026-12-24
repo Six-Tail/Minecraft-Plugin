@@ -3,7 +3,7 @@ version: '${version}'
 main: kr.kkori.rpg.RpgPlugin
 api-version: '26.3'
 author: 꼬리
-description: 종합 레벨과 스탯, 분야별 레벨과 특성, 장비와 강화, 무기 스킬, 몬스터 레벨과 보상, 파티, HUD
+description: 종합 레벨과 스탯, 분야별 레벨과 특성, 장비와 강화, 무기 스킬, 몬스터 레벨과 보상, 파티, 마법 책, HUD
 depend: [Economy]
 
 commands:
@@ -42,6 +42,26 @@ commands:
     usage: /파티채팅 <할 말>
     permission: rpg.use
     aliases: [pc]
+  마법책:
+    description: 마법 책 펼치기
+    usage: /마법책
+    permission: rpg.use
+    aliases: [책, book]
+  귓속말:
+    description: 한 사람에게만 말하기. 할 말을 빼면 나눈 말이 보이는 창 열기
+    usage: /귓속말 <플레이어> [할 말]
+    permission: rpg.use
+    aliases: [귓, whisper]
+  답장:
+    description: 마지막으로 귓속말을 보낸 사람에게 답하기
+    usage: /답장 [할 말]
+    permission: rpg.use
+    aliases: [r, reply]
+  순간이동:
+    description: 다른 플레이어 곁으로 가도 되는지 묻기
+    usage: /순간이동 <플레이어|수락|거절> [플레이어]
+    permission: rpg.use
+    aliases: [tpa]
   rpg:
     description: RPG 관리자 명령어
     usage: /rpg <level|exp|field|fieldexp|gear|cooldown|bot|reset> <플레이어> [분야|등급] [값|무기]
@@ -49,7 +69,7 @@ commands:
 
 permissions:
   rpg.use:
-    description: 스탯, 특성, 데미지 스킨, 강화, 스킬 창과 파티 사용 권한
+    description: 스탯, 특성, 데미지 스킨, 강화, 스킬 창과 파티, 마법 책 사용 권한
     default: true
   rpg.admin:
     description: 관리자 명령어 사용 권한

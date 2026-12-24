@@ -1,6 +1,6 @@
 """메뉴 배경과 제목, 기능 없는 칸을 가리는 덮개
 
-칸 위치(*_SLOTS)를 바꾸면 StatMenu, TalentMenu, SkinMenu, EnhanceMenu의 칸 번호도 함께 바꿔야 한다.
+칸 위치(*_SLOTS)를 바꾸면 StatMenu, TalentMenu, SkinMenu, EnhanceMenu, BookMenu 등의 칸 번호도 함께 바꿔야 한다.
 """
 from PIL import Image, ImageDraw
 
@@ -32,25 +32,54 @@ PAGE_SLOT = 8
 SKILL_COLORS = (GOLD, '#5A7CF0', '#5A7CF0', '#4BA564', '#E0702E', '#E0702E')
 WORN_SLOTS = (10, 19, 28, 37)
 ITEM_SLOT, RESULT_SLOT = 21, 25
+# 마법 책: 칸마다 색과 아래에 적을 이름
+BOOK_ACCENT = '#8A5CE0'
+BOOK_SLOTS = {19: ('#8A5CE0', '연락처'), 21: (GOLD, '지도'), 23: ('#4C9FE0', '파티'), 25: ('#E08A4C', '방해 금지'),
+              37: (GOLD, '스탯'), 39: ('#5A7CF0', '스킬'), 41: ('#E0702E', '강화'), 43: ('#C98FE8', '스킨')}
+CONTACT_SLOTS = {20: ('#8A5CE0', '귓속말'), 22: ('#4BA564', '순간이동'), 24: ('#4C9FE0', '파티 초대')}
+# 지도 창: 위의 다섯 줄이 지도이고 MapMenu가 그 위에 한 픽셀씩 그린다
+MAP_LEFT, MAP_TOP, MAP_WIDTH, MAP_HEIGHT = 8, 18, 160, 86
+MAP_INFO_TOP = 112  # 좌표를 적는 높이
+HAND_SLOT = 53
+HEAD_SLOTS = tuple(row * 9 + column for row in range(1, 5) for column in range(1, 8))
+NEXT_SLOT = 53
+LABEL_WIDTH = 36
 # 상태에 따라 바뀌는 그림. 배경 위에 얹고, 선택 표시를 가리도록 칸마다 같은 그림의 아이템도 놓는다.
 STRIPS = {'result': (22, 23, 24), 'button': (39, 40, 41, 42, 43)}
+
+
+
+def label_heads(name, slots):
+    """칸 아래에 적는 이름들"""
+    return {f'{name}_{slot}': (label, '#D9D2EC', LABEL_WIDTH, (8 + 18 * (slot % 9) + 8 - LABEL_WIDTH // 2, 18 + 18 * (slot // 9) + 18))
+            for slot, (_, label) in slots.items()}
+
+
+BOOK_LABELS, CONTACT_LABELS = label_heads('book', BOOK_SLOTS), label_heads('contact', CONTACT_SLOTS)
 
 # 제목: 글자, 색, 그림 너비, 놓을 위치
 HEADINGS = {'stats': ('스탯', '#FFD76A', 48, (24, 22)), 'fields': ('분야', '#FFD76A', 48, (104, 22)),
             **{name: (label, CREAM, 48, (12, 18)) for name, (label, _) in FIELDS.items()},
             'skins': ('데미지 스킨', '#E6D8FF', 96, (40, 22)),
             'enhance': ('강화', '#FFD9B8', 48, (83, 17)), 'worn': ('착용', '#B8B8C8', 32, (18, 17)),
-            'skills': ('스킬', '#D8E2FF', 48, (64, 1)), 'mythic': ('사방신', '#FFD9E0', 60, (58, 12))}
-SMALL_HEADINGS = {'worn': 9}
+            'skills': ('스킬', '#D8E2FF', 48, (64, 1)), 'mythic': ('사방신', '#FFD9E0', 60, (58, 12)),
+            'book': ('마법 책', '#E6D8FF', 64, (56, 24)), 'contacts': ('연락처', '#E6D8FF', 48, (64, 13)), 'map': ('지도', '#E6D8FF', 48, (64, 1)),
+            **BOOK_LABELS, **CONTACT_LABELS}
+SMALL_HEADINGS = {'worn': 9, 'map': 10, **dict.fromkeys((*BOOK_LABELS, *CONTACT_LABELS), 8)}
 MENU_HEADINGS = {'stats': ('stats', 'fields'), 'skins': ('skins',), 'enhance': ('enhance', 'worn'), 'skills': ('skills',),
-                 'mythic': ('mythic',), **{name: (name,) for name in FIELDS}}
+                 'mythic': ('mythic',), 'book': ('book', *BOOK_LABELS), 'contacts': ('contacts',),
+                 'contact': tuple(CONTACT_LABELS), 'map': ('map',), **{name: (name,) for name in FIELDS}}
 
 # 메뉴 제목 문자열에서 쓰는 글자. Java 코드의 값과 같아야 한다.
 MENU_GLYPHS = {'stats': 0xE001, 'combat': 0xE002, 'mining': 0xE003, 'gathering': 0xE004, 'crafting': 0xE005,
-               'skins': 0xE006, 'enhance': 0xE007, 'skills': 0xE008, 'mythic': 0xE009}
+               'skins': 0xE006, 'enhance': 0xE007, 'skills': 0xE008, 'mythic': 0xE009,
+               'book': 0xE00A, 'contacts': 0xE00B, 'contact': 0xE00C, 'map': 0xE00D}
 HEADING_GLYPHS = {'stats': 0xE011, 'fields': 0xE012, 'combat': 0xE013, 'mining': 0xE014, 'gathering': 0xE015,
                   'crafting': 0xE016, 'skins': 0xE017,  # skins는 두 조각이라 0xE018도 쓴다
-                  'enhance': 0xE019, 'worn': 0xE01A, 'skills': 0xE01B, 'mythic': 0xE01C}
+                  'enhance': 0xE019, 'worn': 0xE01A, 'skills': 0xE01B, 'mythic': 0xE01C,
+                  'book': 0xE030, 'contacts': 0xE039, 'map': 0xE03D,
+                  **{name: 0xE031 + i for i, name in enumerate(BOOK_LABELS)},
+                  **{name: 0xE03A + i for i, name in enumerate(CONTACT_LABELS)}}
 STRIP_GLYPHS = {'button_on': 0xE020, 'button_off': 0xE022, 'button_max': 0xE024,  # 두 조각씩
                 'result_none': 0xE028, 'result_success': 0xE029, 'result_kept': 0xE02A, 'result_dropped': 0xE02B}
 SPACES = {0xF008: -8, 0xF009: -153, 0xF00A: 31, 0xF00B: -165, 0xF00C: -137, 0xF00D: -1}
@@ -144,13 +173,81 @@ def talent_menu(color):
     draw_slot(draw, FIELD_SLOT, GOLD)
     for slot in TALENT_SLOTS:
         draw_slot(draw, slot, color)
+    draw_back(draw, color)
+    return image
+
+
+def draw_back(draw, color):
     x, y = slot_position(BACK_SLOT)
     draw.rounded_rectangle([x - 1, y - 1, x + 16, y + 16], 3, fill=rgba(EDGE))
     draw.rounded_rectangle([x, y, x + 15, y + 15], 3, fill=mix(color, BACKGROUND, .45))
     for i in range(5):
         draw.line([x + 4 + i, y + 7 - i, x + 4 + i, y + 8 + i], fill=rgba(CREAM))
     draw.rectangle([x + 8, y + 6, x + 12, y + 9], fill=rgba(CREAM))
+
+
+def draw_next(draw, slot, color):
+    x, y = slot_position(slot)
+    draw.rounded_rectangle([x - 1, y - 1, x + 16, y + 16], 3, fill=rgba(EDGE))
+    draw.rounded_rectangle([x, y, x + 15, y + 15], 3, fill=mix(color, BACKGROUND, .35))
+    for i in range(5):
+        draw.line([x + 11 - i, y + 7 - i, x + 11 - i, y + 8 + i], fill=rgba(CREAM))
+    draw.rectangle([x + 3, y + 6, x + 7, y + 9], fill=rgba(CREAM))
+
+
+def book_menu():
+    image, draw = draw_window(BOOK_ACCENT)
+    for slot, (color, _) in BOOK_SLOTS.items():
+        draw_slot(draw, slot, color)
     return image
+
+
+def contacts_menu():
+    image, draw = draw_window(BOOK_ACCENT)
+    draw_box(draw, 21, 154, BOOK_ACCENT, 31, 107)
+    for slot in HEAD_SLOTS:
+        x, y = slot_position(slot)
+        draw.rectangle([x - 1, y - 1, x + 16, y + 16], fill=rgba(LINE))
+        draw.rectangle([x, y, x + 15, y + 15], fill=rgba(DEEP))
+    draw_back(draw, BOOK_ACCENT)
+    draw_next(draw, NEXT_SLOT, BOOK_ACCENT)
+    return image
+
+
+def contact_menu():
+    image, draw = draw_window(BOOK_ACCENT)
+    for slot in CONTACT_SLOTS:
+        draw_link(draw, slot_center(FIELD_SLOT), slot_center(slot), 43, BOOK_ACCENT)
+    draw_slot(draw, FIELD_SLOT, GOLD)
+    for slot, (color, _) in CONTACT_SLOTS.items():
+        draw_slot(draw, slot, color)
+    draw_back(draw, BOOK_ACCENT)
+    return image
+
+
+def map_menu():
+    image, draw = draw_window(BOOK_ACCENT)
+    right, bottom = MAP_LEFT + MAP_WIDTH - 1, MAP_TOP + MAP_HEIGHT - 1
+    for grow, color in ((3, EDGE), (2, GOLD), (1, '#4A2F1B')):
+        draw.rectangle([MAP_LEFT - grow, MAP_TOP - grow, right + grow, bottom + grow], fill=rgba(color))
+    draw.rectangle([MAP_LEFT, MAP_TOP, right, bottom], fill=rgba(DEEP))
+    draw_back(draw, BOOK_ACCENT)
+    x, y = slot_position(HAND_SLOT)
+    draw.rounded_rectangle([x - 1, y - 1, x + 16, y + 16], 3, fill=rgba(EDGE))
+    draw.rounded_rectangle([x, y, x + 15, y + 15], 3, fill=mix(GOLD, BACKGROUND, .55))
+    return image
+
+
+def build_map_font():
+    """지도를 그리는 글꼴. 글자 하나가 한 줄에 놓인 너비 1, 2, 4, ... 128픽셀의 막대다."""
+    bars = Image.new('RGBA', (128 * 8, 1), (0, 0, 0, 0))
+    for i in range(8):
+        ImageDraw.Draw(bars).line([128 * i, 0, 128 * i + 2 ** i - 1, 0], fill=(255, 255, 255, 255))
+    save_image(bars, KKORI / 'textures/gui/map_bars.png')
+    back = {chr(0xF800 + bit): -2 ** bit for bit in range(8)}
+    save_font('map', [{'type': 'space', 'advances': back},
+                      *(bitmap('gui/map_bars', 13 - MAP_TOP - row, 1, [''.join(chr(0xE000 + row * 8 + i) for i in range(8))])
+                        for row in range(MAP_HEIGHT))])
 
 
 def skin_menu():
@@ -176,12 +273,7 @@ def enhance_menu():
 
 def skills_menu(accent, rows):
     image, draw = draw_window(accent)
-    x, y = slot_position(PAGE_SLOT)  # 다른 쪽으로 넘기는 단추
-    draw.rounded_rectangle([x - 1, y - 1, x + 16, y + 16], 3, fill=rgba(EDGE))
-    draw.rounded_rectangle([x, y, x + 15, y + 15], 3, fill=mix(accent, BACKGROUND, .35))
-    for i in range(5):
-        draw.line([x + 11 - i, y + 7 - i, x + 11 - i, y + 8 + i], fill=rgba(CREAM))
-    draw.rectangle([x + 3, y + 6, x + 7, y + 9], fill=rgba(CREAM))
+    draw_next(draw, PAGE_SLOT, accent)  # 다른 쪽으로 넘기는 단추
     for row in rows:
         for i, slot in enumerate(row):
             x, y = slot_position(slot)
@@ -291,7 +383,9 @@ def build_masks(menus, headings):
     used = {'stats': set(STAT_SLOTS), 'skins': set(SKIN_SLOTS),
             'enhance': {*WORN_SLOTS, ITEM_SLOT, RESULT_SLOT, *STRIPS['result'], *STRIPS['button']},
             'skills': {PAGE_SLOT, *(slot for row in SKILL_ROWS for slot in row)},
-            'mythic': {PAGE_SLOT, *(slot for row in MYTHIC_ROWS for slot in row)}}
+            'mythic': {PAGE_SLOT, *(slot for row in MYTHIC_ROWS for slot in row)}, 'book': set(BOOK_SLOTS),
+            'contacts': {BACK_SLOT, NEXT_SLOT, *HEAD_SLOTS}, 'contact': {FIELD_SLOT, BACK_SLOT, *CONTACT_SLOTS},
+            'map': set(range(SLOTS))}  # 지도와 글자가 창 전체에 걸쳐 있어 덮으면 잘린다
     masks, lines = {}, []
     for name, menu in menus.items():
         sharp = menu.resize((WIDTH * SHARP, HEIGHT * SHARP), Image.NEAREST)
@@ -321,7 +415,8 @@ def build_masks(menus, headings):
 def build():
     menus = {'stats': stat_menu(), **{name: talent_menu(color) for name, (_, color) in FIELDS.items()},
              'skins': skin_menu(), 'enhance': enhance_menu(), 'skills': skills_menu(SKILL_ACCENT, SKILL_ROWS),
-             'mythic': skills_menu(MYTHIC_ACCENT, MYTHIC_ROWS)}
+             'mythic': skills_menu(MYTHIC_ACCENT, MYTHIC_ROWS), 'book': book_menu(), 'contacts': contacts_menu(),
+             'contact': contact_menu(), 'map': map_menu()}
     headings = {name: draw_heading(text, color, width, SMALL_HEADINGS.get(name, 12)) for name, (text, color, width, _) in HEADINGS.items()}
     build_masks(menus, headings)
 
@@ -336,3 +431,4 @@ def build():
             save_image(part, KKORI / f'textures/gui/{file}.png')
             providers.append(bitmap(f'gui/{file}', 13 - HEADINGS[name][3][1], 16, [chr(HEADING_GLYPHS[name] + i)]))
     save_font('menu', providers + build_strips(menus['enhance']))
+    build_map_font()

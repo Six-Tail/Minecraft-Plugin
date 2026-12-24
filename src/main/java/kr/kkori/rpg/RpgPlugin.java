@@ -5,6 +5,16 @@ import kr.kkori.rpg.activity.ActivityExp;
 import kr.kkori.rpg.activity.CraftListener;
 import kr.kkori.rpg.activity.GatherListener;
 import kr.kkori.rpg.activity.PlacedBlocks;
+import kr.kkori.rpg.book.BookCommand;
+import kr.kkori.rpg.book.BookListener;
+import kr.kkori.rpg.book.BookTools;
+import kr.kkori.rpg.book.MagicBook;
+import kr.kkori.rpg.book.Quiet;
+import kr.kkori.rpg.book.TeleportSettings;
+import kr.kkori.rpg.book.Teleports;
+import kr.kkori.rpg.book.WhisperDialog;
+import kr.kkori.rpg.book.Whispers;
+import kr.kkori.rpg.book.WorldMap;
 import kr.kkori.rpg.combat.CombatListener;
 import kr.kkori.rpg.combat.Rewards;
 import kr.kkori.rpg.combat.StatEffects;
@@ -37,6 +47,7 @@ import kr.kkori.rpg.skill.SkillSettings;
 import kr.kkori.rpg.skill.Visuals;
 import kr.kkori.rpg.skill.WeaponAura;
 import kr.kkori.rpg.training.TrainingBots;
+import kr.kkori.rpg.ui.BookMenu;
 import kr.kkori.rpg.ui.ExpBar;
 import kr.kkori.rpg.ui.Glyphs;
 import kr.kkori.rpg.ui.Hud;
@@ -49,6 +60,7 @@ import kr.kkori.rpg.ui.SkillBar;
 import kr.kkori.rpg.ui.StatusView;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -58,6 +70,7 @@ import java.nio.file.Files;
 import java.sql.SQLException;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 
 public class RpgPlugin extends JavaPlugin {
@@ -141,7 +154,8 @@ public class RpgPlugin extends JavaPlugin {
                 economy, statusView, expBar));
         listen(gearDrops);
         listen(new GearListener(gearItems, gear, effects, profiles));
-        MenuCommands menus = new MenuCommands(menuContext(settings, growth), skins,
+        MenuContext menuContext = menuContext(settings, growth);
+        MenuCommands menus = new MenuCommands(menuContext, skins,
                 new Smith(gearItems, gearSettings, economy, chance), skillBook, visuals.cinema());
         register("스탯", menus);
         register("특성", menus);
@@ -152,6 +166,7 @@ public class RpgPlugin extends JavaPlugin {
         PartyCommand partyCommand = new PartyCommand(parties, profiles);
         register("파티", partyCommand);
         register("파티채팅", partyCommand);
+        startMagicBook(menuContext, parties, mobLevels);
         bots = new TrainingBots(this);
         bots.start();
         listen(bots);
@@ -215,6 +230,26 @@ public class RpgPlugin extends JavaPlugin {
             listen(listener);
             listener.applyToLoaded();
         }
+    }
+
+    private void startMagicBook(MenuContext menuContext, Parties parties, MobLevels mobLevels) {
+        MagicBook book = new MagicBook(this, resourcePack != null);
+        Quiet quiet = new Quiet(this, parties);
+        Whispers whispers = new Whispers(quiet);
+        Teleports teleports = new Teleports(this, TeleportSettings.from(getConfig()), quiet, System::currentTimeMillis);
+        WorldMap map = new WorldMap(this, book, parties, mobLevels);
+        BookTools tools = new BookTools(map, whispers, new WhisperDialog(this, whispers), teleports, quiet, parties);
+        Consumer<Player> menu = player -> new BookMenu(player, menuContext, tools).open();
+        BookListener listener = new BookListener(this, book, menu, getConfig().getBoolean("magic-book.give-on-join"));
+        listener.addRecipe();
+        listen(listener);
+        listen(teleports);
+        map.start();
+        BookCommand command = new BookCommand(tools, menu);
+        register("마법책", command);
+        register("귓속말", command);
+        register("답장", command);
+        register("순간이동", command);
     }
 
     private MenuContext menuContext(RpgSettings settings, Growth growth) {

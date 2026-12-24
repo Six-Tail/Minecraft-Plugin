@@ -92,7 +92,7 @@ public final class SkillListener implements Listener {
 
     /** 상자나 문처럼 우클릭으로 쓰는 블록을 눌렀는지 */
     @SuppressWarnings("deprecation") // 대신할 API가 없음
-    private static boolean opensBlock(PlayerInteractEvent event) {
+    public static boolean opensBlock(PlayerInteractEvent event) {
         return event.getClickedBlock() != null && !event.getPlayer().isSneaking()
                 && event.getClickedBlock().getType().isInteractable();
     }

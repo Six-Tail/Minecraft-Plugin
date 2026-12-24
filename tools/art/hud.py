@@ -4,6 +4,7 @@
 """
 from PIL import Image, ImageDraw
 
+import menus
 import skills
 from common import (DEEP, EDGE, GOLD, KKORI, LINE, RESOURCES, VANILLA, bitmap, main_font, mix, rgba, save_font,
                     save_image)
@@ -270,6 +271,7 @@ def build():
     build_vitals(space)
     build_party(space, rows)
     save_font('menu_info', [space, bitmap('hud/text', 13 - INFO_TOP, CELL, rows)])
+    save_font('menu_map', [space, bitmap('hud/text', 13 - menus.MAP_INFO_TOP, CELL, rows)])
 
     save_widths(widths, 'hud')
     for name in ('white_background', 'white_progress'):  # HUD를 싣는 흰색 보스바의 막대를 숨긴다

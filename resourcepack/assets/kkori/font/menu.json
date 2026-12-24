@@ -94,6 +94,42 @@
     },
     {
       "type": "bitmap",
+      "file": "kkori:gui/menu_book.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue00a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/menu_contacts.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue00b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/menu_contact.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue00c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/menu_map.png",
+      "ascent": 13,
+      "height": 222,
+      "chars": [
+        "\ue00d"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "kkori:gui/head_stats.png",
       "ascent": -9,
       "height": 16,
@@ -198,6 +234,132 @@
       "height": 16,
       "chars": [
         "\ue01c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_book.png",
+      "ascent": -11,
+      "height": 16,
+      "chars": [
+        "\ue030"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_contacts.png",
+      "ascent": 0,
+      "height": 16,
+      "chars": [
+        "\ue039"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_map.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue03d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_book_19.png",
+      "ascent": -59,
+      "height": 16,
+      "chars": [
+        "\ue031"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_book_21.png",
+      "ascent": -59,
+      "height": 16,
+      "chars": [
+        "\ue032"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_book_23.png",
+      "ascent": -59,
+      "height": 16,
+      "chars": [
+        "\ue033"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_book_25.png",
+      "ascent": -59,
+      "height": 16,
+      "chars": [
+        "\ue034"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_book_37.png",
+      "ascent": -95,
+      "height": 16,
+      "chars": [
+        "\ue035"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_book_39.png",
+      "ascent": -95,
+      "height": 16,
+      "chars": [
+        "\ue036"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_book_41.png",
+      "ascent": -95,
+      "height": 16,
+      "chars": [
+        "\ue037"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_book_43.png",
+      "ascent": -95,
+      "height": 16,
+      "chars": [
+        "\ue038"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_contact_20.png",
+      "ascent": -59,
+      "height": 16,
+      "chars": [
+        "\ue03a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_contact_22.png",
+      "ascent": -59,
+      "height": 16,
+      "chars": [
+        "\ue03b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:gui/head_contact_24.png",
+      "ascent": -59,
+      "height": 16,
+      "chars": [
+        "\ue03c"
       ]
     },
     {

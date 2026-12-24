@@ -86,6 +86,7 @@ class GearTest {
                 RpgPlugin.class.getResourceAsStream("/config.yml"), StandardCharsets.UTF_8));
         config.set("sidebar.enabled", false);
         config.set("resource-pack.enabled", false);
+        config.set("magic-book.give-on-join", false);
         server = MockBukkit.mock();
         server.getServicesManager().register(EconomyApi.class, economy,
                 MockBukkit.createMockPlugin("Economy"), ServicePriority.Normal);

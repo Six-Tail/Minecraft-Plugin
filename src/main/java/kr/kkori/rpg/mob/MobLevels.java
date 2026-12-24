@@ -1,6 +1,7 @@
 package kr.kkori.rpg.mob;
 
 import kr.kkori.rpg.Chance;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -94,6 +95,11 @@ public final class MobLevels {
         double scale = zone == end ? 0 : 1 / world.getCoordinateScale();
         double distance = Math.hypot(at.getX() - spawn.getX() * scale, at.getZ() - spawn.getZ() * scale);
         return Math.min(maxLevel, zone.level(distance));
+    }
+
+    /** 그 자리에 나타나는 몬스터의 기준 레벨. 몬스터 레벨을 쓰지 않으면 0 */
+    public int levelAt(Location at) {
+        return enabled ? levelAt(at, Bukkit.getWorlds().getFirst().getSpawnLocation()) : 0;
     }
 
     /** 처음 보는 몬스터의 레벨을 정하고, 레벨에 맞는 체력을 준다. 이미 정한 레벨은 바꾸지 않는다. */

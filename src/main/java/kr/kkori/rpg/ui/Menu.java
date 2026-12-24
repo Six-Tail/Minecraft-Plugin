@@ -159,6 +159,15 @@ public abstract class Menu implements InventoryHolder {
         return item;
     }
 
+    /** @param model 이미지를 쓸 때의 모양 (kkori:model). 쓰지 않으면 material 그대로 보인다. */
+    protected final ItemStack icon(Material material, String model, Component name, List<Component> lore) {
+        ItemStack item = item(material, name, lore);
+        if (context.images()) {
+            item.editMeta(meta -> meta.setItemModel(new NamespacedKey("kkori", model)));
+        }
+        return item;
+    }
+
     /** 배경 이미지에 그려진 버튼 위에 얹는 투명 아이템. 이미지를 쓰지 않으면 화살로 보인다. */
     protected final ItemStack button(String label) {
         ItemStack item = item(Material.ARROW, Text.item("<white>%s", label), List.of());
