@@ -26,24 +26,28 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
  * 화면 왼쪽 위의 얼굴, 레벨, 경험치, 소지금. 투명한 보스바의 제목으로 보내고 리소스팩의 셰이더
  * (shaders/core/text.vsh)가 글자 색을 보고 위치를 옮긴다. 웅크린 채 손 바꾸기(F)를 누르면 오른쪽 가운데로 간다.
+ * 핫바 위의 체력과 배고픔도 같은 제목에 싣는다. 바닐라의 하트와 배고픔 그림은 리소스팩에서 투명하게 바꿔 두었다.
  */
 public final class Hud implements StatusView, Listener {
 
     /** 색 값은 셰이더와 반드시 같아야 한다. */
-    private enum Side {
+    private enum Place {
         LEFT(0xFEFFFE, 0xFFD769, 0xFDFFFE),
-        RIGHT(0xFEFEFF, 0xFFD76B, 0xFDFEFF);
+        RIGHT(0xFEFEFF, 0xFFD76B, 0xFDFEFF),
+        /** 핫바 위. 얼굴은 쓰지 않는다. */
+        BOTTOM(0xFFFEFE, 0xFFD76D, 0xFDFEFE);
 
         private final TextColor white;
         private final TextColor gold;
         private final TextColor face;
 
-        Side(int white, int gold, int face) {
+        Place(int white, int gold, int face) {
             this.white = TextColor.color(white);
             this.gold = TextColor.color(gold);
             this.face = TextColor.color(face);
@@ -59,23 +63,40 @@ public final class Hud implements StatusView, Listener {
     }
 
     private static final long HUNDRED_MILLION = 100_000_000L;
+    private static final int PERIOD = 2;
+    /** 하트가 여러 줄이면 방어력이 그만큼 위로 밀려나므로, 클라이언트에는 늘 하트 한 줄로 알린다. */
+    private static final double HEALTH_SCALE = 20;
 
     private final NamespacedKey rightSideKey;
     private final HudLayout layout;
+    private final VitalsLayout vitalsLayout;
     private final ProfileService profiles;
     private final RpgSettings settings;
     private final EconomyApi economy;
     private final SkillBar skillBar;
     private final Map<UUID, BossBar> bars = new HashMap<>();
+    /** 지금 화면에 나온 체력과 배고픔 */
+    private final Map<UUID, Vitals> shownVitals = new HashMap<>();
 
-    public Hud(Plugin plugin, HudLayout layout, ProfileService profiles, RpgSettings settings, EconomyApi economy,
+    public Hud(Plugin plugin, Glyphs glyphs, ProfileService profiles, RpgSettings settings, EconomyApi economy,
                SkillBar skillBar) {
         this.rightSideKey = new NamespacedKey(plugin, "hud_right");
-        this.layout = layout;
+        this.layout = new HudLayout(glyphs);
+        this.vitalsLayout = new VitalsLayout(glyphs);
         this.profiles = profiles;
         this.settings = settings;
         this.economy = economy;
         this.skillBar = skillBar;
+    }
+
+    /** 체력과 배고픔이 달라질 때마다 새로 그린다. */
+    public void start(Plugin plugin) {
+        plugin.getServer().getScheduler().runTaskTimer(plugin, () -> bars.keySet().forEach(id -> {
+            Player player = plugin.getServer().getPlayer(id);
+            if (player != null && !Objects.equals(Vitals.of(player), shownVitals.get(id))) {
+                refresh(player);
+            }
+        }), PERIOD, PERIOD);
     }
 
     /** 리소스팩이 적용되기 전에는 깨진 글자로 보이므로 {@link #onPackLoaded}에서 표시한다. */
@@ -92,6 +113,7 @@ public final class Hud implements StatusView, Listener {
             BossBar bar = BossBar.bossBar(title(player), 0, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
             bars.put(player.getUniqueId(), bar);
             player.showBossBar(bar);
+            player.setHealthScale(HEALTH_SCALE);
         }
     }
 
@@ -102,7 +124,7 @@ public final class Hud implements StatusView, Listener {
             return;
         }
         event.setCancelled(true);
-        if (side(player) == Side.LEFT) {
+        if (side(player) == Place.LEFT) {
             player.getPersistentDataContainer().set(rightSideKey, PersistentDataType.BOOLEAN, true);
         } else {
             player.getPersistentDataContainer().remove(rightSideKey);
@@ -124,6 +146,8 @@ public final class Hud implements StatusView, Listener {
         BossBar bar = bars.remove(player.getUniqueId());
         if (bar != null) {
             player.hideBossBar(bar);
+            player.setHealthScaled(false);
+            shownVitals.remove(player.getUniqueId());
         }
     }
 
@@ -140,8 +164,8 @@ public final class Hud implements StatusView, Listener {
         }
     }
 
-    private Side side(Player player) {
-        return player.getPersistentDataContainer().has(rightSideKey) ? Side.RIGHT : Side.LEFT;
+    private Place side(Player player) {
+        return player.getPersistentDataContainer().has(rightSideKey) ? Place.RIGHT : Place.LEFT;
     }
 
     private Component title(Player player) {
@@ -154,14 +178,22 @@ public final class Hud implements StatusView, Listener {
         List<Glyphs.Piece> pieces = layout.build(player.getName(), level, ratio, economy.format(balance),
                 "%,d억".formatted(balance / HUNDRED_MILLION), points, skillBar.icons(player));
 
-        Side side = side(player);
         TextComponent.Builder title = Component.text().shadowColor(ShadowColor.none());
+        append(title, pieces, side(player), player);
+        Vitals vitals = Vitals.of(player);
+        shownVitals.put(player.getUniqueId(), vitals);
+        if (vitals != null) {
+            append(title, vitalsLayout.build(vitals), Place.BOTTOM, player);
+        }
+        return title.build();
+    }
+
+    private static void append(TextComponent.Builder title, List<Glyphs.Piece> pieces, Place place, Player player) {
         for (Glyphs.Piece piece : pieces) {
             Component component = piece.paint() == Glyphs.Paint.FACE
                     ? Component.object(ObjectContents.playerHead(player.getPlayerProfile()))
                     : Component.text(piece.text()).font(Key.key("kkori", piece.font()));
-            title.append(component.color(side.color(piece.paint())));
+            title.append(component.color(place.color(piece.paint())));
         }
-        return title.build();
     }
 }

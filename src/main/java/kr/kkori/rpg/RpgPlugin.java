@@ -34,7 +34,6 @@ import kr.kkori.rpg.training.TrainingBots;
 import kr.kkori.rpg.ui.ExpBar;
 import kr.kkori.rpg.ui.Glyphs;
 import kr.kkori.rpg.ui.Hud;
-import kr.kkori.rpg.ui.HudLayout;
 import kr.kkori.rpg.ui.Menu;
 import kr.kkori.rpg.ui.MenuContext;
 import kr.kkori.rpg.ui.MenuMasks;
@@ -56,6 +55,9 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 
 public class RpgPlugin extends JavaPlugin {
+
+    /** 바닐라의 하트와 배고픔을 가리는 투명한 그림들 */
+    private static final String HIDDEN_VITALS = "assets/minecraft/textures/gui/sprites/hud/";
 
     private ProfileStore store;
     private ProfileService profiles;
@@ -208,7 +210,8 @@ public class RpgPlugin extends JavaPlugin {
     private StatusView createStatusView(ProfileService profiles, RpgSettings settings, EconomyApi economy, SkillBar skillBar) {
         if (resourcePack != null && getConfig().getBoolean("hud.enabled")) {
             try {
-                Hud hud = new Hud(this, new HudLayout(new Glyphs()), profiles, settings, economy, skillBar);
+                Hud hud = new Hud(this, new Glyphs(), profiles, settings, economy, skillBar);
+                hud.start(this);
                 listen(hud);
                 return hud;
             } catch (IOException e) {
@@ -224,7 +227,11 @@ public class RpgPlugin extends JavaPlugin {
             return;
         }
         try (InputStream pack = getResource("resourcepack.zip")) {
-            resourcePack = new ResourcePackHost(Objects.requireNonNull(pack).readAllBytes(), config);
+            byte[] content = Objects.requireNonNull(pack).readAllBytes();
+            if (!getConfig().getBoolean("hud.enabled")) { // 숫자로 보여 줄 HUD가 없으면 하트와 배고픔을 가리지 않는다
+                content = ResourcePackHost.without(content, HIDDEN_VITALS);
+            }
+            resourcePack = new ResourcePackHost(content, config);
             listen(resourcePack);
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "리소스팩 서버를 열 수 없습니다. 포트 " + config.getInt("port")

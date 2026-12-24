@@ -18,6 +18,18 @@ UNITS = 4  # 글자 그림은 1픽셀을 4칸으로 나눠 그린다
 TEXT_SIZE, CELL, BASELINE, COLUMNS = 9, 12, 8, 16
 COIN_SIZE, COIN_CELL = 9, 10
 SKILL_TOP = 47  # 패널 아래의 스킬 아이콘
+VITAL_WIDTH, VITAL_HEIGHT = 81, 9  # 핫바 위의 체력과 배고픔. 바닐라의 하트 10개와 같은 크기다
+VITAL_BAR_X = 11
+# 막대의 밝은 색과 어두운 색. 순서는 Vitals.Fill과 같다: 체력, 독, 시듦, 얼음, 배고픔, 허기
+VITAL_FILLS = (('#E5484D', '#A81F2B'), ('#7FA62B', '#4F6E14'), ('#5B4A55', '#33272F'), ('#4FA3D9', '#2A6A9E'),
+               ('#D98A2B', '#9A5612'), ('#7E8A3A', '#525C1E'))
+HEART = ('.XX.XX.', 'XoXXXXX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...')
+DRUMSTICK = ('...XXX.', '..XoXXX', '..XXXXX', '..XXXX.', '.wXXX..', 'ww.....', '.w.....')
+# 숨길 바닐라 그림. 탈것의 체력(vehicle_*)은 그대로 둔다
+HIDDEN_HEARTS = [f'{kind}{hard}{part}{blink}' for kind in ('', 'poisoned_', 'withered_', 'frozen_', 'absorbing_')
+                 for hard in ('', 'hardcore_') for part in ('full', 'half') for blink in ('', '_blinking')]
+HIDDEN_HEARTS += ['container', 'container_blinking', 'container_hardcore', 'container_hardcore_blinking']
+HIDDEN_FOOD = [f'food_{part}{hunger}' for part in ('empty', 'half', 'full') for hunger in ('', '_hunger')]
 INFO_TOP = 4  # 강화 창의 안내 글자. 창 위쪽에서의 위치
 # 원과 억은 소지금, 나머지 한글은 강화 창의 안내에 쓴다
 TEXT = [chr(code) for code in range(0x20, 0x7F)] + list('원억→강화할장비를클릭하세요성공최대')
@@ -116,6 +128,47 @@ def coin():
     return cell
 
 
+def vital_frame(icon, colors):
+    """아이콘과 빈 막대"""
+    image = Image.new('RGBA', (VITAL_WIDTH, VITAL_HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle([0, 0, VITAL_WIDTH - 1, VITAL_HEIGHT - 1], 2, fill=rgba(EDGE))
+    draw.rectangle([VITAL_BAR_X, 1, VITAL_WIDTH - 2, VITAL_HEIGHT - 2], fill=rgba(LINE))
+    for y, row in enumerate(icon):
+        for x, cell in enumerate(row):
+            if cell != '.':
+                image.putpixel((2 + x, 1 + y), rgba(colors[cell]))
+    return image
+
+
+def vital_bars():
+    """한 줄에 한 가지 색, 한 칸에 너비가 1, 2, 4, ... 64인 조각 하나"""
+    cell, height = BAR_PIECES[-1], VITAL_HEIGHT - 2
+    sheet = Image.new('RGBA', (cell * len(BAR_PIECES), VITAL_HEIGHT * len(VITAL_FILLS)), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(sheet)
+    for row, (light, dark) in enumerate(VITAL_FILLS):
+        for column, width in enumerate(BAR_PIECES):
+            for y in range(height):
+                color = mix(light, dark, 0.25 + 0.75 * y / (height - 1)) if y else rgba(light)
+                left, top = column * cell, row * VITAL_HEIGHT + 1 + y
+                draw.line([left, top, left + width - 1, top], fill=color)
+    return sheet
+
+
+def build_vitals(space, text_rows):
+    save_image(vital_frame(HEART, {'X': '#E5484D', 'o': '#FFC9C4'}), KKORI / 'textures/hud/vital_health.png')
+    save_image(vital_frame(DRUMSTICK, {'X': '#C9772B', 'o': '#F2B873', 'w': '#F1E7D3'}), KKORI / 'textures/hud/vital_food.png')
+    save_image(vital_bars(), KKORI / 'textures/hud/vital_bars.png')
+    count = len(BAR_PIECES)
+    rows = [''.join(chr(0xE110 + row * count + i) for i in range(count)) for row in range(len(VITAL_FILLS))]
+    save_font('hud_vitals', [space, bitmap('hud/vital_health', ascent(0), VITAL_HEIGHT, [chr(0xE100)]),
+                             bitmap('hud/vital_food', ascent(0), VITAL_HEIGHT, [chr(0xE101)]),
+                             bitmap('hud/vital_bars', ascent(0), VITAL_HEIGHT, rows),
+                             bitmap('hud/text', ascent(0), CELL, text_rows)])
+    for name in [f'heart/{heart}' for heart in HIDDEN_HEARTS] + HIDDEN_FOOD:
+        save_image(Image.new('RGBA', (9, 9), (0, 0, 0, 0)), VANILLA / f'textures/gui/sprites/hud/{name}.png')
+
+
 def text_sheet():
     """글자 그림과 너비. 게임은 정수 픽셀로만 나아가므로 원래 너비와의 차이는 HudLayout이 공백으로 되돌린다."""
     font = main_font(TEXT_SIZE * UNITS)
@@ -171,6 +224,7 @@ def build():
     for name, top in (('hud_name', NAME_TOP), ('hud_money', MONEY_TOP)):
         save_font(name, [space, bitmap('hud/text', ascent(top), CELL, rows)])
     save_font('hud_skill', [space, bitmap('hud/text', ascent(SKILL_TOP + 4), CELL, rows)])
+    build_vitals(space, rows)
     save_font('menu_info', [space, bitmap('hud/text', 13 - INFO_TOP, CELL, rows)])
 
     header = ('# 유니코드 = 게임이 나아가는 너비, 글꼴의 원래 너비 (1/4픽셀 단위). '

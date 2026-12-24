@@ -10,6 +10,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -19,6 +21,9 @@ import java.util.HexFormat;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 
 /** 플러그인에 포함된 리소스팩을 작은 웹 서버로 제공하고 접속한 플레이어에게 적용한다. */
 public final class ResourcePackHost implements Listener, AutoCloseable {
@@ -45,6 +50,23 @@ public final class ResourcePackHost implements Listener, AutoCloseable {
         server.createContext("/", this::respond);
         server.setExecutor(executor);
         server.start();
+    }
+
+    /** path로 시작하는 파일을 뺀 리소스팩 */
+    public static byte[] without(byte[] pack, String path) throws IOException {
+        ByteArrayOutputStream result = new ByteArrayOutputStream(pack.length);
+        try (ZipInputStream input = new ZipInputStream(new ByteArrayInputStream(pack));
+             ZipOutputStream output = new ZipOutputStream(result)) {
+            for (ZipEntry entry; (entry = input.getNextEntry()) != null; ) {
+                if (!entry.getName().startsWith(path)) {
+                    ZipEntry copy = new ZipEntry(entry.getName());
+                    copy.setTime(entry.getTime()); // 시각이 달라지면 hash가 바뀌어 매번 다시 내려받는다
+                    output.putNextEntry(copy);
+                    input.transferTo(output);
+                }
+            }
+        }
+        return result.toByteArray();
     }
 
     @EventHandler

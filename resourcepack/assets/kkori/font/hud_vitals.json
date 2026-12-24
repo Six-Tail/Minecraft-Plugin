@@ -1,0 +1,56 @@
+{
+  "providers": [
+    {
+      "type": "reference",
+      "id": "kkori:hud_space"
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/vital_health.png",
+      "ascent": 6,
+      "height": 9,
+      "chars": [
+        "\ue100"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/vital_food.png",
+      "ascent": 6,
+      "height": 9,
+      "chars": [
+        "\ue101"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/vital_bars.png",
+      "ascent": 6,
+      "height": 9,
+      "chars": [
+        "\ue110\ue111\ue112\ue113\ue114\ue115\ue116",
+        "\ue117\ue118\ue119\ue11a\ue11b\ue11c\ue11d",
+        "\ue11e\ue11f\ue120\ue121\ue122\ue123\ue124",
+        "\ue125\ue126\ue127\ue128\ue129\ue12a\ue12b",
+        "\ue12c\ue12d\ue12e\ue12f\ue130\ue131\ue132",
+        "\ue133\ue134\ue135\ue136\ue137\ue138\ue139"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "kkori:hud/text.png",
+      "ascent": 6,
+      "height": 12,
+      "chars": [
+        "\u0000!\"#$%&'()*+,-./",
+        "0123456789:;<=>?",
+        "@ABCDEFGHIJKLMNO",
+        "PQRSTUVWXYZ[\\]^_",
+        "`abcdefghijklmno",
+        "pqrstuvwxyz{|}~\uc6d0",
+        "\uc5b5\u2192\uac15\ud654\ud560\uc7a5\ube44\ub97c\ud074\ub9ad\ud558\uc138\uc694\uc131\uacf5\ucd5c",
+        "\ub300\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    }
+  ]
+}
