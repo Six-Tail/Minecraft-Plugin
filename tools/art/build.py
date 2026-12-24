@@ -9,6 +9,7 @@ Pillow와 NumPy가 필요하다. 데미지 숫자에는 다음 폰트를 쓴다 
 """
 import argparse
 
+import armor
 import book
 import cash
 import damage
@@ -18,7 +19,7 @@ import menus
 import skills
 import weapons
 
-PARTS = ('cash', 'book', 'menus', 'hud', 'gear', 'weapons', 'damage')
+PARTS = ('cash', 'book', 'menus', 'hud', 'gear', 'weapons', 'armor', 'damage')
 
 
 def main():
@@ -43,6 +44,8 @@ def main():
     if 'weapons' in options.only:
         weapons.build()
         skills.build()
+    if 'armor' in options.only:
+        armor.build()
     if 'damage' in options.only:
         damage.build(options.digit_font, options.pixel_font)
     print('완료:', ', '.join(options.only))
